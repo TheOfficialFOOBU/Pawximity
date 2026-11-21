@@ -8,7 +8,7 @@ adaptive
 
 ## Users
 
-Pet owners across the Philippines who need to discover pet-care providers and find pet-care support. The initial market is Metro Manila.
+Pet owners across the Philippines who need to discover pet-care providers and find pet-care support. Discovery supports nationwide area selection; provider availability depends on published inventory.
 
 ## Product Purpose
 
@@ -49,7 +49,7 @@ Do not represent unverified provider data or fabricated reviews as production fa
 
 - Exact definition, evidence, and operational process for “verified provider.”
 - Provider data sourcing, update responsibility, and freshness guarantees, including hours and availability.
-- Service/category taxonomy and launch coverage within Metro Manila.
+- Service/category taxonomy and provider coverage across the Philippines.
 - Review eligibility, moderation, and display rules.
 - Meaning and data source for 24/7 filtering.
 - Emergency directory coverage, sourcing, maintenance, and escalation expectations for both pathways.

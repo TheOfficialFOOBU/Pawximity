@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 
 import { serviceCategories } from '@/constants/service-categories';
-import { areas } from '@/constants/areas';
 import {
   colors,
   iconSizes,
@@ -26,11 +25,11 @@ import { EmergencyAction } from '@/shared/ui/EmergencyAction';
 import { Screen } from '@/shared/ui/Screen';
 import { SearchField } from '@/shared/ui/SearchField';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
+import { useSelectedArea } from '@/features/discovery/useSelectedArea';
 
 export default function DiscoverScreen() {
   const [query, setQuery] = useState('');
-  const [location, setLocation] = useState('Metro Manila');
-  const [locationOpen, setLocationOpen] = useState(false);
+  const { area: location, selectArea } = useSelectedArea();
 
   function openResults(params: Record<string, string>) {
     Keyboard.dismiss();
@@ -47,13 +46,7 @@ export default function DiscoverScreen() {
         {/* Brand */}
         <BrandHeader
           location={location}
-          areas={areas}
-          locationOpen={locationOpen}
-          onToggleLocation={() => setLocationOpen((open) => !open)}
-          onSelectLocation={(area) => {
-            setLocation(area);
-            setLocationOpen(false);
-          }}
+          onSelectLocation={(area) => { void selectArea(area); }}
         />
 
         {/* Search */}
@@ -73,7 +66,9 @@ export default function DiscoverScreen() {
         <View style={styles.editorialCard}>
           <View style={styles.editorialCopy}>
             <Text accessibilityRole="header" style={styles.editorialTitle}>Good care, closer to home.</Text>
-            <Text style={styles.editorialDescription}>Explore care around {location}, from everyday needs to urgent support.</Text>
+            <Text style={styles.editorialDescription}>
+              Explore care {location === 'All Philippines' ? 'across the Philippines' : `around ${location}`}, from everyday needs to urgent support.
+            </Text>
             <Pressable accessibilityRole="button" onPress={() => openResults({ location })} style={styles.editorialAction}>
               <Text style={styles.editorialActionLabel}>Browse all</Text>
               <Ionicons accessible={false} importantForAccessibility="no" name="arrow-forward" size={14} color={colors.surface} />

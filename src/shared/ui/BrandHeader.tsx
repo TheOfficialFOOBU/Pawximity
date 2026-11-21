@@ -1,25 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
+import { AreaPicker } from './AreaPicker';
 
 type BrandHeaderProps = {
   style?: StyleProp<ViewStyle>;
   location: string;
-  areas: readonly string[];
-  locationOpen: boolean;
-  onToggleLocation: () => void;
   onSelectLocation: (area: string) => void;
 };
 
 export function BrandHeader({
   style,
   location,
-  areas,
-  locationOpen,
-  onToggleLocation,
   onSelectLocation,
 }: BrandHeaderProps) {
+  const [locationOpen, setLocationOpen] = useState(false);
   return (
     <View style={[styles.base, style]}>
       <View style={styles.topRow}>
@@ -31,30 +28,15 @@ export function BrandHeader({
           accessibilityRole="button"
           accessibilityLabel={`Choose area. Current area: ${location}`}
           accessibilityState={{ expanded: locationOpen }}
-          onPress={onToggleLocation}
+          onPress={() => setLocationOpen(true)}
           style={({ pressed }) => [styles.locationButton, pressed && styles.pressed]}
         >
           <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
           <Text numberOfLines={1} style={styles.locationText}>{location}</Text>
-          <Ionicons accessible={false} importantForAccessibility="no" name={locationOpen ? 'chevron-up' : 'chevron-down'} size={iconSizes.sm} color={colors.textSecondary} />
+          <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.textSecondary} />
         </Pressable>
       </View>
-      {locationOpen ? (
-        <View style={styles.areaOptions}>
-          {areas.map((area) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: location === area }}
-              key={area}
-              onPress={() => onSelectLocation(area)}
-              style={({ pressed }) => [styles.areaOption, pressed && styles.pressed]}
-            >
-              <Text style={styles.areaLabel}>{area}</Text>
-              {location === area ? <Ionicons name="checkmark" size={iconSizes.md} color={colors.primary} /> : null}
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <AreaPicker visible={locationOpen} selectedArea={location} onClose={() => setLocationOpen(false)} onSelect={(area) => { onSelectLocation(area); setLocationOpen(false); }} />
     </View>
   );
 }
@@ -96,22 +78,6 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textPrimary,
     flexShrink: 1,
-  },
-  areaOptions: {
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-  },
-  areaOption: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  areaLabel: {
-    ...typography.body,
-    color: colors.textPrimary,
   },
   pressed: {
     opacity: 0.78,

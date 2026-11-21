@@ -15,6 +15,7 @@ export type PublishedProvider = {
   address_line: string | null;
   barangay: string | null;
   city_municipality: string | null;
+  province_or_region: string | null;
   metro_manila_area: string | null;
   postal_code: string | null;
   latitude: number | null;

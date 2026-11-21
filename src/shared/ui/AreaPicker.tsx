@@ -1,0 +1,115 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { areaGroups } from '@/constants/areas';
+import { colors, radii, spacing, typography } from '@/shared/theme/tokens';
+import { SearchField } from './SearchField';
+
+type AreaPickerProps = {
+  visible: boolean;
+  selectedArea: string;
+  onClose: () => void;
+  onSelect: (area: string) => void;
+};
+
+export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPickerProps) {
+  const [search, setSearch] = useState('');
+  const term = search.trim();
+  const filteredGroups = areaGroups
+    .map((group) => ({
+      ...group,
+      areas: group.areas.filter((area) => area.toLowerCase().includes(term.toLowerCase())),
+    }))
+    .filter((group) => group.areas.length > 0);
+  const hasExactQuickPick = areaGroups.some(({ areas }) =>
+    areas.some((area) => area.toLowerCase() === term.toLowerCase()),
+  );
+
+  function close() {
+    Keyboard.dismiss();
+    setSearch('');
+    onClose();
+  }
+
+  function choose(area: string) {
+    Keyboard.dismiss();
+    setSearch('');
+    onSelect(area);
+  }
+
+  return (
+    <Modal animationType="slide" onRequestClose={close} transparent visible={visible}>
+      <View style={styles.backdrop}>
+        <Pressable accessibilityLabel="Close area selection" accessibilityRole="button" onPress={close} style={StyleSheet.absoluteFill} />
+        <View accessibilityViewIsModal style={styles.sheet}>
+          <View style={styles.handle} />
+          <View style={styles.headingRow}>
+            <View style={styles.headingCopy}>
+              <Text accessibilityRole="header" style={styles.title}>Choose your area</Text>
+              <Text style={styles.subtitle}>Search or enter a city, municipality, province, or barangay.</Text>
+            </View>
+            <Pressable accessibilityLabel="Close area selection" accessibilityRole="button" onPress={close} style={styles.closeButton}>
+              <Ionicons accessible={false} name="close" size={22} color={colors.textPrimary} />
+            </Pressable>
+          </View>
+          <SearchField
+            accessibilityLabel="Search or enter a Philippine city, municipality, province, or barangay"
+            onChangeText={setSearch}
+            onSubmitEditing={() => { if (term) choose(term); }}
+            placeholder="Search or enter an area"
+            value={search}
+          />
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {filteredGroups.map((group) => (
+              <View key={group.label} style={styles.group}>
+                <Text style={styles.groupLabel}>{group.label}</Text>
+                {group.areas.map((area) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: selectedArea === area }}
+                    key={area}
+                    onPress={() => choose(area)}
+                    style={({ pressed }) => [styles.option, selectedArea === area && styles.selectedOption, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.optionLabel}>{area}</Text>
+                    {selectedArea === area ? <Ionicons accessible={false} name="checkmark" size={22} color={colors.primary} /> : null}
+                  </Pressable>
+                ))}
+              </View>
+            ))}
+            {term && !hasExactQuickPick ? (
+              <Pressable
+                accessibilityLabel={`Use ${term} as the selected area`}
+                accessibilityRole="button"
+                onPress={() => choose(term)}
+                style={({ pressed }) => [styles.customOption, pressed && styles.pressed]}
+              >
+                <Ionicons accessible={false} name="location-outline" size={20} color={colors.primary} />
+                <Text style={styles.optionLabel}>Use this area: {term}</Text>
+              </Pressable>
+            ) : null}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: `${colors.espresso}66` },
+  sheet: { maxHeight: '82%', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, backgroundColor: colors.surface, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, gap: spacing.sm },
+  handle: { alignSelf: 'center', width: 40, height: 4, marginBottom: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.border },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headingCopy: { flex: 1, gap: spacing.xs },
+  title: { ...typography.h2, color: colors.textPrimary },
+  subtitle: { ...typography.bodySmall, color: colors.textSecondary },
+  closeButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  group: { gap: spacing.xs, marginTop: spacing.md },
+  groupLabel: { ...typography.caption, color: colors.textSecondary, marginHorizontal: spacing.xs },
+  option: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, borderRadius: radii.md },
+  selectedOption: { backgroundColor: colors.primarySoft },
+  optionLabel: { ...typography.body, color: colors.textPrimary },
+  customOption: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
+  pressed: { opacity: 0.75 },
+});

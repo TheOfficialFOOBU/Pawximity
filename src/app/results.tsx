@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 
 import { serviceCategories } from '@/constants/service-categories';
-import { areas } from '@/constants/areas';
 import {
   borders,
   colors,
@@ -38,10 +37,13 @@ import { matchesProviderSearch } from '@/features/discovery/search';
 import { getEmergencyUnavailableCopy } from '@/features/discovery/emergency';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination';
+import { useSelectedArea } from '@/features/discovery/useSelectedArea';
+import { AreaPicker } from '@/shared/ui/AreaPicker';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
 
 export default function ResultsRoute() {
   const { isSaved, toggle } = useSavedProviders();
+  const { area: savedArea, selectArea } = useSelectedArea();
   const { query: routeQuery, category, location, pathway } = useLocalSearchParams<{
     query?: string;
     category?: string;
@@ -67,6 +69,7 @@ export default function ResultsRoute() {
   }
 
   function changeArea(area: string) {
+    void selectArea(area);
     router.setParams({ location: area });
     setAreaOpen(false);
   }
@@ -107,7 +110,7 @@ export default function ResultsRoute() {
       setError(null);
       const { data, error: err } = await listPublishedProviders({
         categoryId,
-        metroManilaArea: location,
+        area: location ?? savedArea,
         pathway,
         page: 0,
       });
@@ -136,7 +139,7 @@ export default function ResultsRoute() {
     return () => {
       cancelled = true;
     };
-  }, [categoryId, location, pathway, refreshKey]);
+  }, [categoryId, location, pathway, refreshKey, savedArea]);
 
   async function loadMore() {
     if (pageLoading.current || !hasMore || loading || error || pathway) return;
@@ -146,7 +149,7 @@ export default function ResultsRoute() {
       const page = nextPage.current;
       const { data, error: pageError } = await listPublishedProviders({
         categoryId,
-        metroManilaArea: location,
+        area: location ?? savedArea,
         page,
       });
       if (version !== requestVersion.current) return;
@@ -255,12 +258,12 @@ export default function ResultsRoute() {
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Change area${location ? `. Current area: ${location}` : ''}`}
-          accessibilityState={{ expanded: areaOpen, selected: Boolean(location) }}
-          onPress={() => setAreaOpen((open) => !open)}
+          accessibilityLabel={`Change area. Current area: ${location ?? savedArea}`}
+          accessibilityState={{ expanded: areaOpen, selected: true }}
+          onPress={() => setAreaOpen(true)}
           style={({ pressed }) => [
             styles.filterPill,
-            location && styles.activeFilter,
+            (location ?? savedArea) && styles.activeFilter,
             pressed && styles.pressed,
           ]}
         >
@@ -271,34 +274,17 @@ export default function ResultsRoute() {
             size={iconSizes.sm}
             color={colors.primary}
           />
-          <Text style={styles.activeFilterLabel}>{location || 'Choose area'}</Text>
+          <Text style={styles.activeFilterLabel}>{location ?? savedArea}</Text>
           <Ionicons
             accessible={false}
             importantForAccessibility="no"
-            name={areaOpen ? 'chevron-up' : 'chevron-down'}
+            name="chevron-down"
             size={iconSizes.sm}
             color={colors.primary}
           />
         </Pressable>
       </View>
-      {areaOpen ? (
-        <View style={styles.areaOptions}>
-          {areas.map((area) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: location === area }}
-              key={area}
-              onPress={() => changeArea(area)}
-              style={({ pressed }) => [styles.areaOption, pressed && styles.pressed]}
-            >
-              <Text style={styles.areaOptionLabel}>{area}</Text>
-              {location === area ? (
-                <Ionicons name="checkmark" size={iconSizes.md} color={colors.primary} />
-              ) : null}
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <AreaPicker visible={areaOpen} selectedArea={location ?? savedArea} onClose={() => setAreaOpen(false)} onSelect={changeArea} />
       {!pathway ? (
         <>
           <SearchField
@@ -493,22 +479,6 @@ const styles = StyleSheet.create({
   },
   emergencyFilterLabel: {
     ...typography.bodySmall,
-    color: colors.textPrimary,
-  },
-  areaOptions: {
-    borderTopWidth: borders.width,
-    borderTopColor: borders.color,
-  },
-  areaOption: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: borders.width,
-    borderBottomColor: borders.color,
-  },
-  areaOptionLabel: {
-    ...typography.body,
     color: colors.textPrimary,
   },
   emptyState: {

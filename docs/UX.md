@@ -4,7 +4,7 @@ This document defines the V1 mobile information architecture and interaction rec
 
 ## Product and platform constraints
 
-- Philippines-first, initially Metro Manila; Android-first development with Android and iOS supported.
+- Philippines-wide area selection and discovery; provider availability depends on published inventory. Android-first development with Android and iOS supported.
 - Browsing, search, provider profiles, maps, calling, directions, and external booking do not require an account.
 - Accounts are required for saved providers, pets, reminders, reviews, and personal information.
 - Persistent bottom navigation has exactly four tabs: Discover, Pets, Saved, You.
@@ -43,7 +43,7 @@ Do not invent a fixed category list. Do not show a “Popular” or “Recommend
 
 ### Location
 
-Show the active area in the Discover header. Ask for device location only after the user chooses “Use my location” or a location-dependent action; do not block first launch or browsing with a permission prompt. Provide manual Metro Manila area selection when permission is denied or unavailable. State when results use a manually selected area or broader default coverage. Do not claim precise distance without a location basis.
+Show the active area in the Discover header. Offer nationwide results plus curated Philippine city/province quick picks and direct entry for a city, municipality, province, or barangay. Ask for device location only after the user chooses “Use my location” or a location-dependent action; do not block first launch or browsing with a permission prompt. State when results use a manually selected area or nationwide coverage. Do not claim precise distance without a location basis.
 
 ### Scrolling
 

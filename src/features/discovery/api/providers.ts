@@ -6,10 +6,12 @@ import type {
   ProviderService,
   PublicEmergencyEntry,
 } from './types';
+import { getProviderAreaFilter } from '../area-filter';
+export { getProviderAreaFilter } from '../area-filter';
 
 type ListPublishedProvidersParams = {
   categoryId?: string | null;
-  metroManilaArea?: string | null;
+  area?: string | null;
   pathway?: string | null;
   page?: number;
 };
@@ -76,9 +78,8 @@ export async function listPublishedProviders(
     query = query.eq('category_id', params.categoryId);
   }
 
-  if (params.metroManilaArea) {
-    query = query.eq('metro_manila_area', params.metroManilaArea);
-  }
+  const areaFilter = getProviderAreaFilter(params.area);
+  if (areaFilter) query = query.or(areaFilter);
 
   const page = params.page ?? 0;
   query = query
