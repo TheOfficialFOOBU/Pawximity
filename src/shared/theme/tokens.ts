@@ -1,19 +1,19 @@
 import type { TextStyle } from 'react-native';
 
 export const colors = {
-  primary: '#C86D1F',
+  primary: '#A85513',
   primarySoft: '#FBEAD2',
   background: '#FAF6F0',
   surface: '#FFFFFF',
   textPrimary: '#241C18',
   textSecondary: '#6B5E57',
-  textTertiary: '#8A7D75',
+  textTertiary: '#6F635C',
   disabled: '#81756E',
   border: '#EAE0D5',
   success: '#245546',
   warning: '#704600',
   error: '#9A342E',
-  emergency: '#D64545',
+  emergency: '#BD2E2E',
   emergencySoft: '#FDECEC',
   espresso: '#241C18',
   honeyAccent: '#E8A23A',
@@ -116,8 +116,8 @@ export const status = {
     border: colors.border,
   },
   primary: {
-    text: colors.primary,
-    accent: colors.primary,
+    text: colors.textPrimary,
+    accent: colors.textPrimary,
     background: colors.primarySoft,
     border: colors.primary,
   },

@@ -236,7 +236,7 @@ This is a usability acceptance criterion, not a request to add analytics, tracki
 ## Taste visual critique — concrete refinements
 
 - Make the provider and its real photography the visual subject where it improves discovery; keep image treatment consistent and avoid stock imagery that could be mistaken for the actual provider.
-- Let typography and whitespace establish hierarchy. Use the approved Inter scale as intended rather than adding display treatments to routine list content.
+- Let typography and whitespace establish hierarchy. Use Fraunces for display headings and DM Sans for interface and body text rather than adding display treatments to routine list content.
 - Reserve the green accent for primary actions and meaningful selection; use emergency coral only for emergency context. Do not add new palette colors or gradients.
 - Use cards only where separation improves scanning (provider results/previews); present the rest as clear sections on the warm background/surface. Avoid card-within-card layouts and decorative floating controls.
 - Keep imagery editorial and calm, not a collage. Use category/empty-state illustrations sparingly and consistently.

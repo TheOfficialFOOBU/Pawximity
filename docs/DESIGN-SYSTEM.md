@@ -18,19 +18,19 @@ Avoid excessive gradients, excessive glassmorphism, giant rounded cards, dashboa
 
 | Token | Value |
 |---|---|
-| Primary | `#C86D1F` |
+| Primary | `#A85513` |
 | Primary Soft / Creamy Honey Tint | `#FBEAD2` |
 | Background / Warm Oat Cream | `#FAF6F0` |
 | Surface / Crisp Warm White | `#FFFFFF` |
 | Primary Text / Espresso | `#241C18` |
 | Secondary Text | `#6B5E57` |
-| Tertiary | `#8A7D75` |
+| Tertiary | `#6F635C` |
 | Disabled | `#81756E` |
 | Border | `#EAE0D5` |
 | Success | `#245546` |
 | Warning | `#704600` |
 | Error | `#9A342E` |
-| Emergency | `#D64545` |
+| Emergency | `#BD2E2E` |
 | Emergency Soft | `#FDECEC` |
 | Espresso | `#241C18` |
 | Honey Accent | `#E8A23A` |
@@ -63,8 +63,8 @@ Use hierarchy and whitespace to distinguish content; preserve system text scalin
 ## Visual implementation rules
 
 - Warm oat cream (`#FAF6F0`) and crisp warm white (`#FFFFFF`) form the visual foundation.
-- Rich warm amber (`#C86D1F`) is used for meaningful primary actions and selections.
-- Emergency red (`#D64545`) is reserved for emergency context.
+- Rich warm amber (`#A85513`) is used for meaningful primary actions and selections.
+- Emergency red (`#BD2E2E`) is reserved for emergency context.
 - Espresso (`#241C18`) may anchor editorial surfaces, the floating tab bar, and high-contrast display text.
 - Let the warm background and cream surfaces carry the layout; reserve accent colors for meaningful actions and states.
 - Use one consistent icon family. Do not use emoji as structural UI icons.

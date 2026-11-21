@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { areaGroups } from '@/constants/areas';
 import { colors, radii, spacing, typography } from '@/shared/theme/tokens';
@@ -42,6 +42,7 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
     <Modal animationType="slide" onRequestClose={close} transparent visible={visible}>
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close area selection" accessibilityRole="button" onPress={close} style={StyleSheet.absoluteFill} />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardAvoiding}>
         <View accessibilityViewIsModal style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.headingRow}>
@@ -73,7 +74,7 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
                     style={({ pressed }) => [styles.option, selectedArea === area && styles.selectedOption, pressed && styles.pressed]}
                   >
                     <Text style={styles.optionLabel}>{area}</Text>
-                    {selectedArea === area ? <Ionicons accessible={false} name="checkmark" size={22} color={colors.primary} /> : null}
+                    {selectedArea === area ? <Ionicons accessible={false} name="checkmark" size={22} color={colors.textPrimary} /> : null}
                   </Pressable>
                 ))}
               </View>
@@ -91,6 +92,7 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
             ) : null}
           </ScrollView>
         </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -98,6 +100,7 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: `${colors.espresso}66` },
+  keyboardAvoiding: { flex: 1, justifyContent: 'flex-end' },
   sheet: { maxHeight: '82%', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, backgroundColor: colors.surface, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, gap: spacing.sm },
   handle: { alignSelf: 'center', width: 40, height: 4, marginBottom: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.border },
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

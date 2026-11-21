@@ -16,7 +16,8 @@
       "supportsTablet": false
     },
     "android": {
-      "predictiveBackGestureEnabled": true
+      "predictiveBackGestureEnabled": true,
+      "package": "com.anonymous.pawximity"
     },
     "plugins": [
       "expo-router",
@@ -27,7 +28,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-notifications"
+      "expo-notifications",
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true

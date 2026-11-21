@@ -10,11 +10,15 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { serviceCategories } from '@/constants/service-categories';
+import { getResultsForMode } from '@/features/discovery/map';
+import { ProviderMap } from '@/features/discovery/ProviderMap';
 import {
   borders,
   colors,
+  fonts,
   iconSizes,
   radii,
   shadows,
@@ -42,6 +46,7 @@ import { AreaPicker } from '@/shared/ui/AreaPicker';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
 
 export default function ResultsRoute() {
+  const insets = useSafeAreaInsets();
   const { isSaved, toggle } = useSavedProviders();
   const { area: savedArea, selectArea } = useSelectedArea();
   const { query: routeQuery, category, location, pathway } = useLocalSearchParams<{
@@ -56,6 +61,8 @@ export default function ResultsRoute() {
   const [emergencyEntries, setEmergencyEntries] = useState<PublicEmergencyEntry[]>([]);
   const [providerServices, setProviderServices] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -134,7 +141,9 @@ export default function ResultsRoute() {
       }
     }
 
-    load();
+    void load().finally(() => {
+      if (!cancelled) setLoadingMore(false);
+    });
 
     return () => {
       cancelled = true;
@@ -144,6 +153,7 @@ export default function ResultsRoute() {
   async function loadMore() {
     if (pageLoading.current || !hasMore || loading || error || pathway) return;
     pageLoading.current = true;
+    setLoadingMore(true);
     const version = requestVersion.current;
     try {
       const page = nextPage.current;
@@ -176,7 +186,10 @@ export default function ResultsRoute() {
         }));
       }
     } finally {
-      if (version === requestVersion.current) pageLoading.current = false;
+      if (version === requestVersion.current) {
+        pageLoading.current = false;
+        setLoadingMore(false);
+      }
     }
   }
 
@@ -190,6 +203,7 @@ export default function ResultsRoute() {
       query,
     );
   });
+  const mappedProviders = getResultsForMode('map', filteredProviders);
 
   const emergencyRows = pathway ? emergencyEntries : [];
 
@@ -295,6 +309,23 @@ export default function ResultsRoute() {
             placeholder={category ? `Search ${category} services` : undefined}
             value={query}
           />
+          <View style={styles.viewToggle}>
+            {(['list', 'map'] as const).map((mode) => (
+              <Pressable
+                key={mode}
+                accessibilityRole="button"
+                accessibilityLabel={`${mode === 'list' ? 'List' : 'Map'} view`}
+                accessibilityState={{ selected: viewMode === mode }}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setViewMode(mode);
+                }}
+                style={({ pressed }) => [styles.viewToggleButton, viewMode === mode && styles.viewToggleButtonActive, pressed && styles.pressed]}
+              >
+                <Text style={[styles.viewToggleLabel, viewMode === mode && styles.viewToggleLabelActive]}>{mode === 'list' ? 'List' : 'Map'}</Text>
+              </Pressable>
+            ))}
+          </View>
         </>
       ) : null}
     </View>
@@ -344,10 +375,27 @@ export default function ResultsRoute() {
     );
   }
 
+  if (!pathway && viewMode === 'map') {
+    return (
+      <Screen contentStyle={styles.screenContent}>
+        <View style={[styles.mapResults, { paddingBottom: insets.bottom + spacing.md }]}>
+          {listHeader}
+          <ProviderMap
+            providers={mappedProviders}
+            hasMore={hasMore}
+            loadingMore={loadingMore}
+            onLoadMore={() => { void loadMore(); }}
+            onOpenProvider={(provider) => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen contentStyle={styles.screenContent}>
       <FlatList
-        data={pathway ? emergencyRows : filteredProviders}
+        data={pathway ? emergencyRows : getResultsForMode('list', filteredProviders)}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
@@ -434,6 +482,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.sm,
   },
+  mapResults: { flex: 1, gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  viewToggle: { minHeight: 56, flexDirection: 'row', gap: spacing.sm, padding: spacing.xs, borderRadius: radii.md, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
+  viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
+  viewToggleButtonActive: { backgroundColor: colors.espresso },
+  viewToggleLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textSecondary },
+  viewToggleLabelActive: { color: colors.surface },
   header: {
     minHeight: 48,
     flexDirection: 'row',
@@ -475,7 +529,7 @@ const styles = StyleSheet.create({
   },
   activeFilterLabel: {
     ...typography.bodySmall,
-    color: colors.primary,
+    color: colors.textPrimary,
   },
   emergencyFilterLabel: {
     ...typography.bodySmall,

@@ -14,7 +14,6 @@ import {
 import { serviceCategories } from '@/constants/service-categories';
 import {
   colors,
-  iconSizes,
   radii,
   spacing,
   typography,
@@ -121,22 +120,6 @@ export default function DiscoverScreen() {
           </View>
         </View>
 
-        {/* Honest empty state — no fake providers */}
-        <View style={styles.emptyProviderBlock}>
-          <View style={styles.emptyState}>
-            <Ionicons
-              accessible={false}
-              importantForAccessibility="no"
-              name="paw-outline"
-              size={iconSizes.lg}
-              color={colors.primary}
-            />
-            <Text style={styles.emptyTitle}>No providers found</Text>
-            <Text style={styles.emptyDescription}>
-              No providers match your search in your selected area.
-            </Text>
-          </View>
-        </View>
       </ScrollView>
     </Screen>
   );
@@ -215,24 +198,5 @@ const styles = StyleSheet.create({
   },
   emergencyActions: {
     gap: spacing.sm,
-  },
-  emptyProviderBlock: {
-    paddingHorizontal: 0,
-  },
-  emptyState: {
-    alignItems: 'center',
-    textAlign: 'center',
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.md,
-  },
-  emptyTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-    marginTop: spacing.md,
-    marginBottom: spacing.xs,
-  },
-  emptyDescription: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
   },
 });

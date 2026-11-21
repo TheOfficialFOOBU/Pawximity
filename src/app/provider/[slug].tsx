@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Linking, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View, ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -22,6 +22,7 @@ import { LoadingState } from '@/shared/ui/LoadingState';
 import { Screen } from '@/shared/ui/Screen';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
+import { supabase } from '@/lib/supabase';
 import {
   getPublishedProviderBySlug,
   getProviderServices,
@@ -498,11 +499,13 @@ export default function ProviderProfileRoute() {
           <View style={styles.photosSection}>
             <Text style={styles.sectionTitle}>Photos</Text>
             {photos.map((photo) => (
-              <View key={photo.id} style={styles.photoItem}>
-                <Text style={styles.photoLabel}>
-                  {photo.is_cover ? 'Cover photo' : 'Photo'}
-                </Text>
-              </View>
+              <Image
+                key={photo.id}
+                alt={`${photo.is_cover ? 'Cover photo' : 'Photo'} of ${provider?.name ?? 'provider'}`}
+                source={{ uri: supabase.storage.from('provider-photos').getPublicUrl(photo.storage_path).data.publicUrl }}
+                resizeMode="cover"
+                style={styles.photoItem}
+              />
             ))}
           </View>
         ) : null}
@@ -717,15 +720,13 @@ const styles = StyleSheet.create({
   },
   photosSection: {
     ...elevatedSurface,
+    gap: spacing.md,
   },
   photoItem: {
-    paddingVertical: spacing.sm,
-    borderBottomWidth: borders.width,
-    borderBottomColor: colors.border,
-  },
-  photoLabel: {
-    ...typography.body,
-    color: colors.textPrimary,
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: radii.md,
+    backgroundColor: colors.primarySoft,
   },
   reviewsSection: {
     ...elevatedSurface,

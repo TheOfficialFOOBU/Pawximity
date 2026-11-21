@@ -121,9 +121,11 @@ initial schema is defined in `supabase/migrations/0001_initial_provider_schema.s
    `location_source`, `location_accuracy`, `coordinates_verified_at`). Area centroids,
    city centers, and arbitrary coordinates are never stored as provider coordinates.
 4. **Providers without coordinates can appear in list results** but cannot appear as
-   map markers in the future MapLibre + MapTiler map slice.
-5. **MapLibre React Native + MapTiler** are planned for the future map slice. No map
-   SDK is installed or implemented in this slice.
+   map markers in the Results Map view. The map filters out missing, non-finite, and
+   out-of-range coordinates.
+5. **MapLibre React Native + MapTiler** render the Results Map view. A MapTiler key
+   is optional for browsing and required only to load map tiles; coordinates remain
+   source-tracked provider data and are never inferred from an area or city.
 6. **No external bulk provider import is approved yet.** Provenance fields
    (`discovery_source`, `external_reference_id`, `source_url`, `imported_at`,
    `last_checked_at`) exist to support future legitimate discovery/import workflows.

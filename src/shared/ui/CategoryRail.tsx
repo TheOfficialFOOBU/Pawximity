@@ -41,7 +41,7 @@ export function CategoryRailItem({
           importantForAccessibility="no"
           name={category.icon}
           size={iconSizes.lg}
-          color={colors.primary}
+          color={colors.textPrimary}
         />
       </View>
       <Text numberOfLines={2} style={[styles.label, selected ? styles.selectedLabel : styles.unselectedLabel]}>{category.name}</Text>

@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   categoryLabel: {
     ...typography.caption,
     fontFamily: fonts.semibold,
-    color: colors.primary,
+    color: colors.textPrimary,
   },
   services: {
     ...typography.bodySmall,

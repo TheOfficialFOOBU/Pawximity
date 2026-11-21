@@ -1,0 +1,150 @@
+import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { serviceCategories } from '@/constants/service-categories';
+import type { MappedProvider } from '@/features/discovery/map';
+import { getMapFallbackReason } from '@/features/discovery/map';
+import { colors, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+
+type ProviderMapProps = {
+  providers: MappedProvider[];
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  onOpenProvider: (provider: MappedProvider) => void;
+};
+
+export function ProviderMap({ providers, hasMore, loadingMore, onLoadMore, onOpenProvider }: ProviderMapProps) {
+  const [selectedProvider, setSelectedProvider] = useState<MappedProvider | null>(null);
+  const [mapFailed, setMapFailed] = useState(false);
+  const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
+  const fallbackReason = getMapFallbackReason(mapTilerKey, providers);
+
+  if (fallbackReason || mapFailed) {
+    const title = mapFailed
+      ? 'Map unavailable'
+      : fallbackReason === 'missing-key'
+        ? 'Map view needs a MapTiler key'
+        : hasMore ? 'No mapped providers on this page' : 'No mapped providers in these results';
+    const description = mapFailed
+      ? 'Check your connection and MapTiler key, or switch back to List.'
+      : fallbackReason === 'missing-key'
+        ? 'Add EXPO_PUBLIC_MAPTILER_KEY to your local environment to load the map.'
+        : hasMore
+          ? 'This page has no mapped providers. Load more results to check the rest, or browse the full list.'
+          : 'No providers with saved locations match these filters. You can still browse available results in List.';
+
+    return (
+      <View accessibilityLiveRegion="polite" style={styles.fallback}>
+        <View style={styles.fallbackIcon}>
+          <Ionicons accessible={false} name="map-outline" size={24} color={colors.primary} />
+        </View>
+        <Text accessibilityRole="header" style={styles.fallbackTitle}>{title}</Text>
+        <Text style={styles.fallbackDescription}>{description}</Text>
+        {fallbackReason === 'no-mapped-providers' && hasMore ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: loadingMore }} disabled={loadingMore} onPress={onLoadMore} style={({ pressed }) => [styles.moreButton, pressed && styles.previewPressed]}>
+            <Text style={styles.moreButtonLabel}>{loadingMore ? 'Loading results…' : 'Load more results'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+
+  const mapStyle = `https://api.maptiler.com/maps/streets-v4/style.json?key=${encodeURIComponent(mapTilerKey!)}`;
+  const initialViewState = getInitialViewState(providers);
+  const selectedArea = selectedProvider
+    ? [selectedProvider.barangay, selectedProvider.city_municipality]
+      .filter((value, index, all) => value && all.indexOf(value) === index)
+      .join(', ') || selectedProvider.metro_manila_area
+    : null;
+
+  return (
+    <View style={styles.mapFrame}>
+      <Map
+        accessibilityLabel="Provider locations map"
+        mapStyle={mapStyle}
+        onDidFailLoadingMap={() => setMapFailed(true)}
+        logoPosition={{ top: spacing.sm, left: spacing.sm }}
+        attributionPosition={{ top: spacing.sm, right: spacing.sm }}
+        style={styles.map}
+        tintColor={colors.primary}
+      >
+        <Camera initialViewState={initialViewState} />
+        {providers.map((provider) => (
+          <Marker
+            key={provider.id}
+            accessibilityLabel={`${provider.name}, map pin`}
+            accessibilityRole="button"
+            accessible
+            id={provider.id}
+            lngLat={[provider.longitude, provider.latitude]}
+            onPress={() => setSelectedProvider(provider)}
+          >
+            <View style={[styles.pin, selectedProvider?.id === provider.id && styles.selectedPin]}>
+              <View style={styles.pinCenter} />
+            </View>
+          </Marker>
+        ))}
+      </Map>
+      {hasMore ? (
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: loadingMore }} disabled={loadingMore} onPress={onLoadMore} style={({ pressed }) => [styles.moreButton, styles.mapMoreButton, pressed && styles.previewPressed]}>
+          <Text style={styles.moreButtonLabel}>{loadingMore ? 'Loading…' : 'Load more'}</Text>
+        </Pressable>
+      ) : null}
+      {selectedProvider ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${selectedProvider.name}${selectedArea ? `, ${selectedArea}` : ''}`}
+          onPress={() => onOpenProvider(selectedProvider)}
+          style={({ pressed }) => [styles.preview, pressed && styles.previewPressed]}
+        >
+          <View style={styles.previewCopy}>
+            <Text numberOfLines={1} style={styles.previewName}>{selectedProvider.name}</Text>
+            <Text numberOfLines={1} style={styles.previewDetail}>{serviceCategories.find(({ id }) => id === selectedProvider.category_id)?.name || 'Provider'}</Text>
+            <View style={styles.previewMeta}>
+              <Text numberOfLines={1} style={styles.previewMetaText}>{selectedArea || 'Area unavailable'}</Text>
+              {selectedProvider.verification_status === 'verified' ? <Text style={styles.previewVerified}>Verified</Text> : null}
+            </View>
+          </View>
+          <Ionicons accessible={false} name="chevron-forward" size={20} color={colors.textSecondary} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function getInitialViewState(providers: MappedProvider[]) {
+  const longitudes = providers.map(({ longitude }) => longitude);
+  const latitudes = providers.map(({ latitude }) => latitude);
+  const west = Math.min(...longitudes);
+  const east = Math.max(...longitudes);
+  const south = Math.min(...latitudes);
+  const north = Math.max(...latitudes);
+  if (west === east && south === north) return { center: [west, south] as [number, number], zoom: 11 };
+  return { bounds: [west, south, east, north] as [number, number, number, number], padding: { top: 32, right: 32, bottom: 32, left: 32 } };
+}
+
+const styles = StyleSheet.create({
+  mapFrame: { flex: 1, minHeight: 300, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.primarySoft },
+  map: { flex: 1 },
+  pin: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 3, borderColor: colors.surface, backgroundColor: colors.primary, ...shadows.card },
+  selectedPin: { backgroundColor: colors.espresso, borderColor: colors.honeyAccent },
+  pinCenter: { width: 8, height: 8, borderRadius: radii.pill, backgroundColor: colors.surface },
+  preview: { position: 'absolute', right: spacing.md, bottom: spacing.md, left: spacing.md, minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, ...shadows.card },
+  previewCopy: { flex: 1, gap: spacing.xs },
+  previewName: { ...typography.h3, color: colors.textPrimary },
+  previewDetail: { ...typography.bodySmall, color: colors.textSecondary },
+  previewMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  previewMetaText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
+  previewVerified: { ...typography.caption, color: colors.textPrimary, backgroundColor: colors.primarySoft, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm },
+  previewPressed: { opacity: 0.78 },
+  moreButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  mapMoreButton: { position: 'absolute', top: spacing.md, right: spacing.md },
+  moreButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
+  fallback: { flex: 1, minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, borderRadius: radii.lg, backgroundColor: colors.primarySoft },
+  fallbackIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.surface },
+  fallbackTitle: { ...typography.h3, color: colors.textPrimary, textAlign: 'center' },
+  fallbackDescription: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center', maxWidth: 300 },
+});

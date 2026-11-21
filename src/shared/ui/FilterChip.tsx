@@ -54,7 +54,7 @@ export function FilterChip({
           importantForAccessibility="no"
           name="checkmark"
           size={iconSizes.sm}
-          color={status.primary.accent}
+          color={status.primary.text}
         />
       ) : null}
       <Text
@@ -72,7 +72,7 @@ export function FilterChip({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,

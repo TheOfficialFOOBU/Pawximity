@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   action: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingLeft: spacing.sm,
   },

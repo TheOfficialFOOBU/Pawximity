@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   activeTab: {
-    height: 44,
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

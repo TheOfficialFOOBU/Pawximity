@@ -161,7 +161,7 @@ export default function YouScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ScreenHeader title="You" description="Your Pawximity, kept close." />
 
         <View style={styles.summary}>
@@ -243,7 +243,6 @@ export default function YouScreen() {
         </View>
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>Your settings</Text>
-        <UtilityRow icon="navigate-outline" title="Default discovery area" detail={area} onPress={() => setPickerVisible(true)} />
         <UtilityRow icon="notifications-outline" title="Notification permissions" detail={notificationStatus} onPress={() => { void manageNotifications(); }} />
         <UtilityRow icon="information-circle-outline" title="About Pawximity" detail="About, data & verification standards" onPress={() => Alert.alert(
           'About Pawximity',
