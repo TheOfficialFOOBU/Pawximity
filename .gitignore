@@ -19,6 +19,9 @@ expo-env.d.ts
 .env.*
 !.env.example
 
+# Raw OSM exports
+data/*.geojson
+
 # TypeScript
 *.tsbuildinfo
 
