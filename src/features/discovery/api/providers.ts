@@ -34,6 +34,12 @@ export async function listPublicRescueWelfareEntries(): Promise<ApiResult<Public
   return toApiResult<PublicEmergencyEntry[]>(data as PublicEmergencyEntry[] | null, error);
 }
 
+export function listPublicEmergencyEntries(pathway: string): Promise<ApiResult<PublicEmergencyEntry[]>> {
+  if (pathway === 'Veterinary Emergency') return listPublicVeterinaryEmergencies();
+  if (pathway === 'Rescue & Welfare') return listPublicRescueWelfareEntries();
+  return Promise.resolve({ data: [], error: null });
+}
+
 type GetPublishedProviderBySlugParams = {
   slug: string;
 };

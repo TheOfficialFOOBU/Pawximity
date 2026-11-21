@@ -30,12 +30,12 @@ import { Screen } from '@/shared/ui/Screen';
 import { SearchField } from '@/shared/ui/SearchField';
 import {
   getProviderServicesForProviders,
-  listPublicRescueWelfareEntries,
-  listPublicVeterinaryEmergencies,
+  listPublicEmergencyEntries,
   listPublishedProviders,
   PROVIDER_PAGE_SIZE,
 } from '@/features/discovery/api/providers';
 import { matchesProviderSearch } from '@/features/discovery/search';
+import { getEmergencyUnavailableCopy } from '@/features/discovery/emergency';
 import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
 
@@ -93,11 +93,7 @@ export default function ResultsRoute() {
         setEmergencyEntries([]);
         setLoading(true);
         setError(null);
-        const result = pathway === 'Veterinary Emergency'
-          ? await listPublicVeterinaryEmergencies()
-          : pathway === 'Rescue & Welfare'
-            ? await listPublicRescueWelfareEntries()
-            : { data: [], error: null };
+        const result = await listPublicEmergencyEntries(pathway);
         if (!cancelled) {
           setEmergencyEntries(result.data ?? []);
           setError(result.error);
@@ -192,12 +188,9 @@ export default function ResultsRoute() {
 
   const emergencyRows = pathway ? emergencyEntries : [];
 
-  const emptyTitle = pathway
-    ? `${pathway} directory isn't available yet`
-    : 'No providers found';
-  const emptyDescription = pathway
-    ? 'There are no emergency contacts to show in this directory yet.'
-    : 'Try another service or area to continue your search.';
+  const emergencyUnavailable = pathway ? getEmergencyUnavailableCopy(pathway) : null;
+  const emptyTitle = emergencyUnavailable?.title ?? 'No providers found';
+  const emptyDescription = emergencyUnavailable?.description ?? 'Try another service or area to continue your search.';
 
   const renderItem = ({ item }: { item: PublishedProvider | PublicEmergencyEntry }) => {
     if (!('slug' in item)) return <EmergencyRow item={item} pathway={pathway ?? ''} />;
@@ -417,7 +410,7 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
             onPress={() => { void Linking.openURL(`tel:${item.phone}`).catch(() => undefined); }}
             style={({ pressed }) => [styles.emergencyButton, styles.callButton, pressed && styles.pressed]}
           >
-            <Ionicons accessible={false} importantForAccessibility="no" name="call-outline" size={iconSizes.sm} color={colors.textPrimary} />
+            <Ionicons accessible={false} importantForAccessibility="no" name="call-outline" size={iconSizes.sm} color={colors.surface} />
             <Text style={styles.callButtonLabel}>Call</Text>
           </Pressable>
         ) : null}
@@ -594,7 +587,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   callButton: { backgroundColor: colors.emergency },
-  callButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
+  callButtonLabel: { ...typography.bodySmall, color: colors.surface },
   directionsButton: { backgroundColor: colors.emergencySoft, borderWidth: borders.width, borderColor: colors.emergency },
   directionsButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
   pressed: {
