@@ -21,6 +21,7 @@ import {
   type StatusTone,
 } from '@/shared/theme/tokens';
 import { Badge } from '@/shared/ui/Badge';
+import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 
 type ProviderAvailability = {
   label: string;
@@ -44,6 +45,8 @@ type ProviderRowProps = {
   distanceLabel?: string;
   rating?: ProviderRating;
   priceLabel?: string;
+  saved?: boolean;
+  onToggleSaved?: () => Promise<void>;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 };
@@ -64,6 +67,8 @@ export function ProviderRow({
   distanceLabel,
   rating,
   priceLabel,
+  saved = false,
+  onToggleSaved,
   onPress,
   style,
 }: ProviderRowProps) {
@@ -165,38 +170,36 @@ export function ProviderRow({
           </View>
         ) : null}
       </View>
-      {onPress ? (
-        <Ionicons
-          accessible={false}
-          importantForAccessibility="no"
-          name="chevron-forward"
-          size={iconSizes.md}
-          color={colors.textTertiary}
-        />
-      ) : null}
     </View>
   );
 
-  if (!onPress) {
-    return (
-      <View style={[styles.cardShadow, style]}>
-        <View style={styles.card}>{content}</View>
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.cardShadow, style]}>
-      <Pressable
-        accessibilityHint="Opens provider details"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityRole="button"
-        android_ripple={{ color: colors.primarySoft }}
-        onPress={onPress}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      >
-        {content}
-      </Pressable>
+      <View style={styles.card}>
+        {onPress ? (
+          <Pressable
+            accessibilityHint="Opens provider details"
+            accessibilityLabel={accessibilityLabel}
+            accessibilityRole="button"
+            android_ripple={{ color: colors.primarySoft }}
+            onPress={onPress}
+            style={({ pressed }) => [styles.mainAction, pressed && styles.pressed]}
+          >
+            {content}
+          </Pressable>
+        ) : <View style={styles.mainAction}>{content}</View>}
+        {onToggleSaved ? (
+          <BookmarkButton providerName={name} saved={saved} onPress={onToggleSaved} />
+        ) : onPress ? (
+          <Ionicons
+            accessible={false}
+            importantForAccessibility="no"
+            name="chevron-forward"
+            size={iconSizes.md}
+            color={colors.textTertiary}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -233,10 +236,16 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
     overflow: 'hidden',
+  },
+  mainAction: {
+    flex: 1,
   },
   pressed: {
     opacity: 0.86,

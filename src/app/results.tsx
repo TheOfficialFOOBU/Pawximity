@@ -36,10 +36,12 @@ import {
 } from '@/features/discovery/api/providers';
 import { matchesProviderSearch } from '@/features/discovery/search';
 import { getEmergencyUnavailableCopy } from '@/features/discovery/emergency';
+import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
 
 export default function ResultsRoute() {
+  const { isSaved, toggle } = useSavedProviders();
   const { query: routeQuery, category, location, pathway } = useLocalSearchParams<{
     query?: string;
     category?: string;
@@ -206,6 +208,8 @@ export default function ResultsRoute() {
           item.barangay,
           item.city_municipality,
         ].filter((area, index, all) => area && all.indexOf(area) === index).join(', ') || item.metro_manila_area || undefined}
+        saved={isSaved(item.id)}
+        onToggleSaved={() => toggle(item)}
         onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: item.slug } })}
       />
     );

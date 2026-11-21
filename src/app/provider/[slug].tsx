@@ -20,6 +20,8 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { IconButton } from '@/shared/ui/IconButton';
 import { LoadingState } from '@/shared/ui/LoadingState';
 import { Screen } from '@/shared/ui/Screen';
+import { BookmarkButton } from '@/shared/ui/BookmarkButton';
+import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import {
   getPublishedProviderBySlug,
   getProviderServices,
@@ -75,6 +77,7 @@ function formatPriceRange(service: ProviderService): string {
 }
 
 export default function ProviderProfileRoute() {
+  const { isSaved, toggle } = useSavedProviders();
   const { slug } = useLocalSearchParams<ProviderRouteParams>();
 
   // Provider state
@@ -304,10 +307,19 @@ export default function ProviderProfileRoute() {
         </View>
 
         <View style={styles.profileHero}>
-          <Text style={styles.name}>{provider.name}</Text>
-          {provider.trade_name ? (
-            <Text style={styles.tradeName}>{provider.trade_name}</Text>
-          ) : null}
+          <View style={styles.profileTitleRow}>
+            <View style={styles.profileNameColumn}>
+              <Text style={styles.name}>{provider.name}</Text>
+              {provider.trade_name ? (
+                <Text style={styles.tradeName}>{provider.trade_name}</Text>
+              ) : null}
+            </View>
+            <BookmarkButton
+              providerName={provider.name}
+              saved={isSaved(provider.id)}
+              onPress={() => toggle(provider)}
+            />
+          </View>
           <View style={styles.heroBadges}>
             <View style={styles.categoryPill}>
               <Ionicons
@@ -563,6 +575,14 @@ const styles = StyleSheet.create({
     ...elevatedSurface,
     gap: spacing.sm,
     padding: spacing.lg,
+  },
+  profileTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  profileNameColumn: {
+    flex: 1,
   },
   heroBadges: {
     flexDirection: 'row',

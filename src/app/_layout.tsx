@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { colors } from '@/shared/theme/tokens';
+import { SavedProvidersProvider } from '@/features/saved/SavedProvidersContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // The splash screen may already be hidden during fast refresh.
@@ -43,16 +44,18 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="results" />
-        <Stack.Screen name="provider/[slug]" />
-      </Stack>
+      <SavedProvidersProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="results" />
+          <Stack.Screen name="provider/[slug]" />
+        </Stack>
+      </SavedProvidersProvider>
     </>
   );
 }
