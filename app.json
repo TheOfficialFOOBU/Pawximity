@@ -26,7 +26,8 @@
           "backgroundColor": "#FAF9F6"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true

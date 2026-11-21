@@ -16,6 +16,21 @@ export type PetProfile = {
 
 export type PetProfileInput = Omit<PetProfile, 'id' | 'updatedAt'>;
 
+export type ReminderCategory = 'Vaccine' | 'Deworming' | 'Tick & Flea' | 'Grooming' | 'Checkup';
+
+export type CareReminder = {
+  id: string;
+  petId: string;
+  title: string;
+  category: ReminderCategory;
+  dueDate: string;
+  repeatIntervalDays: number | null;
+  completedAt: string | null;
+  notificationId: string | null;
+};
+
+export type CareReminderInput = Pick<CareReminder, 'petId' | 'title' | 'category' | 'dueDate' | 'repeatIntervalDays'>;
+
 type PetRow = {
   id: string;
   name: string;
@@ -28,6 +43,17 @@ type PetRow = {
   updated_at: string;
 };
 
+type CareReminderRow = {
+  id: string;
+  pet_id: string;
+  title: string;
+  category: ReminderCategory;
+  due_date: string;
+  repeat_interval_days: number | null;
+  completed_at: string | null;
+  notification_id: string | null;
+};
+
 let databasePromise: Promise<SQLiteDatabase> | null = null;
 
 function getDatabase() {
@@ -35,7 +61,7 @@ function getDatabase() {
     databasePromise = openDatabaseAsync('pawximity.db')
       .then(async (database) => {
         await database.execAsync(
-          'CREATE TABLE IF NOT EXISTS pets (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, species TEXT NOT NULL, breed TEXT, birth_date TEXT, age_label TEXT, weight_kg REAL, care_notes TEXT, updated_at TEXT NOT NULL)',
+          'PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS pets (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, species TEXT NOT NULL, breed TEXT, birth_date TEXT, age_label TEXT, weight_kg REAL, care_notes TEXT, updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS care_reminders (id TEXT PRIMARY KEY NOT NULL, pet_id TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE, title TEXT NOT NULL, category TEXT NOT NULL, due_date TEXT NOT NULL, repeat_interval_days INTEGER, completed_at TEXT, notification_id TEXT)',
         );
         return database;
       })
@@ -96,5 +122,121 @@ export async function updatePet(id: string, input: PetProfileInput): Promise<voi
 
 export async function deletePet(id: string): Promise<void> {
   const database = await getDatabase();
-  await database.runAsync('DELETE FROM pets WHERE id = ?', id);
+  await database.withExclusiveTransactionAsync(async (transaction) => {
+    await transaction.runAsync('DELETE FROM care_reminders WHERE pet_id = ?', id);
+    await transaction.runAsync('DELETE FROM pets WHERE id = ?', id);
+  });
+}
+
+function reminderFromRow(row: CareReminderRow): CareReminder {
+  return {
+    id: row.id,
+    petId: row.pet_id,
+    title: row.title,
+    category: row.category,
+    dueDate: row.due_date,
+    repeatIntervalDays: row.repeat_interval_days,
+    completedAt: row.completed_at,
+    notificationId: row.notification_id,
+  };
+}
+
+function validateReminder(input: CareReminderInput) {
+  if (!input.petId) throw new Error('A pet is required for this reminder.');
+  if (!input.title.trim()) throw new Error('Enter a reminder title.');
+  if (!['Vaccine', 'Deworming', 'Tick & Flea', 'Grooming', 'Checkup'].includes(input.category)) {
+    throw new Error('Choose a reminder category.');
+  }
+  const parsedDueDate = new Date(`${input.dueDate}T00:00:00.000Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) || !Number.isFinite(parsedDueDate.getTime()) || parsedDueDate.toISOString().slice(0, 10) !== input.dueDate) {
+    throw new Error('Enter a valid due date in YYYY-MM-DD format.');
+  }
+  if (input.repeatIntervalDays !== null && (!Number.isInteger(input.repeatIntervalDays) || input.repeatIntervalDays < 1)) {
+    throw new Error('Repeat interval must be a whole number of days.');
+  }
+}
+
+function newReminderId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+async function insertReminder(database: Pick<SQLiteDatabase, 'runAsync'>, reminder: CareReminder) {
+  await database.runAsync(
+    'INSERT INTO care_reminders (id, pet_id, title, category, due_date, repeat_interval_days, completed_at, notification_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    reminder.id, reminder.petId, reminder.title, reminder.category, reminder.dueDate,
+    reminder.repeatIntervalDays, reminder.completedAt, reminder.notificationId,
+  );
+}
+
+export async function listCareReminders(petId?: string): Promise<CareReminder[]> {
+  const database = await getDatabase();
+  const rows = petId
+    ? await database.getAllAsync<CareReminderRow>('SELECT * FROM care_reminders WHERE pet_id = ? ORDER BY due_date', petId)
+    : await database.getAllAsync<CareReminderRow>('SELECT * FROM care_reminders ORDER BY due_date');
+  return rows.map(reminderFromRow);
+}
+
+export async function createCareReminder(input: CareReminderInput): Promise<CareReminder> {
+  validateReminder(input);
+  const reminder: CareReminder = {
+    ...input,
+    title: input.title.trim(),
+    id: newReminderId(),
+    completedAt: null,
+    notificationId: null,
+  };
+  await insertReminder(await getDatabase(), reminder);
+  return reminder;
+}
+
+export async function updateCareReminder(id: string, input: CareReminderInput): Promise<CareReminder> {
+  validateReminder(input);
+  const database = await getDatabase();
+  await database.runAsync(
+    'UPDATE care_reminders SET pet_id = ?, title = ?, category = ?, due_date = ?, repeat_interval_days = ? WHERE id = ?',
+    input.petId, input.title.trim(), input.category, input.dueDate, input.repeatIntervalDays, id,
+  );
+  const row = await database.getFirstAsync<CareReminderRow>('SELECT * FROM care_reminders WHERE id = ?', id);
+  if (!row) throw new Error('This reminder could not be found.');
+  return reminderFromRow(row);
+}
+
+export async function setCareReminderNotificationId(id: string, notificationId: string | null): Promise<void> {
+  const database = await getDatabase();
+  await database.runAsync('UPDATE care_reminders SET notification_id = ? WHERE id = ?', notificationId, id);
+}
+
+function dateAfterDays(date: Date, days: number) {
+  const next = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+}
+
+export async function completeCareReminder(id: string, completedAt = new Date().toISOString()): Promise<CareReminder | null> {
+  const completedDate = new Date(completedAt);
+  if (!Number.isFinite(completedDate.getTime())) throw new Error('A valid completion time is required.');
+  const database = await getDatabase();
+  let nextReminder: CareReminder | null = null;
+
+  await database.withExclusiveTransactionAsync(async (transaction) => {
+    const row = await transaction.getFirstAsync<CareReminderRow>('SELECT * FROM care_reminders WHERE id = ?', id);
+    if (!row || row.completed_at) return;
+
+    await transaction.runAsync('UPDATE care_reminders SET completed_at = ? WHERE id = ?', completedAt, id);
+    if (!row.repeat_interval_days) return;
+
+    nextReminder = {
+      id: newReminderId(),
+      petId: row.pet_id,
+      title: row.title,
+      category: row.category,
+      dueDate: dateAfterDays(completedDate, row.repeat_interval_days),
+      repeatIntervalDays: row.repeat_interval_days,
+      completedAt: null,
+      notificationId: null,
+    };
+    await insertReminder(transaction, nextReminder);
+  });
+
+  return nextReminder;
 }
