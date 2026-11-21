@@ -1,44 +1,36 @@
 # Pawximity Project Audit
 
-**Audit date:** 2026-11-16  
-**Scope:** Entire available repository at the initial foundation milestone.
+**Audit date:** 2026-11-21
+**Scope:** Repository foundation and approved product specification.
 
-## Summary
+## Repository state
 
-The repository is intentionally a new, empty project. It contains the root `AGENTS.md`, the Git metadata directory, and this documentation foundation. There is no legacy application to restore or audit.
+The repository now contains an Expo Router app shell (`app.json`, `package.json`, `src/app/`), shared UI and theme tokens at `src/shared/theme/tokens.ts`, and Supabase migrations `0001` and `0002`. The shell includes routes and shared components; feature behavior and backend integration remain in progress.
 
-## Repository and tooling
+## Product specification
 
-- `AGENTS.md` defines a production-quality React Native + Expo pet-care marketplace and implementation guardrails.
-- No `package.json`, lockfile, Expo app configuration, TypeScript configuration, source tree, or test/lint/typecheck scripts are present.
-- No application dependencies or Expo SDK version can be assessed yet.
-- No `.gitignore` is present at audit time; add one as part of the technical bootstrap before generating local dependencies or environment files.
+The approved product brief defines a Metro Manila-first, Philippines-first pet-care discovery product with the tagline “Everything your pet needs, closer.” It sets three V1 tiers, five pillars, a browse-without-account model, four bottom tabs, a discovery journey, separate veterinary emergency and rescue/welfare paths, external-first booking, future-scope exclusions, and approved design tokens. See `PRODUCT.md`, `UX.md`, and `DESIGN-SYSTEM.md`.
 
-## Architecture and application surface
+## Architecture and implementation state
 
-- No React Native or Expo Router architecture, screens, navigation, components, constants, or theme implementation exists yet.
-- No design tokens have been supplied; values must not be invented.
-- No feature behavior can be audited. Product, UX, and design decisions that remain unknown are recorded in the companion docs.
+- Target stack is Expo + React Native + TypeScript + Expo Router, Android-first while supporting Android and iOS.
+- The Expo Router shell, routes, shared UI, theme tokens, Supabase client, and provider schema migrations exist. Migrations are not evidence that a live Supabase project or deployed policies exist.
+- Remaining immediate audit fixes:
+  1. Define provider verification, data sourcing, and freshness operations, including launch taxonomy and coverage.
+  2. Define emergency directory operators, source quality, and maintenance.
+  3. Decide review eligibility and moderation rules.
+  4. Define account lifecycle and personal/pet data retention and deletion.
 
-## Backend and security
+## Security
 
-- There is no Supabase project configuration, client, schema, migration, or RLS policy in the repository.
-- Supabase is treated as a planned integration only. Schema and policy work must follow confirmed workflows, with RLS enforced and privileged keys kept off-device.
+Supabase client and migrations exist. RLS, least privilege, no privileged mobile credentials, and explicit handling of personal/pet health information are documented in `DATABASE.md`.
 
-## Documentation
+## Checks and limits
 
-- Root instructions are the only pre-existing project document.
-- The `docs/` set now records product constraints, UX guardrails, design-system rules, target architecture, Supabase security requirements, and a provisional roadmap.
-- Unknown V1 scope is marked explicitly rather than filled with assumptions.
+- Read `AGENTS.md`, all existing docs, and the UI/UX Pro Max, Taste, and Ponytail instruction sources.
+- Updated documentation only; reviewed changed files and ran `git diff --check`.
+- The repository has typecheck, lint, and Jest scripts; this documentation-only update did not run them.
 
-## Checks and limitations
+## Recommended next step
 
-- Read the complete `AGENTS.md` and inspected all files visible in the initial repository tree.
-- Reviewed the documentation additions for scope and cross-document consistency.
-- No application checks could run: there is no app or package configuration to typecheck, lint, or test.
-- This audit reflects the repository state on the date above; update it when the technical bootstrap and approved product decisions land.
-
-## Recommended next phase
-
-Define the V1 user roles, journeys, and service workflows, then bootstrap the smallest runnable Expo + React Native + TypeScript + Expo Router application with Android and iOS support, environment hygiene, and baseline typecheck/lint/test commands. Avoid polished feature screens until those journeys and design tokens are approved.
-
+Resolve the four immediate audit fixes above before expanding feature behavior.

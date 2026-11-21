@@ -1,0 +1,603 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import {
+  FlatList,
+  Keyboard,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { serviceCategories } from '@/constants/service-categories';
+import { areas } from '@/constants/areas';
+import {
+  borders,
+  colors,
+  iconSizes,
+  radii,
+  shadows,
+  spacing,
+  typography,
+} from '@/shared/theme/tokens';
+import { ErrorState } from '@/shared/ui/ErrorState';
+import { IconButton } from '@/shared/ui/IconButton';
+import { LoadingState } from '@/shared/ui/LoadingState';
+import { ProviderRow } from '@/shared/ui/ProviderRow';
+import { Screen } from '@/shared/ui/Screen';
+import { SearchField } from '@/shared/ui/SearchField';
+import {
+  getProviderServicesForProviders,
+  listPublicRescueWelfareEntries,
+  listPublicVeterinaryEmergencies,
+  listPublishedProviders,
+  PROVIDER_PAGE_SIZE,
+} from '@/features/discovery/api/providers';
+import { matchesProviderSearch } from '@/features/discovery/search';
+import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination';
+import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
+
+export default function ResultsRoute() {
+  const { query: routeQuery, category, location, pathway } = useLocalSearchParams<{
+    query?: string;
+    category?: string;
+    location?: string;
+    pathway?: string;
+  }>();
+  const [query, setQuery] = useState(routeQuery ?? '');
+  const [areaOpen, setAreaOpen] = useState(false);
+  const [providers, setProviders] = useState<PublishedProvider[]>([]);
+  const [emergencyEntries, setEmergencyEntries] = useState<PublicEmergencyEntry[]>([]);
+  const [providerServices, setProviderServices] = useState<Record<string, string[]>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const nextPage = useRef(1);
+  const pageLoading = useRef(false);
+  const requestVersion = useRef(0);
+
+  function submitSearch() {
+    Keyboard.dismiss();
+    router.setParams({ query: query.trim() || undefined });
+  }
+
+  function changeArea(area: string) {
+    router.setParams({ location: area });
+    setAreaOpen(false);
+  }
+
+  function retry() {
+    setRefreshKey((key) => key + 1);
+    setLoading(true);
+    setError(null);
+  }
+
+  // Map the category display name from the route to the canonical category ID
+  // used by the provider_categories lookup table.
+  const categoryId = category
+    ? serviceCategories.find((c) => c.name === category)?.id
+    : undefined;
+
+  useEffect(() => {
+    let cancelled = false;
+    requestVersion.current += 1;
+    pageLoading.current = false;
+    nextPage.current = 1;
+
+    async function load() {
+      if (pathway) {
+        setProviders([]);
+        setEmergencyEntries([]);
+        setLoading(true);
+        setError(null);
+        const result = pathway === 'Veterinary Emergency'
+          ? await listPublicVeterinaryEmergencies()
+          : pathway === 'Rescue & Welfare'
+            ? await listPublicRescueWelfareEntries()
+            : { data: [], error: null };
+        if (!cancelled) {
+          setEmergencyEntries(result.data ?? []);
+          setError(result.error);
+          setLoading(false);
+        }
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      const { data, error: err } = await listPublishedProviders({
+        categoryId,
+        metroManilaArea: location,
+        pathway,
+        page: 0,
+      });
+      if (!cancelled) {
+        const providerRows = data ?? [];
+        setProviders(providerRows);
+        setHasMore(hasMorePages(providerRows.length, PROVIDER_PAGE_SIZE));
+        const { data: serviceRows, error: serviceError } = await getProviderServicesForProviders(
+          providerRows.map((provider) => provider.id),
+        );
+        if (!cancelled) {
+          setProviderServices(
+            (serviceRows ?? []).reduce<Record<string, string[]>>((services, service) => {
+              (services[service.provider_id] ??= []).push(service.name);
+              return services;
+            }, {}),
+          );
+          setError(err ?? serviceError ?? null);
+        }
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryId, location, pathway, refreshKey]);
+
+  async function loadMore() {
+    if (pageLoading.current || !hasMore || loading || error || pathway) return;
+    pageLoading.current = true;
+    const version = requestVersion.current;
+    try {
+      const page = nextPage.current;
+      const { data, error: pageError } = await listPublishedProviders({
+        categoryId,
+        metroManilaArea: location,
+        page,
+      });
+      if (version !== requestVersion.current) return;
+      if (pageError) {
+        setError(pageError);
+        return;
+      }
+      const rows = data ?? [];
+      setProviders((current) => appendUniqueById(current, rows));
+      nextPage.current = page + 1;
+      setHasMore(hasMorePages(rows.length, PROVIDER_PAGE_SIZE));
+      const { data: services, error: serviceError } = await getProviderServicesForProviders(
+        rows.map((provider) => provider.id),
+      );
+      if (version !== requestVersion.current) return;
+      if (serviceError) setError(serviceError);
+      if (services) {
+        setProviderServices((current) => ({
+          ...current,
+          ...services.reduce<Record<string, string[]>>((all, service) => {
+            (all[service.provider_id] ??= []).push(service.name);
+            return all;
+          }, {}),
+        }));
+      }
+    } finally {
+      if (version === requestVersion.current) pageLoading.current = false;
+    }
+  }
+
+  // Client-side text search over the returned provider data.
+  const filteredProviders = providers.filter((provider) => {
+    const categoryName = serviceCategories.find((category) => category.id === provider.category_id)?.name;
+    return matchesProviderSearch(
+      provider,
+      categoryName,
+      providerServices[provider.id] ?? [],
+      query,
+    );
+  });
+
+  const emergencyRows = pathway ? emergencyEntries : [];
+
+  const emptyTitle = pathway
+    ? `${pathway} directory isn't available yet`
+    : 'No providers found';
+  const emptyDescription = pathway
+    ? 'There are no emergency contacts to show in this directory yet.'
+    : 'Try another service or area to continue your search.';
+
+  const renderItem = ({ item }: { item: PublishedProvider | PublicEmergencyEntry }) => {
+    if (!('slug' in item)) return <EmergencyRow item={item} pathway={pathway ?? ''} />;
+    const categoryInfo = serviceCategories.find((c) => c.id === item.category_id);
+    return (
+      <ProviderRow
+        key={item.id}
+        name={item.name}
+        serviceLabel={categoryInfo?.name ?? undefined}
+        services={providerServices[item.id] ?? []}
+        verified={item.verification_status === 'verified'}
+        areaLabel={[
+          item.barangay,
+          item.city_municipality,
+        ].filter((area, index, all) => area && all.indexOf(area) === index).join(', ') || item.metro_manila_area || undefined}
+        onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: item.slug } })}
+      />
+    );
+  };
+
+  const listHeader = (
+    <View style={styles.listHeader}>
+      <View style={styles.header}>
+        <IconButton
+          accessibilityLabel="Back to Discover"
+          icon="chevron-back"
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
+          style={styles.backButton}
+        />
+        <Text accessibilityRole="header" style={styles.heading}>
+          {pathway ?? category ?? 'Results'}
+        </Text>
+      </View>
+
+      <View style={styles.filterStrip}>
+        {category ? (
+          <View
+            accessibilityLabel={`Category: ${category}`}
+            style={[styles.filterPill, styles.activeFilter]}
+          >
+            <Text style={styles.activeFilterLabel}>{category}</Text>
+          </View>
+        ) : null}
+        {pathway ? (
+          <View style={[styles.filterPill, styles.emergencyFilter]}>
+            <Ionicons
+              accessible={false}
+              importantForAccessibility="no"
+              name="alert-circle-outline"
+              size={iconSizes.sm}
+              color={colors.emergency}
+            />
+            <Text style={styles.emergencyFilterLabel}>{pathway}</Text>
+          </View>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Change area${location ? `. Current area: ${location}` : ''}`}
+          accessibilityState={{ expanded: areaOpen, selected: Boolean(location) }}
+          onPress={() => setAreaOpen((open) => !open)}
+          style={({ pressed }) => [
+            styles.filterPill,
+            location && styles.activeFilter,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons
+            accessible={false}
+            importantForAccessibility="no"
+            name="location-outline"
+            size={iconSizes.sm}
+            color={colors.primary}
+          />
+          <Text style={styles.activeFilterLabel}>{location || 'Choose area'}</Text>
+          <Ionicons
+            accessible={false}
+            importantForAccessibility="no"
+            name={areaOpen ? 'chevron-up' : 'chevron-down'}
+            size={iconSizes.sm}
+            color={colors.primary}
+          />
+        </Pressable>
+      </View>
+      {areaOpen ? (
+        <View style={styles.areaOptions}>
+          {areas.map((area) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: location === area }}
+              key={area}
+              onPress={() => changeArea(area)}
+              style={({ pressed }) => [styles.areaOption, pressed && styles.pressed]}
+            >
+              <Text style={styles.areaOptionLabel}>{area}</Text>
+              {location === area ? (
+                <Ionicons name="checkmark" size={iconSizes.md} color={colors.primary} />
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {!pathway ? (
+        <>
+          <SearchField
+            accessibilityLabel="Edit search for providers, services, categories, or areas"
+            elevated
+            onChangeText={setQuery}
+            onSubmitEditing={submitSearch}
+            placeholder={category ? `Search ${category} services` : undefined}
+            value={query}
+          />
+        </>
+      ) : null}
+    </View>
+  );
+
+  const listEmpty = (
+    <View
+      accessibilityLiveRegion="polite"
+      style={styles.emptyState}
+    >
+      <View style={[
+        styles.emptyIcon,
+        pathway && styles.veterinaryEmptyIcon,
+        pathway === 'Rescue & Welfare' && styles.rescueEmptyIcon,
+      ]}>
+        <Ionicons
+          accessible={false}
+          importantForAccessibility="no"
+          name={pathway === 'Rescue & Welfare' ? 'heart-outline' : pathway ? 'medkit-outline' : 'search-outline'}
+          size={iconSizes.lg}
+          color={pathway === 'Rescue & Welfare' ? colors.primary : pathway ? colors.emergency : colors.primary}
+        />
+      </View>
+      <Text accessibilityRole="header" style={styles.emptyTitle}>{emptyTitle}</Text>
+      <Text style={styles.emptyDescription}>{emptyDescription}</Text>
+    </View>
+  );
+
+  if (loading) {
+    return (
+      <Screen contentStyle={styles.screenContent}>
+        <LoadingState message="Loading providers..." />
+      </Screen>
+    );
+  }
+
+  if (error) {
+    return (
+      <Screen contentStyle={styles.screenContent}>
+        <ErrorState
+          title="Unable to load providers"
+          description={error}
+          onRetry={retry}
+          retryLabel="Try again"
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen contentStyle={styles.screenContent}>
+      <FlatList
+        data={pathway ? emergencyRows : filteredProviders}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+      />
+    </Screen>
+  );
+}
+
+function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: string }) {
+  const area = [item.barangay, item.city_municipality]
+    .filter((value, index, all) => value && all.indexOf(value) === index)
+    .join(', ') || item.metro_manila_area;
+  const address = [item.address_line, item.barangay, item.city_municipality]
+    .filter(Boolean)
+    .join(', ');
+  const directionsUrl = address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+    : null;
+
+  return (
+    <View style={styles.emergencyCard}>
+      <View style={styles.emergencyCardHeading}>
+        <View style={styles.emergencyCardIcon}>
+          <Ionicons
+            accessible={false}
+            importantForAccessibility="no"
+            name={pathway === 'Rescue & Welfare' ? 'heart-outline' : 'medkit-outline'}
+            size={iconSizes.md}
+            color={colors.emergency}
+          />
+        </View>
+        <View style={styles.emergencyCardCopy}>
+          <Text accessibilityRole="header" style={styles.emergencyName}>{item.name}</Text>
+          {item.is_24_7 ? <Text style={styles.emergencyStatus}>24/7</Text> : null}
+        </View>
+      </View>
+      {item.description ? <Text style={styles.emergencyDescription}>{item.description}</Text> : null}
+      {area ? <Text style={styles.emergencyArea}>{area}</Text> : null}
+      <View style={styles.emergencyCardActions}>
+        {item.phone ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${item.name}`}
+            onPress={() => { void Linking.openURL(`tel:${item.phone}`).catch(() => undefined); }}
+            style={({ pressed }) => [styles.emergencyButton, styles.callButton, pressed && styles.pressed]}
+          >
+            <Ionicons accessible={false} importantForAccessibility="no" name="call-outline" size={iconSizes.sm} color={colors.textPrimary} />
+            <Text style={styles.callButtonLabel}>Call</Text>
+          </Pressable>
+        ) : null}
+        {directionsUrl ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Directions to ${item.name}`}
+            onPress={() => { void Linking.openURL(directionsUrl).catch(() => undefined); }}
+            style={({ pressed }) => [styles.emergencyButton, styles.directionsButton, pressed && styles.pressed]}
+          >
+            <Ionicons accessible={false} importantForAccessibility="no" name="navigate-outline" size={iconSizes.sm} color={colors.emergency} />
+            <Text style={styles.directionsButtonLabel}>Directions</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screenContent: {
+    paddingTop: spacing.md,
+    paddingHorizontal: 0,
+  },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 110,
+    gap: spacing.md,
+  },
+  listHeader: {
+    gap: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  header: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  backButton: {
+    marginLeft: -spacing.sm,
+  },
+  heading: {
+    ...typography.display,
+    color: colors.textPrimary,
+    flex: 1,
+    flexShrink: 1,
+  },
+  filterStrip: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  filterPill: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    borderWidth: borders.width,
+    borderColor: borders.color,
+  },
+  activeFilter: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+  },
+  emergencyFilter: {
+    backgroundColor: colors.emergencySoft,
+    borderColor: colors.emergency,
+  },
+  activeFilterLabel: {
+    ...typography.bodySmall,
+    color: colors.primary,
+  },
+  emergencyFilterLabel: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+  },
+  areaOptions: {
+    borderTopWidth: borders.width,
+    borderTopColor: borders.color,
+  },
+  areaOption: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: borders.width,
+    borderBottomColor: borders.color,
+  },
+  areaOptionLabel: {
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  emptyState: {
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    ...shadows.card,
+  },
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.md,
+  },
+  veterinaryEmptyIcon: {
+    backgroundColor: colors.emergencySoft,
+  },
+  rescueEmptyIcon: {
+    backgroundColor: colors.primarySoft,
+  },
+  emptyTitle: {
+    ...typography.h2,
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  emptyDescription: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    maxWidth: 280,
+  },
+  emergencyCard: {
+    gap: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: borders.width,
+    borderColor: colors.emergencySoft,
+    ...shadows.card,
+  },
+  emergencyCardHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  emergencyCardIcon: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.emergencySoft,
+    borderRadius: radii.md,
+  },
+  emergencyCardCopy: { flex: 1, gap: spacing.xs },
+  emergencyName: { ...typography.h2, color: colors.textPrimary, flexShrink: 1 },
+  emergencyStatus: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.emergencySoft,
+    borderRadius: radii.pill,
+  },
+  emergencyDescription: { ...typography.bodySmall, color: colors.textSecondary },
+  emergencyArea: { ...typography.bodySmall, color: colors.textPrimary },
+  emergencyCardActions: { flexDirection: 'row', gap: spacing.sm },
+  emergencyButton: {
+    minHeight: 48,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+  },
+  callButton: { backgroundColor: colors.emergency },
+  callButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
+  directionsButton: { backgroundColor: colors.emergencySoft, borderWidth: borders.width, borderColor: colors.emergency },
+  directionsButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
+  pressed: {
+    opacity: 0.72,
+  },
+});

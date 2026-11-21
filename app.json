@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Pawximity",
+    "slug": "pawximity",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "pawximity",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF9F6",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "predictiveBackGestureEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FAF9F6"
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

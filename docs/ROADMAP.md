@@ -1,27 +1,35 @@
 # Pawximity Roadmap
 
-Roadmap sequencing is provisional and gated by requirements. No dates or feature commitments are implied.
+This roadmap follows approved V1 priorities and the technical sequence. No dates are implied.
 
-## Foundation (current)
+## Current: immediate audit fixes
 
-- Establish product, UX, design-system, architecture, database, roadmap, and audit documentation.
-- Keep scope constraints and security requirements explicit.
+- The Expo Router app shell, shared theme tokens, Supabase client, and migrations `0001` and `0002` exist.
+- Resolve the four remaining audit fixes: provider verification/data freshness and launch taxonomy/coverage; emergency directory operations; review eligibility/moderation; account lifecycle and personal/pet data retention/deletion.
 
-## Next: V1 definition and technical bootstrap
+## Before expanding integrations
 
-- Confirm the V1 user roles, journeys, services, and exclusions.
-- Select the supported Expo SDK/toolchain and establish a minimal TypeScript Expo Router app.
-- Add only necessary scripts and dependencies; define typecheck, lint, and test commands.
-- Establish tokens and shared component conventions from approved design decisions.
-- Define Supabase schema and RLS policies from confirmed workflows before integrating data.
+- Confirm the supported Android/iOS OS floor and application IDs/scheme.
+- Confirm who owns Expo/EAS access, signing, build costs, and iOS device/simulator verification.
+- Recheck SDK 58 stable patch status and project Node version at bootstrap.
 
-## Later: vertical slices
+These decisions inform the next implementation slices.
 
-Implement approved V1 journeys as small end-to-end slices, including loading, empty, error, accessibility, Android, and iOS behavior. Sequence and scope depend on product decisions; do not treat unspecified features as roadmap commitments.
+## Before each integration or feature
 
-## Explicitly out of V1
+- Auth: confirm sign-in method, callback domain, session-storage threat review, account lifecycle, and deletion behavior.
+- Supabase schema: resolve open data ownership/privacy decisions before adding migrations beyond `0001` and `0002`.
+- Maps: MapLibre React Native + MapTiler are planned for the future map slice; defer map implementation until that slice and confirm coverage, cost, API restrictions, and billing owner then.
+- Provider application: decide V1 inclusion and approval operations before exposing or building that flow.
+- Analytics: decide KPI, consent, and retention before adding an SDK; it remains deferred otherwise.
 
-- Adoption
-- Pet-friendly places
-- Any unapproved V2 feature
+## Next implementation slices (after decisions)
 
+1. Complete the four immediate audit fixes.
+2. Review the existing Expo Router shell and establish quality checks; verify Android and iOS behavior.
+3. Complete Supabase grants, RLS, storage boundaries, and database tests from approved data decisions before connecting real data.
+4. Implement approved V1 slices in product priority order.
+
+## Deferred
+
+Provider application/admin workflow until approved; map SDK until the map slice; analytics until KPI/privacy decisions; persistent offline cache, realtime, native booking/payments, OTA updates, and all V2 features.

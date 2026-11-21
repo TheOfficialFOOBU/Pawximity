@@ -1,0 +1,751 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Linking, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+import { serviceCategories } from '@/constants/service-categories';
+import {
+  borders,
+  colors,
+  fonts,
+  iconSizes,
+  radii,
+  shadows,
+  spacing,
+  typography,
+} from '@/shared/theme/tokens';
+import { Button } from '@/shared/ui/Button';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { ErrorState } from '@/shared/ui/ErrorState';
+import { IconButton } from '@/shared/ui/IconButton';
+import { LoadingState } from '@/shared/ui/LoadingState';
+import { Screen } from '@/shared/ui/Screen';
+import {
+  getPublishedProviderBySlug,
+  getProviderServices,
+  getProviderPhotos,
+  getProviderReviews,
+} from '@/features/discovery/api/providers';
+import type {
+  Json,
+  PublishedProvider,
+  ProviderPhoto,
+  ProviderReview,
+  ProviderService,
+} from '@/features/discovery/api/types';
+
+type ProviderRouteParams = { slug?: string };
+
+function hasValidOpeningHours(hours: Json | null): boolean {
+  if (hours === null || hours === undefined) return false;
+  if (typeof hours !== 'object' || Array.isArray(hours)) return false;
+  return Object.keys(hours as Record<string, unknown>).length > 0;
+}
+
+function formatWebsite(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  return `https://${url}`;
+}
+
+function buildAddress(provider: PublishedProvider): string {
+  const parts = [
+    provider.address_line,
+    provider.barangay,
+    provider.city_municipality,
+    provider.postal_code,
+  ].filter(Boolean);
+  return parts.join(', ');
+}
+
+function formatPriceRange(service: ProviderService): string {
+  const min = service.price_min ?? null;
+  const max = service.price_max ?? null;
+
+  if (min == null && max == null) return 'Price on request';
+  if (min != null && max != null && min === max) {
+    return `₱${min.toFixed(2)}`;
+  }
+  if (min != null && max != null) {
+    return `₱${min.toFixed(2)} – ₱${max.toFixed(2)}`;
+  }
+  if (min != null) {
+    return `From ₱${min.toFixed(2)}`;
+  }
+  return `Up to ₱${max!.toFixed(2)}`;
+}
+
+export default function ProviderProfileRoute() {
+  const { slug } = useLocalSearchParams<ProviderRouteParams>();
+
+  // Provider state
+  const [provider, setProvider] = useState<PublishedProvider | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Services state
+  const [services, setServices] = useState<ProviderService[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(false);
+  const [servicesError, setServicesError] = useState<string | null>(null);
+
+  // Photos state
+  const [photos, setPhotos] = useState<ProviderPhoto[]>([]);
+  const [photosLoading, setPhotosLoading] = useState(false);
+  const [photosError, setPhotosError] = useState<string | null>(null);
+
+  // Reviews state
+  const [reviews, setReviews] = useState<ProviderReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+
+  // Load provider
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      if (!slug) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      const { data, error: err } = await getPublishedProviderBySlug({ slug });
+      if (!cancelled) {
+        setProvider(data ?? null);
+        setError(err ?? null);
+        setLoading(false);
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, refreshKey]);
+
+  // Load related data once provider is known
+  useEffect(() => {
+    if (!provider) return;
+    const providerId: string = provider.id;
+
+    let cancelled = false;
+
+    async function loadRelated() {
+      // Services
+      setServicesLoading(true);
+      setServicesError(null);
+      try {
+        const { data: svcData, error: svcErr } = await getProviderServices({
+          providerId,
+        });
+        if (!cancelled) {
+          setServices(svcData ?? []);
+          setServicesError(svcErr ?? null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setServicesError(err instanceof Error ? err.message : 'Unexpected error');
+        }
+      } finally {
+        if (!cancelled) setServicesLoading(false);
+      }
+
+      // Photos
+      setPhotosLoading(true);
+      setPhotosError(null);
+      try {
+        const { data: photoData, error: photoErr } = await getProviderPhotos({
+          providerId,
+        });
+        if (!cancelled) {
+          setPhotos(photoData ?? []);
+          setPhotosError(photoErr ?? null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setPhotosError(err instanceof Error ? err.message : 'Unexpected error');
+        }
+      } finally {
+        if (!cancelled) setPhotosLoading(false);
+      }
+
+      // Reviews
+      setReviewsLoading(true);
+      setReviewsError(null);
+      try {
+        const { data: reviewData, error: reviewErr } = await getProviderReviews({
+          providerId,
+        });
+        if (!cancelled) {
+          setReviews(reviewData ?? []);
+          setReviewsError(reviewErr ?? null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setReviewsError(err instanceof Error ? err.message : 'Unexpected error');
+        }
+      } finally {
+        if (!cancelled) setReviewsLoading(false);
+      }
+    }
+
+    loadRelated();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [provider]);
+
+  function retry() {
+    setRefreshKey((key) => key + 1);
+    setLoading(true);
+    setError(null);
+  }
+
+  if (loading) {
+    return (
+      <Screen contentStyle={styles.screenContent}>
+        <LoadingState message="Loading provider..." />
+      </Screen>
+    );
+  }
+
+  if (error) {
+    return (
+      <Screen contentStyle={styles.screenContent}>
+        <ErrorState
+          title="Unable to load provider"
+          description={error}
+          onRetry={retry}
+          retryLabel="Try again"
+        />
+      </Screen>
+    );
+  }
+
+  if (!provider) {
+    return (
+      <Screen contentStyle={styles.screenContent}>
+        <EmptyState
+          title="Provider not found"
+          description="This provider is no longer available."
+          icon="archive-outline"
+        />
+      </Screen>
+    );
+  }
+
+  const categoryInfo = serviceCategories.find((c) => c.id === provider.category_id);
+  const address = buildAddress(provider);
+  const hasCoordinates = provider.latitude != null && provider.longitude != null;
+  const hasValidHours = hasValidOpeningHours(provider.opening_hours);
+
+  type Action = { label: string; onPress: () => void; icon: string };
+
+  const bookingUrl = provider.external_booking_url;
+  const phone = provider.phone;
+  const website = provider.website;
+
+  const actions: Action[] = [];
+
+  if (bookingUrl) {
+    actions.push({
+      label: 'Book',
+      onPress: () => Linking.openURL(bookingUrl),
+      icon: 'calendar-outline',
+    });
+  }
+  if (phone) {
+    actions.push({
+      label: 'Call',
+      onPress: () => Linking.openURL(`tel:${phone}`),
+      icon: 'call-outline',
+    });
+  }
+  if (website) {
+    actions.push({
+      label: 'Website',
+      onPress: () => Linking.openURL(formatWebsite(website)),
+      icon: 'globe-outline',
+    });
+  }
+  if (hasCoordinates) {
+    actions.push({
+      label: 'Directions',
+      onPress: () => {
+        const url = `https://www.google.com/maps/search/?api=1&query=${provider.latitude},${provider.longitude}`;
+        Linking.openURL(url);
+      },
+      icon: 'navigate-outline',
+    });
+  }
+
+  const primaryAction = actions[0] ?? null;
+  const secondaryActions = actions.slice(1);
+
+  return (
+    <Screen contentStyle={styles.screenContent}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <IconButton
+            accessibilityLabel="Back to results"
+            icon="chevron-back"
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/');
+            }}
+            style={styles.backButton}
+          />
+        </View>
+
+        <View style={styles.profileHero}>
+          <Text style={styles.name}>{provider.name}</Text>
+          {provider.trade_name ? (
+            <Text style={styles.tradeName}>{provider.trade_name}</Text>
+          ) : null}
+          <View style={styles.heroBadges}>
+            <View style={styles.categoryPill}>
+              <Ionicons
+                accessible={false}
+                importantForAccessibility="no"
+                name="medical-outline"
+                size={iconSizes.sm}
+                color={colors.primary}
+              />
+              <Text style={styles.categoryLabel}>{categoryInfo?.name ?? 'Pet care'}</Text>
+            </View>
+            {provider.verification_status === 'verified' ? (
+              <View style={styles.verifiedBadge}>
+                <Ionicons
+                  accessible={false}
+                  importantForAccessibility="no"
+                  name="checkmark-circle"
+                  size={iconSizes.sm}
+                  color={colors.primary}
+                />
+                <Text style={styles.verifiedLabel}>Pawximity Verified</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+
+        {primaryAction ? (
+          <View style={styles.actionsSection}>
+            <Text style={styles.actionsLabel}>Contact &amp; Visit</Text>
+            <Button
+              label={primaryAction.label}
+              onPress={primaryAction.onPress}
+              variant="primary"
+              style={styles.primaryButton}
+            />
+            {secondaryActions.length > 0 && (
+              <View style={styles.secondaryActions}>
+                {secondaryActions.map((action, index) => (
+                  <Button
+                    key={index}
+                    label={action.label}
+                    onPress={action.onPress}
+                    variant="secondary"
+                    style={styles.secondaryButton}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        {/* Description */}
+        {provider.description ? (
+          <View style={[styles.descriptionSection, styles.sectionCard]}>
+            <Text style={styles.sectionTitle}>About</Text>
+            <Text style={styles.descriptionText}>{provider.description}</Text>
+          </View>
+        ) : null}
+
+        {(address || provider.metro_manila_area || provider.phone || provider.website || hasValidHours) ? (
+          <View style={styles.detailsCard}>
+            {(address || provider.metro_manila_area) ? (
+              <View style={styles.locationRow}>
+                <View style={styles.detailIcon}>
+                  <Ionicons
+                    accessible={false}
+                    importantForAccessibility="no"
+                    name="location-outline"
+                    size={iconSizes.md}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.locationLabel}>
+                  {address || provider.metro_manila_area}
+                </Text>
+              </View>
+            ) : null}
+            {address && provider.metro_manila_area ? (
+              <View style={styles.areaRow}>
+                <View style={styles.detailIcon}>
+                  <Ionicons
+                    accessible={false}
+                    importantForAccessibility="no"
+                    name="map-outline"
+                    size={iconSizes.md}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.areaLabel}>{provider.metro_manila_area}</Text>
+              </View>
+            ) : null}
+            {provider.phone ? (
+              <View style={styles.infoRow}>
+                <View style={styles.detailIcon}>
+                  <Ionicons
+                    accessible={false}
+                    importantForAccessibility="no"
+                    name="call-outline"
+                    size={iconSizes.md}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.infoLabel}>Phone</Text>
+                <Text style={styles.infoValue}>{provider.phone}</Text>
+              </View>
+            ) : null}
+            {provider.website ? (
+              <View style={styles.infoRow}>
+                <View style={styles.detailIcon}>
+                  <Ionicons
+                    accessible={false}
+                    importantForAccessibility="no"
+                    name="globe-outline"
+                    size={iconSizes.md}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.infoLabel}>Website</Text>
+                <Text style={styles.infoValue}>{provider.website}</Text>
+              </View>
+            ) : null}
+            {hasValidHours ? (
+              <View style={styles.infoRow}>
+                <View style={styles.detailIcon}>
+                  <Ionicons
+                    accessible={false}
+                    importantForAccessibility="no"
+                    name="time-outline"
+                    size={iconSizes.md}
+                    color={colors.primary}
+                  />
+                </View>
+                <Text style={styles.infoLabel}>Opening hours</Text>
+                <Text style={styles.infoValue}>
+                  {provider.hours_source ?? 'Hours on file'}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Services section */}
+        {servicesLoading ? (
+          <View style={styles.sectionLoading}>
+            <LoadingState message="Loading services..." style={styles.loadingState} />
+          </View>
+        ) : servicesError ? (
+          <View style={styles.sectionError}>
+            <Text style={styles.sectionErrorText}>Unable to load services</Text>
+          </View>
+        ) : services.length > 0 ? (
+          <View style={styles.servicesSection}>
+            <Text style={styles.sectionTitle}>Services</Text>
+            {services.map((service) => (
+              <View key={service.id} style={styles.serviceItem}>
+                <Text style={styles.serviceName}>{service.name}</Text>
+                {service.description ? (
+                  <Text style={styles.serviceDescription}>{service.description}</Text>
+                ) : null}
+                <Text style={styles.servicePrice}>{formatPriceRange(service)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Photos section */}
+        {photosLoading ? (
+          <View style={styles.sectionLoading}>
+            <LoadingState message="Loading photos..." style={styles.loadingState} />
+          </View>
+        ) : photosError ? (
+          <View style={styles.sectionError}>
+            <Text style={styles.sectionErrorText}>Unable to load photos</Text>
+          </View>
+        ) : photos.length > 0 ? (
+          <View style={styles.photosSection}>
+            <Text style={styles.sectionTitle}>Photos</Text>
+            {photos.map((photo) => (
+              <View key={photo.id} style={styles.photoItem}>
+                <Text style={styles.photoLabel}>
+                  {photo.is_cover ? 'Cover photo' : 'Photo'}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {/* Reviews section */}
+        {reviewsLoading ? (
+          <View style={styles.sectionLoading}>
+            <LoadingState message="Loading reviews..." style={styles.loadingState} />
+          </View>
+        ) : reviewsError ? (
+          <View style={styles.sectionError}>
+            <Text style={styles.sectionErrorText}>Unable to load reviews</Text>
+          </View>
+        ) : reviews.length > 0 ? (
+          <View style={styles.reviewsSection}>
+            <Text style={styles.sectionTitle}>Reviews</Text>
+            {reviews.map((review) => (
+              <View key={review.id} style={styles.reviewItem}>
+                <Text style={styles.reviewRating}>
+                  {review.rating} of 5
+                </Text>
+                {review.review_text ? (
+                  <Text style={styles.reviewText}>{review.review_text}</Text>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const elevatedSurface = {
+  padding: spacing.md,
+  backgroundColor: colors.surface,
+  borderRadius: radii.lg,
+  ...shadows.card,
+};
+
+const styles = StyleSheet.create({
+  screenContent: {
+    paddingTop: spacing.lg,
+    paddingHorizontal: 0,
+  },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+  },
+  header: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  backButton: {
+    marginLeft: -spacing.sm,
+  },
+  name: {
+    ...typography.display,
+    color: colors.textPrimary,
+  },
+  tradeName: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    fontFamily: fonts.medium,
+  },
+  profileHero: {
+    ...elevatedSurface,
+    gap: spacing.sm,
+    padding: spacing.lg,
+  },
+  heroBadges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  categoryPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  verifiedBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  verifiedLabel: {
+    ...typography.caption,
+    color: colors.primary,
+    fontFamily: fonts.medium,
+  },
+  categoryLabel: {
+    ...typography.caption,
+    fontFamily: fonts.semibold,
+    color: colors.primary,
+  },
+  sectionCard: elevatedSurface,
+  descriptionSection: {
+    gap: spacing.sm,
+  },
+  descriptionText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    lineHeight: 24,
+  },
+  detailsCard: {
+    ...elevatedSurface,
+    gap: spacing.sm,
+  },
+  detailIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.sm,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  locationLabel: {
+    ...typography.body,
+    color: colors.textPrimary,
+    flex: 1,
+  },
+  areaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  areaLabel: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  infoLabel: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    width: 80,
+  },
+  infoValue: {
+    ...typography.body,
+    color: colors.textPrimary,
+    flex: 1,
+  },
+  sectionLoading: {
+    ...elevatedSurface,
+    alignItems: 'center',
+  },
+  sectionError: {
+    ...elevatedSurface,
+    alignItems: 'center',
+  },
+  sectionErrorText: {
+    ...typography.bodySmall,
+    color: colors.error,
+    textAlign: 'center',
+  },
+  loadingState: {
+    marginVertical: spacing.md,
+  },
+  servicesSection: {
+    ...elevatedSurface,
+  },
+  serviceItem: {
+    paddingVertical: spacing.sm,
+    borderBottomWidth: borders.width,
+    borderBottomColor: colors.border,
+  },
+  serviceName: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontFamily: fonts.medium,
+  },
+  serviceDescription: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  servicePrice: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    fontFamily: fonts.medium,
+    marginTop: spacing.xs,
+  },
+  photosSection: {
+    ...elevatedSurface,
+  },
+  photoItem: {
+    paddingVertical: spacing.sm,
+    borderBottomWidth: borders.width,
+    borderBottomColor: colors.border,
+  },
+  photoLabel: {
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  reviewsSection: {
+    ...elevatedSurface,
+  },
+  reviewItem: {
+    paddingVertical: spacing.sm,
+    borderBottomWidth: borders.width,
+    borderBottomColor: colors.border,
+  },
+  reviewRating: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    fontFamily: fonts.medium,
+  },
+  reviewText: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  sectionTitle: {
+    ...typography.h2,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  actionsSection: {
+    gap: spacing.sm,
+  },
+  actionsLabel: {
+    ...typography.h2,
+    color: colors.textPrimary,
+  },
+  primaryButton: {
+    marginBottom: spacing.sm,
+  },
+  secondaryButton: {
+    width: '48%',
+  },
+  secondaryActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+});

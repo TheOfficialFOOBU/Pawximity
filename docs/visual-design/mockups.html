@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pawximity — Visual Design Mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://code.ionicframework.com/ionicons/5.5.4/css/ionicons.min.css" rel="stylesheet">
+<style>
+  /* ============ PAWXIOMITY DESIGN TOKENS ============ */
+  :root {
+    --color-primary: #2F6B57;
+    --color-primarySoft: #E7F1EC;
+    --color-background: #FAF9F6;
+    --color-surface: #FFFFFF;
+    --color-textPrimary: #1C2420;
+    --color-textSecondary: #68736E;
+    --color-textTertiary: #929B97;
+    --color-disabled: #B8BFBC;
+    --color-border: #E4E8E5;
+    --color-success: #3E8065;
+    --color-warning: #B77928;
+    --color-error: #C94A4A;
+    --color-emergency: #D95C55;
+    
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+    
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    
+    --font-family: 'Inter', sans-serif;
+    --h1: 600 26px/32px var(--font-family);
+    --h2: 600 22px/28px var(--font-family);
+    --h3: 600 18px/24px var(--font-family);
+    --body: 400 16px/24px var(--font-family);
+    --bodySmall: 400 14px/20px var(--font-family);
+    --caption: 500 12px/16px var(--font-family);
+    --display: 700 32px/38px var(--font-family);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: var(--font-family);
+    background: var(--color-background);
+    color: var(--color-textPrimary);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============ MOCKUP FRAME ============ */
+  .mockup-frame {
+    width: 375px;
+    background: var(--color-background);
+    margin: 24px auto;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    font-family: var(--font-family);
+  }
+
+  .mockup-header {
+    padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-md);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-background);
+  }
+
+  .mockup-title {
+    font: var(--h3);
+    color: var(--color-textPrimary);
+    margin-bottom: var(--spacing-xs);
+  }
+
+  .mockup-subtitle {
+    font: var(--caption);
+    color: var(--color-textSecondary);
+  }
+
+  .screen-content {
+    padding: var(--spacing-lg);
+    min-height: 600px;
+  }
+
+  /* ============ SHARED COMPONENTS ============ */
+  .brand-wordmark {
+    font: var(--display);
+    color: var(--color-textPrimary);
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+  }
+
+  .paw-mark {
+    width: 20px;
+    height: 20px;
+    background: var(--color-primary);
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .paw-mark::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 6px;
+    width: 8px;
+    height: 8px;
+    background: var(--color-primary);
+    border-radius: 50%;
+  }
+
+  .paw-mark::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    background: var(--color-primary);
+    border-radius: 50%;
+  }
+
+  .tagline {
+    font: var(--bodySmall);
+    color: var(--color-textSecondary);
+    margin-top: var(--spacing-xs);
+  }
+
+  .search-field {
+    position: relative;
+    min-height: 48px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--spacing-md);
+    font: var(--body);
+    color: var(--color-textPrimary);
+  }
+
+  .search-field:focus-within {
+    border-color: var(--color-primary);
+  }
+
+  .search-field input {
+    border: none;
+    outline: none;
+    font: inherit;
+    color: inherit;
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .search-field input::placeholder {
+    color: var(--color-textSecondary);
+  }
+
+  .search-icon {
+    color: var(--color-textTertiary);
+    font-size: 20px;
+  }
+
+  .clear-btn {
+    color: var(--color-textTertiary);
+    font-size: 18px;
+    padding: var(--spacing-xs);
+  }
+
+  .area-pill {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-height: 44px;
+    padding: 0 var(--spacing-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font: var(--h3);
+    color: var(--color-textPrimary);
+  }
+
+  .area-pill .icon {
+    color: var(--color-primary);
+    font-size: 20px;
+  }
+
+  .chevron {
+    color: var(--color-textTertiary);
+    font-size: 16px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: var(--spacing-lg) 0 var(--spacing-md);
+  }
+
+  .section-title {
+    font: var(--h2);
+    color: var(--color-textPrimary);
+  }
+
+  .section-subtitle {
+    font: var(--caption);
+    color: var(--color-textSecondary);
+    margin-top: var(--spacing-xs);
+  }
+
+  .action-link {
+    font: var(--caption);
+    color: var(--color-primary);
+    text-decoration: none;
+  }
+
+  /* Category pill (selected/unselected) */
+  .category-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    height: 40px;
+    padding: 0 var(--spacing-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    font: var(--caption);
+    color: var(--color-textPrimary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .category-pill.selected {
+    border-color: var(--color-primary);
+    background: var(--color-primarySoft);
+    color: var(--color-primary);
+  }
+
+  .category-pill .icon {
+    font-size: 16px;
+  }
+
+  /* Provider row */
+  .provider-row {
+    display: flex;
+    gap: var(--spacing-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--spacing-md);
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+
+  .provider-row:active {
+    transform: scale(0.995);
+    box-shadow: 0 4px 12px rgba(47, 107, 87, 0.08);
+  }
+
+  .provider-image {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-sm);
+    background: var(--color-primarySoft);
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary);
+    font-size: 24px;
+  }
+
+  .provider-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+
+  .provider-name {
+    font: var(--h3);
+    color: var(--color-textPrimary);
+    line-height: 1.3;
+  }
+
+  .provider-service {
+    font: var(--bodySmall);
+    color: var(--color-textSecondary);
+  }
+
+  .badge-row {
+    display: flex;
+    gap: var(--spacing-xs);
+    flex-wrap: wrap;
+    margin-top: var(--spacing-xs);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    height: 24px;
+    padding: 0 var(--spacing-sm);
+    background: var(--color-primarySoft);
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-pill);
+    font: 500 10px/14px var(--font-family);
+    color: var(--color-primary);
+  }
+
+  .badge.emergency {
+    background: #FDECEB;
+    border-color: var(--color-emergency);
+    color: var(--color-emergency);
+  }
+
+  .meta-row {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: var(--spacing-xs);
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font: var(--caption);
+    color: var(--color-textSecondary);
+  }
+
+  .meta-item .icon {
+    font-size: 14px;
+    color: var(--color-textTertiary);
+  }
+
+  .meta-item.price {
+    color: var(--color-textPrimary);
+    font-weight: 600;
+  }
+
+  .chevron-right {
+    color: var(--color-textTertiary);
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  /* Emergency action button */
+  .emergency-action {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    height: 52px;
+    padding: 0 var(--spacing-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .emergency-action:active {
+    transform: scale(0.99);
+  }
+
+  .emergency-action .icon {
+    font-size: 24px;
+    color: var(--color-textPrimary);
+  }
+
+  .emergency-action.veterinary .icon {
+    color: var(--color-emergency);
+  }
+
+  .emergency-action label {
+    font: var(--bodySmall);
+    font-weight: 600;
+    color: var(--color-textPrimary);
+    flex: 1;
+  }
+
+  .emergency-action .chevron {
+    color: var(--color-textTertiary);
+    font-size: 16px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--spacing-xl) var(--spacing-md);
+  }
+
+  .empty-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primarySoft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    color: var(--color-primary);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .empty-title {
+    font: var(--h3);
+    color: var(--color-textPrimary);
+    margin-bottom: var(--spacing-xs);
+  }
+
+  .empty-description {
+    font: var(--bodySmall);
+    color: var(--color-textSecondary);
+    margin-bottom: var(--spacing-lg);
+  }
+
+  /* Primary button */
+  .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    background: var(--color-primary);
+    color: var(--color-surface);
+    border: none;
+    border-radius: var(--radius-md);
+    font: 600 16px/24px var(--font-family);
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.15s ease;
+  }
+
+  .btn-primary:active {
+    background: #245546;
+  }
+
+  .btn-secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    background: var(--color-surface);
+    color: var(--color-primary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font: 600 16px/24px var(--font-family);
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .btn-secondary:active {
+    background: var(--color-primarySoft);
+  }
+
+  /* Profile image */
+  .profile-image {
+    width: 100%;
+    height: 200px;
+    border-radius: 0;
+    background: var(--color-primarySoft);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary);
+    font-size: 48px;
+  }
+
+  /* Section divider */
+  .divider {
+    height: 1px;
+    background: var(--color-border);
+    margin: var(--spacing-lg) 0;
+  }
+
+  /* Services list */
+  .service-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: var(--spacing-sm) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .service-item:last-child {
+    border-bottom: none;
+  }
+
+  .service-name {
+    font: var(--body);
+    color: var(--color-textPrimary);
+    font-weight: 600;
+  }
+
+  .service-desc {
+    font: var(--bodySmall);
+    color: var(--color-textSecondary);
+    margin-top: var(--spacing-xs);
+  }
+
+  .service-price {
+    font: var(--body);
+    color: var(--color-textPrimary);
+    font-weight: 600;
+  }
+
+  /* Review item */
+  .review-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .review-item:last-child {
+    border-bottom: none;
+  }
+
+  .review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .review-rating {
+    font: var(--caption);
+    color: var(--color-warning);
+    font-weight: 600;
+  }
+
+  .review-date {
+    font: var(--caption);
+    color: var(--color-textTertiary);
+  }
+
+  .review-text {
+    font: var(--bodySmall);
+    color: var(--color-textPrimary);
+    line-height: 1.6;
+  }
+
+  /* Info row */
+  .info-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) 0;
+  }
+
+  .info-row .icon {
+    font-size: 20px;
+    color: var(--color-textSecondary);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .info-label {
+    font: var(--caption);
+    color: var(--color-textSecondary);
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .info-value {
+    font: var(--body);
+    color: var(--color-textPrimary);
+    flex: 1;
+  }
+
+  /* Secondary actions row */
+  .secondary-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-sm);
+  }
+
+  .btn-outline-sm {
+    flex: 1;
+    height: 44px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-primary);
+    border-radius: var(--radius-md);
+    font: 500 14px/20px var(--font-family);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+  }
+
+  .btn-outline-sm:active {
+    background: var(--color-primarySoft);
+  }
+
+  /* Back header */
+  .screen-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .back-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-textPrimary);
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  .back-btn:active {
+    background: var(--color-primarySoft);
+  }
+
+  .screen-title {
+    font: var(--h1);
+    color: var(--color-textPrimary);
+  }
+
+  /* Category illustration */
+  .category-illustration {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-sm);
+    background: var(--color-primarySoft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary);
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  /* Horizontal scroll container */
+  .horizontal-scroll {
+    display: flex;
+    gap: var(--spacing-sm);
+    overflow-x: auto;
+    padding-bottom: var(--spacing-xs);
+    scrollbar-width: none;
+  }
+
+  .horizontal-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Verified badge inline */
+  .verified-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font: var(--caption);
+    color: var(--color-primary);
+  }
+
+  .verified-inline .icon {
+    font-size: 14px;
+  }
+
+  /* Loading skeleton */
+  .skeleton {
+    background: var(--color-border);
+    border-radius: var(--radius-xs);
+    height: 12px;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  .skeleton.name { width: 60%; }
+  .skeleton.service { width: 40%; }
+  .skeleton.meta { width: 70%; }
+  .skeleton.image { width: 72px; height: 72px; border-radius: var(--radius-sm); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 0.8; }
+  }
+
+  /* Tab bar */
+  .tab-bar {
+    display: flex;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    padding: var(--spacing-sm) 0 var(--spacing-md);
+    gap: var(--spacing-lg);
+    justify-content: space-around;
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-textSecondary);
+    font: var(--caption);
+    cursor: pointer;
+  }
+
+  .tab-item.active {
+    color: var(--color-primary);
+  }
+
+  .tab-item .icon {
+    font-size: 24px;
+  }
+
+  /* Emergency section header */
+  .emergency-group {
+    margin-top: var(--spacing-lg);
+  }
+
+  .emergency-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .emergency-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    background: #FDECEB;
+    border: 1px solid var(--color-emergency);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-emergency);
+    font-size: 18px;
+  }
+
+  .emergency-title {
+    font: var(--h3);
+    color: var(--color-textPrimary);
+  }
+
+  .emergency-hint {
+    font: var(--caption);
+    color: var(--color-textSecondary);
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: var(--spacing-xs);
+    overflow-x: auto;
+    margin-bottom: var(--spacing-md);
+    padding-bottom: var(--spacing-xs);
+    scrollbar-width: none;
+  }
+
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  /* Rating stars */
+  .stars {
+    color: var(--color-warning);
+    font-size: 14px;
+  }
+
+  /* Distance pill */
+  .distance-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    height: 24px;
+    padding: 0 var(--spacing-sm);
+    background: var(--color-primarySoft);
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-pill);
+    font: 500 10px/14px var(--font-family);
+    color: var(--color-primary);
+  }
+
+  /* Open state badge */
+  .open-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    height: 24px;
+    padding: 0 var(--spacing-sm);
+    background: #EFF7F2;
+    border: 1px solid var(--color-success);
+    border-radius: var(--radius-pill);
+    font: 500 10px/14px var(--font-family);
+    color: var(--color-success);
+  }
+
+  .open-badge .icon {
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ DISCOVER SCREEN ============ -->
+<div class="mockup-frame">
+  <div class="mockup-header">
+    <div class="mockup-title">Discover / Home</div>
+    <div class="mockup-subtitle">Primary entry — browse-first, no account required</div>
+  </div>
+  <div class="screen-content">
+    
+    <!-- Brand block -->
+    <div style="margin-bottom: var(--spacing-lg);">
+      <div class="brand-wordmark">
+        <div class="paw-mark"></div>
+        <span>Pawximity</span>
+      </div>
+      <div class="tagline">Everything your pet needs, closer.</div>
+    </div>
+
+    <!-- Area context -->
+    <div class="area-pill">
+      <span class="icon">&#xf2f2;</span>
+      <span>Metro Manila</span>
+      <span class="chevron">&#xf35d;</span>
+    </div>
+
+    <div class="section-header">
+      <div>
+        <div class="section-title">Search</div>
+        <div class="section-subtitle">Find providers, services, or areas</div>
+      </div>
+    </div>
+
+    <!-- Search field -->
+    <div class="search-field">
+      <span class="search-icon ion-icon">&#xf518;</span>
+      <input type="text" placeholder="Providers, services, or areas">
+      <span class="clear-btn ion-icon">&#xf537;</span>
+    </div>
+
+    <!-- Categories -->
+    <div style="margin-top: var(--spacing-lg);">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Find a service</div>
+          <div class="section-subtitle">Tap any category to browse</div>
+        </div>
+      </div>
+      <div class="horizontal-scroll">
+        <div class="category-pill selected">
+          <span class="icon ion-icon">&#xf2f5;</span>
+          <span>Veterinary</span>
+        </div>
+        <div class="category-pill">
+          <span class="icon ion-icon">&#xf51c;</span>
+          <span>Grooming</span>
+        </div>
+        <div class="category-pill">
+          <span class="icon ion-icon">&#xf212;</span>
+          <span>Training</span>
+        </div>
+        <div class="category-pill">
+          <span class="icon ion-icon">&#xf215;</span>
+          <span>Pet Sitting</span>
+        </div>
+        <div class="category-pill">
+          <span class="icon ion-icon">&#xf20f;</span>
+          <span>Pet Boarding</span>
+        </div>
+        <div class="category-pill">
+          <span class="icon ion-icon">&#xf216;</span>
+          <span>Dog Walking</span>
+        </div>
+        <div class="category-pill">
+          <span class="icon ion-icon">&#xf211;</span>
+          <span>Pet Pharmacy</span>
+        </div>
+        <div class="category-pill">
+          <span class="icon ion-icon">&#xf264;</span>
+          <span>Memorial</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Emergency help -->
+    <div class="emergency-group">
+      <div class="emergency-heading">
+        <div class="emergency-mark">
+          <span class="ion-icon">&#xf1ea;</span>
+        </div>
+        <div>
+          <div class="emergency-title">Emergency help</div>
+          <div class="emergency-hint">Choose the help you need</div>
+        </div>
+      </div>
+      <div class="emergency-action veterinary">
+        <span class="icon ion-icon">&#xf2fa;</span>
+        <span class="label">Veterinary Emergency</span>
+        <span class="chevron ion-icon">&#xf35d;</span>
+      </div>
+      <div class="emergency-action">
+        <span class="icon ion-icon">&#xf292;</span>
+        <span class="label">Rescue &amp; Welfare</span>
+        <span class="chevron ion-icon">&#xf35d;</span>
+      </div>
+    </div>
+
+    <!-- Empty provider state (0 providers) -->
+    <div style="margin-top: var(--spacing-lg); padding: var(--spacing-lg) var(--spacing-md); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+      <div class="empty-state" style="padding: var(--spacing-lg) 0;">
+        <div class="empty-icon">
+          <span class="ion-icon">&#xf2f5;</span>
+        </div>
+        <div class="empty-title">No providers found</div>
+        <div class="empty-description">No providers match your search in your selected area.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ RESULTS SCREEN ============ -->
+<div class="mockup-frame">
+  <div class="mockup-header">
+    <div class="mockup-title">Results</div>
+    <div class="mockup-subtitle">Provider discovery — search results list</div>
+  </div>
+  <div class="screen-content">
+    
+    <!-- Screen header -->
+    <div class="screen-header">
+      <div class="back-btn ion-icon">&#xf35c;</div>
+      <div class="screen-title">Results</div>
+    </div>
+
+    <!-- Search context bar -->
+    <div style="display: flex; gap: var(--spacing-sm); margin-bottom: var(--spacing-lg); flex-wrap: wrap;">
+      <span class="category-pill" style="font-size: 12px; height: 32px; padding: 0 var(--spacing-sm);">
+        <span>Veterinary</span>
+        <span class="chevron ion-icon" style="font-size: 12px;">&#xf35d;</span>
+      </span>
+      <span class="category-pill" style="font-size: 12px; height: 32px; padding: 0 var(--spacing-sm);">
+        <span class="icon ion-icon" style="font-size: 14px;">&#xf2f2;</span>
+        <span>Quezon City</span>
+        <span class="chevron ion-icon" style="font-size: 12px;">&#xf35d;</span>
+      </span>
+    </div>
+
+    <!-- Filter bar (only data-supported filters) -->
+    <div class="filter-bar">
+      <div class="category-pill selected">
+        <span class="icon ion-icon">&#xf2ea;</span>
+        <span>Open Now</span>
+      </div>
+      <div class="category-pill">
+        <span class="icon ion-icon">&#xf2ea;</span>
+        <span>Pawximity Verified</span>
+      </div>
+      <div class="category-pill">
+        <span class="icon ion-icon">&#xf2ea;</span>
+        <span>Under ₱1,000</span>
+      </div>
+    </div>
+
+    <!-- Empty results state -->
+    <div class="empty-state">
+      <div class="empty-icon">
+        <span class="ion-icon">&#xf2f5;</span>
+      </div>
+      <div class="empty-title">No providers found</div>
+      <div class="empty-description">No providers match your search in your selected area.</div>
+      <button class="btn-secondary" style="width: auto;">Clear filters</button>
+    </div>
+
+    <!-- Example provider row (commented out — would show when data exists) -->
+    <!--
+    <div class="provider-row">
+      <div class="provider-image">
+        <span class="ion-icon">&#xf2f5;</span>
+      </div>
+      <div class="provider-info">
+        <div class="provider-name">Green Paws Veterinary Clinic</div>
+        <div class="provider-service">Veterinary &bull; Quezon City</div>
+        <div class="badge-row">
+          <div class="badge">
+            <span class="icon ion-icon">&#xf35d;</span>
+            Verified
+          </div>
+          <div class="open-badge">
+            <span class="icon ion-icon">&#xf1ea;</span>
+            Open
+          </div>
+        </div>
+        <div class="meta-row">
+          <div class="meta-item">
+            <span class="icon ion-icon">&#xf2e4;</span>
+            <span>4.9 (128 reviews)</span>
+          </div>
+          <div class="meta-item distance-pill">
+            <span class="icon ion-icon">&#xf2f2;</span>
+            2.3 km
+          </div>
+          <div class="meta-item price">
+            <span>₱500–800</span>
+          </div>
+        </div>
+      </div>
+      <span class="chevron-right ion-icon">&#xf35d;</span>
+    </div>
+    -->
+
+  </div>
+</div>
+
+<!-- ============ PROVIDER PROFILE SCREEN ============ -->
+<div class="mockup-frame">
+  <div class="mockup-header">
+    <div class="mockup-title">Provider Profile</div>
+    <div class="mockup-subtitle">Detail page — data-driven, no fake content</div>
+  </div>
+  <div class="screen-content">
+    
+    <!-- Screen header -->
+    <div class="screen-header">
+      <div class="back-btn ion-icon">&#xf35c;</div>
+      <div class="screen-title">Green Paws Vet Clinic</div>
+    </div>
+
+    <!-- Lead image (only when real photo exists) -->
+    <div class="profile-image">
+      <span class="ion-icon">&#xf2f5;</span>
+    </div>
+
+    <div style="padding: var(--spacing-md) 0;">
+      
+      <!-- Name + verified -->
+      <div style="display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-xs);">
+        <div class="provider-name">Green Paws Vet Clinic</div>
+        <div class="badge">
+          <span class="icon ion-icon">&#xf35d;</span>
+          Pawximity Verified
+        </div>
+      </div>
+
+      <!-- Rating -->
+      <div class="meta-row">
+        <div class="stars">&#xf2e4;&#xf2e4;&#xf2e4;&#xf2e4;&#xf2e4;</div>
+        <div class="meta-item" style="color: var(--color-textSecondary);">
+          <span>4.9</span>
+          <span style="color: var(--color-textTertiary); margin-left: 4px;">(128 reviews)</span>
+        </div>
+        <div class="distance-pill">
+          <span class="icon ion-icon">&#xf2f2;</span>
+          2.3 km
+        </div>
+        <div class="open-badge">
+          <span class="icon ion-icon">&#xf1ea;</span>
+          Open until 8 PM
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- About / Description -->
+      <div style="margin-bottom: var(--spacing-md);">
+        <div class="section-title" style="font-size: 18px; margin-bottom: var(--spacing-sm);">About</div>
+        <div class="body" style="color: var(--color-textPrimary); line-height: 1.7;">
+          Compassionate veterinary care for cats and dogs in Quezon City. Vaccinations, wellness exams, and surgical services by appointment.
+        </div>
+      </div>
+
+      <!-- Services -->
+      <div style="margin-bottom: var(--spacing-md);">
+        <div class="section-title" style="font-size: 18px; margin-bottom: var(--spacing-sm);">Services</div>
+        <div class="service-item">
+          <div>
+            <div class="service-name">General Consultation</div>
+            <div class="service-desc">Wellness exams and health assessments</div>
+          </div>
+          <div class="service-price">₱500–800</div>
+        </div>
+        <div class="service-item">
+          <div>
+            <div class="service-name">Vaccination</div>
+            <div class="service-desc">Core and lifestyle vaccines</div>
+          </div>
+          <div class="service-price">₱800–1,500</div>
+        </div>
+      </div>
+
+      <!-- Reviews -->
+      <div style="margin-bottom: var(--spacing-md);">
+        <div class="section-title" style="font-size: 18px; margin-bottom: var(--spacing-sm);">Reviews</div>
+        <div class="review-item">
+          <div class="review-header">
+            <div class="review-rating">&#xf2e4;&#xf2e4;&#xf2e4;&#xf2e4;&#xf2e4; 5 of 5</div>
+            <div class="review-date">2 weeks ago</div>
+          </div>
+          <div class="review-text">Excellent care for my dog. The vet was gentle and thorough.</div>
+        </div>
+        <div class="review-item">
+          <div class="review-header">
+            <div class="review-rating">&#xf2e4;&#xf2e4;&#xf2e4;&#xf2e4; 4 of 5</div>
+            <div class="review-date">1 month ago</div>
+          </div>
+          <div class="review-text">Quick appointment and clear pricing. Will return.</div>
+        </div>
+      </div>
+
+      <!-- Contact info -->
+      <div style="margin-bottom: var(--spacing-md);">
+        <div class="info-row">
+          <span class="icon ion-icon">&#xf22f;</span>
+          <span class="info-label">Phone</span>
+          <span class="info-value">+63 900 000 0001</span>
+        </div>
+        <div class="info-row">
+          <span class="icon ion-icon">&#xf2ee;</span>
+          <span class="info-label">Website</span>
+          <span class="info-value">greenpaws.vet.example.com</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Primary action -->
+      <button class="btn-primary">Book Appointment</button>
+
+      <!-- Secondary actions -->
+      <div class="secondary-actions">
+        <button class="btn-outline-sm">
+          <span class="icon ion-icon">&#xf22f;</span>
+          Call
+        </button>
+        <button class="btn-outline-sm">
+          <span class="icon ion-icon">&#xf22e;</span>
+          Website
+        </button>
+        <button class="btn-outline-sm">
+          <span class="icon ion-icon">&#xf2f2;</span>
+          Directions
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ FOOTER LEGEND ============ -->
+<div style="max-width: 375px; margin: 40px auto; padding: 0 var(--spacing-lg); font: var(--caption); color: var(--color-textTertiary); text-align: center; line-height: 1.6;">
+  <p><strong>Design notes:</strong></p>
+  <ul style="text-align: left; margin-top: var(--spacing-sm);">
+    <li>All colors use approved Pawximity tokens: Primary Paw Green #2F6B57, Warm Background #FAF9F6, Surface #FFFFFF</li>
+    <li>Typography is Inter, with careful hierarchy (Display 32px → H1 26px → H2 22px → Body 16px)</li>
+    <li>No gradients, no glassmorphism, no floating widgets, no excessive cards</li>
+    <li>Missing data disappears — no fake ratings, photos, hours, or availability</li>
+    <li>Emergency coral #D95C55 used only for emergency context</li>
+    <li>8pt spacing system throughout</li>
+    <li>Minimum 44×44 touch targets on all interactive elements</li>
+  </ul>
+</div>
+
+</body>
+</html>

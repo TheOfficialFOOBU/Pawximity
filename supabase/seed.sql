@@ -1,0 +1,61 @@
+-- LOCAL DEVELOPMENT ONLY: fictional listings for discovery UI development.
+-- Names, contacts, services, and prices below are synthetic, not real businesses.
+-- Coordinates are NULL; do not treat these records as production inventory.
+-- Never run this seed against a production project.
+
+insert into providers (
+  id, slug, name, category_id, address_line, barangay, city_municipality,
+  metro_manila_area, postal_code, latitude, longitude, location_source,
+  location_accuracy, phone, website, external_booking_url, description,
+  verification_status, publication_status, discovery_source
+) values
+  ('10000000-0000-4000-8000-000000000001', 'demo-paws-and-care-qc', 'DEMO Paws & Care Veterinary Clinic', 'veterinary', 'Unit 2, Sample Arcade, Commonwealth Avenue', 'Batasan Hills', 'Quezon City', 'Metro Manila', '1126', null, null, 'synthetic-demo', null, '+63 917 000 0101', 'https://example.com/demo-vet-qc', null, 'FICTIONAL LOCAL DEMO LISTING. General consultations and preventive care.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000002', 'demo-happy-tails-makati', 'DEMO Happy Tails Animal Clinic', 'veterinary', 'Room 4, Sample Building, J.P. Rizal Street', 'Poblacion', 'Makati', 'Metro Manila', '1210', null, null, 'synthetic-demo', null, '+63 917 000 0102', 'https://example.com/demo-vet-makati', null, 'FICTIONAL LOCAL DEMO LISTING. Routine wellness visits and vaccinations.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000003', 'demo-whisker-wash-pasig', 'DEMO Whisker & Wash Grooming', 'grooming', 'Shop 5, Sample Row, Ortigas Avenue Extension', 'San Antonio', 'Pasig', 'Metro Manila', '1600', null, null, 'synthetic-demo', null, '+63 917 000 0103', 'https://example.com/demo-groom-pasig', null, 'FICTIONAL LOCAL DEMO LISTING. Bath, brush, and coat care for cats and dogs.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000004', 'demo-suds-and-paws-manila', 'DEMO Suds & Paws Grooming Studio', 'grooming', 'Unit 8, Sample Plaza, Taft Avenue', 'Malate', 'Manila', 'Metro Manila', '1004', null, null, 'synthetic-demo', null, '+63 917 000 0104', 'https://example.com/demo-groom-manila', null, 'FICTIONAL LOCAL DEMO LISTING. Grooming appointments and nail care.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000005', 'demo-good-dog-school-qc', 'DEMO Good Dog Training School', 'training', 'Lot 3, Sample Compound, Katipunan Avenue', 'Loyola Heights', 'Quezon City', 'Metro Manila', '1108', null, null, 'synthetic-demo', null, '+63 917 000 0105', 'https://example.com/demo-training-qc', null, 'FICTIONAL LOCAL DEMO LISTING. Small-group manners classes and one-on-one sessions.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000006', 'demo-kind-companion-pasig', 'DEMO Kind Companion Pet Sitting', 'pet-sitting', 'Unit 1, Sample Residences, Kapitolyo', 'Kapitolyo', 'Pasig', 'Metro Manila', '1603', null, null, 'synthetic-demo', null, '+63 917 000 0106', 'https://example.com/demo-sitting-pasig', null, 'FICTIONAL LOCAL DEMO LISTING. Scheduled in-home visits for pets.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000007', 'demo-home-from-home-taguiq', 'DEMO Home from Home Pet Boarding', 'pet-boarding', 'Block 2, Sample Village, C5 Road', 'Ususan', 'Taguig', 'Metro Manila', '1639', null, null, 'synthetic-demo', null, '+63 917 000 0107', 'https://example.com/demo-boarding-taguig', null, 'FICTIONAL LOCAL DEMO LISTING. Short-stay boarding with supervised play periods.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000008', 'demo-city-paws-boarding-mandaluyong', 'DEMO City Paws Boarding House', 'pet-boarding', 'Room 6, Sample Center, Shaw Boulevard', 'Addition Hills', 'Mandaluyong', 'Metro Manila', '1550', null, null, 'synthetic-demo', null, '+63 917 000 0108', 'https://example.com/demo-boarding-manda', null, 'FICTIONAL LOCAL DEMO LISTING. Overnight care for dogs and cats by reservation.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000009', 'demo-playful-days-paranaque', 'DEMO Playful Days Pet Daycare', 'pet-sitting', 'Unit 9, Sample Village Center, Sucat Road', 'San Antonio', 'Parañaque', 'Metro Manila', '1700', null, null, 'synthetic-demo', null, '+63 917 000 0109', 'https://example.com/demo-daycare-paranaque', null, 'FICTIONAL LOCAL DEMO LISTING. Daytime supervised care and scheduled activities.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000010', 'demo-neighborhood-walks-makati', 'DEMO Neighborhood Walks', 'dog-walking', 'Unit 3, Sample Lane, Legazpi Village', 'San Lorenzo', 'Makati', 'Metro Manila', '1223', null, null, 'synthetic-demo', null, '+63 917 000 0110', 'https://example.com/demo-walks-makati', null, 'FICTIONAL LOCAL DEMO LISTING. Scheduled neighborhood dog walks.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000011', 'demo-pet-supply-pharmacy-qc', 'DEMO Pet Supply & Pharmacy', 'pet-pharmacy', 'Stall 12, Sample Market, Congressional Avenue', 'Bahay Toro', 'Quezon City', 'Metro Manila', '1106', null, null, 'synthetic-demo', null, '+63 917 000 0111', 'https://example.com/demo-pharmacy-qc', null, 'FICTIONAL LOCAL DEMO LISTING. Pet essentials and pharmacy counter; prescription requirements apply.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000012', 'demo-gentle-goodbyes-pasig', 'DEMO Gentle Goodbyes Aftercare', 'memorial-aftercare', 'Unit 7, Sample Business Park, C. Raymundo Avenue', 'Caniogan', 'Pasig', 'Metro Manila', '1606', null, null, 'synthetic-demo', null, '+63 917 000 0112', 'https://example.com/demo-aftercare-pasig', null, 'FICTIONAL LOCAL DEMO LISTING. Memorial keepsakes and aftercare information.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000013', 'demo-draft-vet-marikina', 'DEMO DRAFT Riverside Animal Care', 'veterinary', 'Unit 1, Sample Corner, Marcos Highway', 'Marikina Heights', 'Marikina', 'Metro Manila', '1810', null, null, 'synthetic-demo', null, '+63 917 000 0113', 'https://example.com/demo-draft-vet', null, 'FICTIONAL LOCAL DRAFT. Must not appear in public provider views.', 'unverified', 'draft', 'synthetic-demo');
+
+insert into provider_services (provider_id, name, description, price_min, price_max, is_published, sort_order)
+select p.id, s.name, 'FICTIONAL LOCAL DEMO SERVICE. For interface development only.', s.price_min, s.price_max, p.publication_status = 'published', s.sort_order
+from (values
+  ('10000000-0000-4000-8000-000000000001'::uuid, 'General consultation', 500::numeric, 900::numeric, 1),
+  ('10000000-0000-4000-8000-000000000001'::uuid, 'Core vaccination', 700::numeric, 1400::numeric, 2),
+  ('10000000-0000-4000-8000-000000000002'::uuid, 'Wellness check', 450::numeric, 800::numeric, 1),
+  ('10000000-0000-4000-8000-000000000003'::uuid, 'Bath and brush', 500::numeric, 1100::numeric, 1),
+  ('10000000-0000-4000-8000-000000000003'::uuid, 'Nail trim', 180::numeric, 300::numeric, 2),
+  ('10000000-0000-4000-8000-000000000004'::uuid, 'Full groom', 650::numeric, 1500::numeric, 1),
+  ('10000000-0000-4000-8000-000000000005'::uuid, 'Basic manners class', 1200::numeric, 2000::numeric, 1),
+  ('10000000-0000-4000-8000-000000000006'::uuid, 'In-home visit', 400::numeric, 700::numeric, 1),
+  ('10000000-0000-4000-8000-000000000007'::uuid, 'Overnight boarding', 900::numeric, 1600::numeric, 1),
+  ('10000000-0000-4000-8000-000000000008'::uuid, 'Overnight boarding', 850::numeric, 1500::numeric, 1),
+  ('10000000-0000-4000-8000-000000000009'::uuid, 'Daycare day pass', 550::numeric, 950::numeric, 1),
+  ('10000000-0000-4000-8000-000000000010'::uuid, '30-minute walk', 250::numeric, 400::numeric, 1),
+  ('10000000-0000-4000-8000-000000000011'::uuid, 'Pet essentials consultation', null::numeric, null::numeric, 1),
+  ('10000000-0000-4000-8000-000000000012'::uuid, 'Memorial keepsake package', 1200::numeric, 3500::numeric, 1),
+  ('10000000-0000-4000-8000-000000000013'::uuid, 'Draft wellness consultation', 500::numeric, 900::numeric, 1)
+) as s(provider_id, name, price_min, price_max, sort_order)
+join providers p on p.id = s.provider_id;
+
+-- Fictional local emergency directory fixtures; draft until real sources and
+-- contacts are independently verified. No contact details or availability claimed.
+insert into emergency_veterinary_directory (
+  name, description, barangay, city_municipality, metro_manila_area,
+  publication_status
+) values
+  ('DEMO Metro Animal Emergency Clinic — Quezon City', 'FICTIONAL LOCAL DEMO. Placeholder for a verified 24/7 veterinary emergency clinic.', 'Diliman', 'Quezon City', 'Metro Manila', 'draft'),
+  ('DEMO Metro Animal Emergency Clinic — Makati', 'FICTIONAL LOCAL DEMO. Placeholder for a verified 24/7 veterinary emergency clinic.', 'Bel-Air', 'Makati', 'Metro Manila', 'draft');
+
+insert into emergency_rescue_welfare_directory (
+  name, description, barangay, city_municipality, metro_manila_area,
+  publication_status
+) values
+  ('DEMO Animal Rescue & Welfare Hotline — Manila', 'FICTIONAL LOCAL DEMO. Placeholder for a verified animal rescue and welfare contact.', 'Ermita', 'Manila', 'Metro Manila', 'draft'),
+  ('DEMO Animal Rescue & Welfare Hotline — Pasig', 'FICTIONAL LOCAL DEMO. Placeholder for a verified animal rescue and welfare contact.', 'San Antonio', 'Pasig', 'Metro Manila', 'draft');

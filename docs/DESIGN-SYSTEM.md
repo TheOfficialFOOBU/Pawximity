@@ -2,7 +2,7 @@
 
 ## Visual direction
 
-Minimal, warm, premium, playful but not childish, modern consumer marketplace, trustworthy, and photography-led where appropriate. Use illustrations for categories and empty states.
+Neighborhood Field Guide: warm, editorial, locally grounded, premium, and approachable, with a photography-led provider experience. Use illustrations for categories and empty states.
 
 Avoid excessive gradients, excessive glassmorphism, giant rounded cards, dashboard-like UI, excessive animation, chatbot/AI-looking UI, generic template aesthetics, and unnecessary floating elements.
 
@@ -14,39 +14,42 @@ Avoid excessive gradients, excessive glassmorphism, giant rounded cards, dashboa
 - Use illustration fallbacks primarily for categories and empty states; do not use illustration or stock imagery as a stand-in for a specific provider's missing photo.
 - Keep image treatment calm and editorial; avoid collages, heavy filters, and decorative overlays that obscure the provider.
 
-## Approved color tokens
+## Sunlit Honey & Espresso palette
 
 | Token | Value |
 |---|---|
-| Primary Paw Green | `#2F6B57` |
-| Primary Soft | `#E7F1EC` |
-| Warm Background | `#FAF9F6` |
-| Surface | `#FFFFFF` |
-| Primary Text | `#1C2420` |
-| Secondary Text | `#68736E` |
-| Tertiary | `#929B97` |
-| Disabled | `#B8BFBC` |
-| Border | `#E4E8E5` |
-| Success | `#3E8065` |
-| Warning | `#B77928` |
-| Error | `#C94A4A` |
-| Emergency | `#D95C55` |
+| Primary | `#C86D1F` |
+| Primary Soft / Creamy Honey Tint | `#FBEAD2` |
+| Background / Warm Oat Cream | `#FAF6F0` |
+| Surface / Crisp Warm White | `#FFFFFF` |
+| Primary Text / Espresso | `#241C18` |
+| Secondary Text | `#6B5E57` |
+| Tertiary | `#8A7D75` |
+| Disabled | `#81756E` |
+| Border | `#EAE0D5` |
+| Success | `#245546` |
+| Warning | `#704600` |
+| Error | `#9A342E` |
+| Emergency | `#D64545` |
+| Emergency Soft | `#FDECEC` |
+| Espresso | `#241C18` |
+| Honey Accent | `#E8A23A` |
 
-Use these as semantic tokens, not scattered literals. Primary green is the main action/selection accent; emergency coral is reserved for emergency context. Check actual contrast and state differentiation before implementation; token approval does not waive accessibility checks. Do not add colors or gradients without product/design approval.
+Use these as semantic tokens, not scattered literals. Rich warm amber is the main action/selection accent; emergency red is reserved for emergency context. Espresso anchors high-contrast editorial moments and the floating tab bar; honey accent is for small highlights. Check actual contrast and state differentiation before implementation; token approval does not waive accessibility checks. Do not add colors or gradients without product/design approval.
 
 ## Typography
 
-Typeface: **Inter**.
+Typeface pairing: **Fraunces** for display headings and **DM Sans** for interface and body text.
 
 | Style | Size / line height | Weight |
 |---|---:|---|
-| Display | 32 / 38 | Bold |
-| H1 | 26 / 32 | Bold |
-| H2 | 22 / 28 | Semibold |
-| H3 | 18 / 24 | Semibold |
-| Body | 16 / 24 | Regular |
-| Body Small | 14 / 20 | Regular |
-| Caption | 12 / 16 | Medium |
+| Display | 32 / 38 | Fraunces Bold |
+| H1 | 26 / 32 | Fraunces Bold |
+| H2 | 22 / 28 | Fraunces SemiBold |
+| H3 | 18 / 24 | DM Sans SemiBold |
+| Body | 16 / 24 | DM Sans Regular |
+| Body Small | 14 / 20 | DM Sans Regular |
+| Caption | 12 / 16 | DM Sans Medium |
 
 Use hierarchy and whitespace to distinguish content; preserve system text scaling and avoid truncation under Android font scaling and iOS Dynamic Type.
 
@@ -59,21 +62,60 @@ Use hierarchy and whitespace to distinguish content; preserve system text scalin
 
 ## Visual implementation rules
 
-- Warm background (`#FAF9F6`) and white surfaces (`#FFFFFF`) form the visual foundation.
-- Paw Green (`#2F6B57`) is used for meaningful primary actions and selections.
-- Emergency coral (`#D95C55`) is reserved for emergency context.
-- Do not use green on every surface; let the warm background and white surfaces carry the layout.
+- Warm oat cream (`#FAF6F0`) and crisp warm white (`#FFFFFF`) form the visual foundation.
+- Rich warm amber (`#C86D1F`) is used for meaningful primary actions and selections.
+- Emergency red (`#D64545`) is reserved for emergency context.
+- Espresso (`#241C18`) may anchor editorial surfaces, the floating tab bar, and high-contrast display text.
+- Let the warm background and cream surfaces carry the layout; reserve accent colors for meaningful actions and states.
 - Use one consistent icon family. Do not use emoji as structural UI icons.
-- Use modest radii by default. Pills are reserved for compact controls, status, and filter elements; avoid giant rounded containers.
-- Borders should be subtle; shadows should be rare and restrained.
+- Use 4, 8, 12, and 16dp radii, plus pill for compact controls, status, and filters. Use 16dp for service and emergency cards.
+- Use warm, soft shadows for elevated interactive cards and search surfaces: `shadowColor: #29211F`, offset `{ width: 0, height: 4 }`, opacity `0.09`, blur radius `12`, Android elevation `2`. Keep flat sections at elevation 0.
+- Cards use either a subtle border or the shared shadow treatment; avoid stacking a full-strength border under a wide shadow.
 - Avoid nested cards, decorative floating UI, gradients as a general surface treatment, and glassmorphism.
 - Motion should be brief, native-feeling, and functional. No animation should delay or obscure emergency actions, and reduced-motion settings must be respected.
 - Pet profiles should feel personal and useful, not like dashboards or social profiles.
 - Provider cards should use a consistent visual hierarchy rather than giving every field equal emphasis.
-- Use cards selectively for provider results and map previews; prefer plain section grouping elsewhere.
-- Keep image treatment, icon family, border, and radius conventions consistent. Specific values for image proportions, corner radii, icon sizes, borders, and elevation are not yet approved.
+- Use elevated alabaster cards for provider results and unavailable/empty states; prefer plain section grouping elsewhere.
+- Provider result card imagery uses a 16:9 aspect ratio; compact thumbnails use 1:1.
+- Flat sections use elevation 0. Home service, emergency, provider, and empty-state cards use the shared soft shadow and 16dp radius without a full border.
+- Keep image treatment, icon family, border, and radius conventions consistent.
 - Favor native platform interaction feedback. No autoplay or decorative motion.
 - Reuse shared components across Android and iOS; component patterns must preserve platform behavior and accessibility.
+
+## Shape and icon tokens
+
+Values below match `src/shared/theme/tokens.ts`.
+
+### Radii
+
+| Token | Value |
+|---|---:|
+| xs | 4 |
+| sm | 8 |
+| md | 12 |
+| lg | 16 |
+| pill | 999 |
+
+### Elevation
+
+| Token | iOS | Android |
+|---|---|---|
+| card | `#29211F`, offset 0×4, opacity 0.09, radius 12 | elevation 2 |
+
+### Borders
+
+| Token | Value |
+|---|---|
+| width | 1 |
+| color | Border (`#EAE0D5`) |
+
+### Icon sizes
+
+| Token | Value |
+|---|---:|
+| sm | 16 |
+| md | 20 |
+| lg | 24 |
 
 ## Accessibility checks
 
