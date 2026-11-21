@@ -1,6 +1,6 @@
 # Pawximity Database and Supabase Architecture
 
-This document defines the security/data-access plan. Versioned provider and emergency-directory schemas are implemented; remaining data ownership, verification, review eligibility, health fields, and emergency-directory operator decisions must be settled before their respective implementation.
+This document defines the security/data-access plan. Provider and emergency-directory schemas plus optional owner-only local-data backup tables are implemented. Cloud sync behavior, verification, review eligibility, health-data handling, and emergency-directory operator decisions remain open for their respective client or workflow implementations.
 
 ## Client and trust boundaries
 
@@ -18,8 +18,8 @@ This document defines the security/data-access plan. Versioned provider and emer
 | Pending application | None | None unless applicant | Read/update own pending application only | Review, request changes, approve/reject |
 | Verification status/evidence | No documents; approved badge only | Approved status only | Cannot set status; upload own private evidence | Review and set status |
 | Public reviews | Read published only | Read; write own eligible review | No control over reviews of own business | Moderate under approved policy |
-| Favorites | None | Read/write own rows only | No access to others | No routine access |
-| Pets, health, vaccination, care, reminders | None | Own pet records only | None unless a separate consent model is approved | Restricted support access only if policy allows/audits |
+| Saved provider IDs (optional cloud backup) | None | Read/write own rows only | No access to others | No routine access |
+| Pets and care reminders (optional cloud backup) | None | Own pet records only | None unless a separate consent model is approved | Restricted support access only if policy allows/audits |
 | Emergency directory | Read published entries | Same | No edits by default | Curate/publish trusted entries |
 
 Separate public-safe columns from application/internal fields. Do not expose documents, private contacts, drafts, or moderation state through broad views. Review views/functions for RLS bypass before exposing them.
@@ -145,10 +145,23 @@ publish entries. Unknown 24/7 status stays null. Seed rows are fictional local
 draft fixtures with no usable contact details and are never exposed through the
 public views.
 
+### Optional User Data Backups
+
+Migration `0006_user_data_backups.sql` adds `user_pets`, `user_pet_reminders`,
+and `user_saved_providers` as optional cloud backup tables. They are not required
+for browsing and do not replace the local-first SQLite stores. `anon` and
+`public` have no table privileges; `authenticated` receives only SELECT,
+INSERT, UPDATE, and DELETE, with owner-only `auth.uid() = user_id` RLS policies.
+Reminder rows use a composite `(pet_id, user_id)` foreign key so they cannot be
+attached to another owner's pet. Notification IDs remain device-local and are
+not backed up. pgTAP coverage verifies anonymous denials and User A isolation
+from User B's pet, reminder, and saved-provider rows.
+
 ### Deferred (remaining)
 
-Tables/indexes/migrations for reviews, favorites, pets, health, provider
-applications, Edge Functions, auth callbacks, storage buckets, signed URL code,
-and generated Supabase types. Create only after the open data decisions are
-resolved. Emergency directory operators, source quality, coverage, and freshness
-remain open even though the initial read-only schema is in place.
+Tables/indexes/migrations for reviews, provider applications, Edge Functions,
+auth callbacks, storage buckets, signed URL code, and generated Supabase types.
+Cloud backup client synchronization, account deletion behavior, retention, and
+privacy/legal review remain open. Emergency directory operators, source quality,
+coverage, and freshness remain open even though the initial read-only schema is
+in place.

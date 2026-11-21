@@ -2,13 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { IosAuthorizationStatus } from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { getSelectedArea, saveSelectedArea } from '@/features/discovery/area-store';
 import { listCareReminders, listPets } from '@/features/pets/store';
 import { listSavedProviders } from '@/features/saved/store';
+import { getBackupUser, getLastSyncedAt, saveLastSyncedAt, sendSignInCode, signOutBackup, syncBackup, verifySignInCode } from '@/features/sync/backup';
 import { colors, radii, spacing, typography } from '@/shared/theme/tokens';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
+import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 
@@ -19,6 +21,13 @@ export default function YouScreen() {
   const [reminderCount, setReminderCount] = useState(0);
   const [notificationStatus, setNotificationStatus] = useState('Checking');
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [backupEmail, setBackupEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [backupUserEmail, setBackupUserEmail] = useState<string | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupError, setBackupError] = useState('');
+  const [lastSynced, setLastSynced] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -37,6 +46,18 @@ export default function YouScreen() {
         setNotificationStatus(permission.granted || permission.ios?.status === IosAuthorizationStatus.PROVISIONAL ? 'On' : 'Off');
       })
       .catch(() => { if (active) setNotificationStatus('Unavailable'); });
+    return () => { active = false; };
+  }, []));
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    Promise.all([getBackupUser(), getLastSyncedAt()]).then(([user, syncedAt]) => {
+      if (!active) return;
+      setBackupUserEmail(user?.email ?? null);
+      setLastSynced(syncedAt ? new Date(syncedAt).toLocaleString() : null);
+    }).catch(() => {
+      if (active) setBackupError('Cloud backup is unavailable. Check your connection and try again.');
+    });
     return () => { active = false; };
   }, []));
 
@@ -74,6 +95,70 @@ export default function YouScreen() {
     }
   }
 
+  async function requestCode() {
+    setBackupBusy(true);
+    setBackupError('');
+    try {
+      await sendSignInCode(backupEmail);
+      setCodeSent(true);
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Could not send the code. Try again.');
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function confirmCode() {
+    setBackupBusy(true);
+    setBackupError('');
+    try {
+      await verifySignInCode(backupEmail, otp);
+      const user = await getBackupUser();
+      setBackupUserEmail(user?.email ?? backupEmail.trim());
+      setCodeSent(false);
+      setOtp('');
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'That code could not be verified. Try again.');
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function runBackupSync() {
+    setBackupBusy(true);
+    setBackupError('');
+    try {
+      const result = await syncBackup();
+      if (result === 'signed-out') {
+        setBackupUserEmail(null);
+        setBackupError('Sign in to sync your backup. Your local data is still available.');
+      } else {
+        const syncedAt = new Date().toISOString();
+        await saveLastSyncedAt(syncedAt);
+        setLastSynced(new Date(syncedAt).toLocaleString());
+      }
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Sync could not finish. Check your connection and try again.');
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function leaveBackup() {
+    setBackupBusy(true);
+    setBackupError('');
+    try {
+      await signOutBackup();
+      setBackupUserEmail(null);
+      setCodeSent(false);
+      setOtp('');
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Could not sign out. Try again.');
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
@@ -95,6 +180,66 @@ export default function YouScreen() {
             <View style={styles.countDivider} />
             <View style={styles.countItem}><Text style={styles.count}>{reminderCount}</Text><Text style={styles.countLabel}>Open reminders</Text></View>
           </View>
+        </View>
+
+        <View style={styles.backupCard}>
+          <View style={styles.backupHeading}>
+            <View style={styles.backupIcon}><Ionicons accessible={false} name="cloud-outline" size={22} color={colors.primary} /></View>
+            <View style={styles.backupCopy}>
+              <Text accessibilityRole="header" style={styles.backupTitle}>Cloud Backup (Optional)</Text>
+              <Text style={styles.backupDescription}>Keep your pets, reminders, and saved places backed up across devices.</Text>
+            </View>
+          </View>
+          <Text style={styles.backupHint}>Sync adds and updates records; deletions aren’t synced yet.</Text>
+          {backupUserEmail ? (
+            <>
+              <Text style={styles.backupStatus}>Signed in as {backupUserEmail}</Text>
+              <Text style={styles.backupStatus}>Last synced: {lastSynced ?? 'Not synced yet'}</Text>
+              <View style={styles.backupActions}>
+                <Button label={backupBusy ? 'Syncing…' : 'Sync now'} onPress={() => { void runBackupSync(); }} disabled={backupBusy} />
+                <Button label="Sign out" variant="secondary" onPress={() => { void leaveBackup(); }} disabled={backupBusy} />
+              </View>
+            </>
+          ) : codeSent ? (
+            <>
+              <Text style={styles.backupStatus}>Enter the 6-digit code sent to {backupEmail.trim()}.</Text>
+              <TextInput
+                accessibilityLabel="6-digit email sign-in code"
+                accessibilityHint="Enter the 6-digit code from your email."
+                autoComplete="one-time-code"
+                keyboardType="number-pad"
+                maxLength={6}
+                onChangeText={setOtp}
+                placeholder="000000"
+                placeholderTextColor={colors.textTertiary}
+                style={styles.backupInput}
+                value={otp}
+              />
+              <View style={styles.backupActions}>
+                <Button label={backupBusy ? 'Verifying…' : 'Verify code'} onPress={() => { void confirmCode(); }} disabled={backupBusy || otp.trim().length !== 6} />
+                <Button label="Use another email" variant="secondary" onPress={() => { setCodeSent(false); setOtp(''); }} disabled={backupBusy} />
+              </View>
+            </>
+          ) : (
+            <>
+              <TextInput
+                accessibilityLabel="Email address for cloud backup"
+                accessibilityHint="Enter your email to receive a one-time sign-in code."
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+                onChangeText={setBackupEmail}
+                placeholder="you@example.com"
+                placeholderTextColor={colors.textTertiary}
+                style={styles.backupInput}
+                textContentType="emailAddress"
+                value={backupEmail}
+              />
+              <Text style={styles.backupHint}>We’ll email you a one-time 6-digit sign-in code. Your data stays on this device until you choose to sync.</Text>
+              <Button label={backupBusy ? 'Sending code…' : 'Send sign-in code'} onPress={() => { void requestCode(); }} disabled={backupBusy || !backupEmail.trim().includes('@')} />
+            </>
+          )}
+          {backupError ? <Text accessibilityRole="alert" style={styles.backupError}>{backupError}</Text> : null}
         </View>
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>Your settings</Text>
@@ -132,6 +277,17 @@ const styles = StyleSheet.create({
   count: { ...typography.h2, color: colors.textPrimary },
   countLabel: { ...typography.caption, color: colors.textSecondary },
   countDivider: { height: 32, width: 1, backgroundColor: colors.border },
+  backupCard: { gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border },
+  backupHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  backupIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
+  backupCopy: { flex: 1, gap: spacing.xs },
+  backupTitle: { ...typography.h3, color: colors.textPrimary },
+  backupDescription: { ...typography.bodySmall, color: colors.textSecondary },
+  backupStatus: { ...typography.bodySmall, color: colors.textSecondary },
+  backupHint: { ...typography.caption, color: colors.textSecondary },
+  backupInput: { minHeight: 52, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, color: colors.textPrimary, ...typography.body },
+  backupActions: { gap: spacing.sm },
+  backupError: { ...typography.bodySmall, color: colors.error },
   sectionTitle: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.md, marginBottom: -spacing.xs },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   rowCopy: { flex: 1, gap: 2 },

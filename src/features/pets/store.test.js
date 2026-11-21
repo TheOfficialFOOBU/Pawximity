@@ -20,16 +20,16 @@ const mockDatabase = {
       mockRows.set(id, { id, name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at });
     }
     if (sql.startsWith('INSERT INTO care_reminders')) {
-      const [id, pet_id, title, category, due_date, repeat_interval_days, completed_at, notification_id] = values;
-      mockReminderRows.set(id, { id, pet_id, title, category, due_date, repeat_interval_days, completed_at, notification_id });
+      const [id, pet_id, title, category, due_date, repeat_interval_days, completed_at, notification_id, updated_at] = values;
+      mockReminderRows.set(id, { id, pet_id, title, category, due_date, repeat_interval_days, completed_at, notification_id, updated_at });
     }
     if (sql.startsWith('UPDATE')) {
       const [name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at, id] = values;
       mockRows.set(id, { ...mockRows.get(id), name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at });
     }
     if (sql.startsWith('UPDATE care_reminders SET completed_at')) {
-      const [completed_at, id] = values;
-      mockReminderRows.set(id, { ...mockReminderRows.get(id), completed_at });
+      const [completed_at, updated_at, id] = values;
+      mockReminderRows.set(id, { ...mockReminderRows.get(id), completed_at, updated_at });
     }
     if (sql.startsWith('DELETE FROM care_reminders')) {
       for (const [id, reminder] of mockReminderRows) if (reminder.pet_id === values[0]) mockReminderRows.delete(id);

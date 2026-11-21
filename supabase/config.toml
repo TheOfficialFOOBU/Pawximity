@@ -1,4 +1,11 @@
 project_id = "pawximity"
 
+[auth.email]
+otp_length = 6
+
+[auth.email.template.magic_link]
+subject = "Your Pawximity sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
 [db]
 major_version = 17
