@@ -23,6 +23,28 @@ insert into providers (
   ('10000000-0000-4000-8000-000000000012', 'demo-gentle-goodbyes-pasig', 'DEMO Gentle Goodbyes Aftercare', 'memorial-aftercare', 'Unit 7, Sample Business Park, C. Raymundo Avenue', 'Caniogan', 'Pasig', 'Metro Manila', '1606', null, null, 'synthetic-demo', null, '+63 917 000 0112', 'https://example.com/demo-aftercare-pasig', null, 'FICTIONAL LOCAL DEMO LISTING. Memorial keepsakes and aftercare information.', 'unverified', 'published', 'synthetic-demo'),
   ('10000000-0000-4000-8000-000000000013', 'demo-draft-vet-marikina', 'DEMO DRAFT Riverside Animal Care', 'veterinary', 'Unit 1, Sample Corner, Marcos Highway', 'Marikina Heights', 'Marikina', 'Metro Manila', '1810', null, null, 'synthetic-demo', null, '+63 917 000 0113', 'https://example.com/demo-draft-vet', null, 'FICTIONAL LOCAL DRAFT. Must not appear in public provider views.', 'unverified', 'draft', 'synthetic-demo');
 
+-- Keep the original Metro Manila fixtures queryable by the nationwide area filter.
+update providers set province_or_region = 'Metro Manila'
+where discovery_source = 'synthetic-demo' and metro_manila_area = 'Metro Manila';
+
+-- Fictional listings across Luzon, Visayas, and Mindanao for area-filter development.
+insert into providers (
+  id, slug, name, category_id, address_line, barangay, city_municipality,
+  province_or_region, metro_manila_area, postal_code, latitude, longitude,
+  location_source, location_accuracy, phone, website, external_booking_url,
+  description, verification_status, publication_status, discovery_source
+) values
+  ('10000000-0000-4000-8000-000000000014', 'demo-bay-clinic-alaminos', 'DEMO Bayview Pet Clinic', 'veterinary', 'Sample Arcade, Quezon Avenue', 'Poblacion', 'Alaminos City', 'Pangasinan', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample veterinary care in Alaminos City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000015', 'demo-paw-trails-alaminos', 'DEMO Paw Trails Grooming', 'grooming', 'Sample Commercial Row, San Jose Drive', 'San Jose', 'Alaminos City', 'Pangasinan', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample grooming in Alaminos City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000016', 'demo-mountain-paws-baguio', 'DEMO Mountain Paws Boarding', 'pet-boarding', 'Sample Lane, Session Road', 'Burnham-Legarda', 'Baguio City', 'Benguet', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample boarding in Baguio City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000017', 'demo-highland-walks-baguio', 'DEMO Highland Pet Walks', 'dog-walking', 'Sample Court, Aurora Hill Road', 'Aurora Hill', 'Baguio City', 'Benguet', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample dog walking in Baguio City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000018', 'demo-island-vet-cebu', 'DEMO Island Care Veterinary', 'veterinary', 'Sample Center, Osmeña Boulevard', 'Sambag I', 'Cebu City', 'Cebu', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample veterinary care in Cebu City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000019', 'demo-whisker-groom-cebu', 'DEMO Whisker Works Grooming', 'grooming', 'Sample Arcade, Archbishop Reyes Avenue', 'Lahug', 'Cebu City', 'Cebu', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample grooming in Cebu City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000020', 'demo-iloilo-pet-sitting', 'DEMO Iloilo Home Pet Care', 'pet-sitting', 'Sample Walk, General Luna Street', 'Molo', 'Iloilo City', 'Iloilo', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample pet sitting in Iloilo City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000021', 'demo-iloilo-pet-pharmacy', 'DEMO Panay Pet Essentials', 'pet-pharmacy', 'Sample Market Row, J.M. Basa Street', 'City Proper', 'Iloilo City', 'Iloilo', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample pet pharmacy in Iloilo City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000022', 'demo-davao-goodbyes', 'DEMO Mindanao Memorial Care', 'memorial-aftercare', 'Sample Business Center, J.P. Laurel Avenue', 'Bajada', 'Davao City', 'Davao del Sur', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample memorial aftercare in Davao City.', 'unverified', 'published', 'synthetic-demo'),
+  ('10000000-0000-4000-8000-000000000023', 'demo-davao-training', 'DEMO Davao Companion Training', 'training', 'Sample Compound, Matina Road', 'Matina', 'Davao City', 'Davao del Sur', null, null, null, null, 'synthetic-demo', null, null, null, null, 'FICTIONAL LOCAL DEMO LISTING. Sample training in Davao City.', 'unverified', 'published', 'synthetic-demo');
+
 insert into provider_services (provider_id, name, description, price_min, price_max, is_published, sort_order)
 select p.id, s.name, 'FICTIONAL LOCAL DEMO SERVICE. For interface development only.', s.price_min, s.price_max, p.publication_status = 'published', s.sort_order
 from (values
@@ -40,7 +62,17 @@ from (values
   ('10000000-0000-4000-8000-000000000010'::uuid, '30-minute walk', 250::numeric, 400::numeric, 1),
   ('10000000-0000-4000-8000-000000000011'::uuid, 'Pet essentials consultation', null::numeric, null::numeric, 1),
   ('10000000-0000-4000-8000-000000000012'::uuid, 'Memorial keepsake package', 1200::numeric, 3500::numeric, 1),
-  ('10000000-0000-4000-8000-000000000013'::uuid, 'Draft wellness consultation', 500::numeric, 900::numeric, 1)
+  ('10000000-0000-4000-8000-000000000013'::uuid, 'Draft wellness consultation', 500::numeric, 900::numeric, 1),
+  ('10000000-0000-4000-8000-000000000014'::uuid, 'Sample wellness consultation', 400::numeric, 700::numeric, 1),
+  ('10000000-0000-4000-8000-000000000015'::uuid, 'Sample bath and brush', 300::numeric, 600::numeric, 1),
+  ('10000000-0000-4000-8000-000000000016'::uuid, 'Sample overnight care', 700::numeric, 1200::numeric, 1),
+  ('10000000-0000-4000-8000-000000000017'::uuid, 'Sample neighborhood walk', 200::numeric, 350::numeric, 1),
+  ('10000000-0000-4000-8000-000000000018'::uuid, 'Sample general consultation', 400::numeric, 750::numeric, 1),
+  ('10000000-0000-4000-8000-000000000019'::uuid, 'Sample coat care', 300::numeric, 650::numeric, 1),
+  ('10000000-0000-4000-8000-000000000020'::uuid, 'Sample in-home visit', 250::numeric, 500::numeric, 1),
+  ('10000000-0000-4000-8000-000000000021'::uuid, 'Sample essentials consultation', null::numeric, null::numeric, 1),
+  ('10000000-0000-4000-8000-000000000022'::uuid, 'Sample memorial keepsake', 900::numeric, 1800::numeric, 1),
+  ('10000000-0000-4000-8000-000000000023'::uuid, 'Sample manners session', 600::numeric, 1000::numeric, 1)
 ) as s(provider_id, name, price_min, price_max, sort_order)
 join providers p on p.id = s.provider_id;
 
