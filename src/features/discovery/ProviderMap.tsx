@@ -6,7 +6,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { serviceCategories } from '@/constants/service-categories';
 import type { MappedProvider } from '@/features/discovery/map';
 import { getMapFallbackReason } from '@/features/discovery/map';
-import { colors, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { getProviderLocationLabel } from '@/features/discovery/presentation';
+import { colors, fonts, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
 
 type ProviderMapProps = {
   providers: MappedProvider[];
@@ -54,11 +55,7 @@ export function ProviderMap({ providers, hasMore, loadingMore, onLoadMore, onOpe
 
   const mapStyle = `https://api.maptiler.com/maps/streets-v4/style.json?key=${encodeURIComponent(mapTilerKey!)}`;
   const initialViewState = getInitialViewState(providers);
-  const selectedArea = selectedProvider
-    ? [selectedProvider.barangay, selectedProvider.city_municipality]
-      .filter((value, index, all) => value && all.indexOf(value) === index)
-      .join(', ') || selectedProvider.metro_manila_area
-    : null;
+  const selectedArea = selectedProvider ? getProviderLocationLabel(selectedProvider) : null;
 
   return (
     <View style={styles.mapFrame}>
@@ -100,12 +97,18 @@ export function ProviderMap({ providers, hasMore, loadingMore, onLoadMore, onOpe
           onPress={() => onOpenProvider(selectedProvider)}
           style={({ pressed }) => [styles.preview, pressed && styles.previewPressed]}
         >
+          <View style={styles.previewIcon}>
+            <Ionicons accessible={false} name={serviceCategories.find(({ id }) => id === selectedProvider.category_id)?.icon ?? 'paw-outline'} size={24} color={colors.primary} />
+          </View>
           <View style={styles.previewCopy}>
             <Text numberOfLines={1} style={styles.previewName}>{selectedProvider.name}</Text>
-            <Text numberOfLines={1} style={styles.previewDetail}>{serviceCategories.find(({ id }) => id === selectedProvider.category_id)?.name || 'Provider'}</Text>
+            <View style={styles.previewBadges}>
+              <Text numberOfLines={1} style={styles.previewCategory}>{serviceCategories.find(({ id }) => id === selectedProvider.category_id)?.name || 'Pet care'}</Text>
+              <Text style={[styles.previewVerified, selectedProvider.verification_status !== 'verified' && styles.previewCommunity]}>{selectedProvider.verification_status === 'verified' ? 'Verified' : 'Community-listed'}</Text>
+            </View>
             <View style={styles.previewMeta}>
-              <Text numberOfLines={1} style={styles.previewMetaText}>{selectedArea || 'Area unavailable'}</Text>
-              {selectedProvider.verification_status === 'verified' ? <Text style={styles.previewVerified}>Verified</Text> : null}
+              <Ionicons accessible={false} name="location-outline" size={14} color={colors.textSecondary} />
+              <Text numberOfLines={1} style={styles.previewMetaText}>{selectedArea}</Text>
             </View>
           </View>
           <Ionicons accessible={false} name="chevron-forward" size={20} color={colors.textSecondary} />
@@ -132,13 +135,16 @@ const styles = StyleSheet.create({
   pin: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 3, borderColor: colors.surface, backgroundColor: colors.primary, ...shadows.card },
   selectedPin: { backgroundColor: colors.espresso, borderColor: colors.honeyAccent },
   pinCenter: { width: 8, height: 8, borderRadius: radii.pill, backgroundColor: colors.surface },
-  preview: { position: 'absolute', right: spacing.md, bottom: spacing.md, left: spacing.md, minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, ...shadows.card },
+  preview: { position: 'absolute', right: spacing.md, bottom: 72, left: spacing.md, minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, ...shadows.card },
+  previewIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
   previewCopy: { flex: 1, gap: spacing.xs },
   previewName: { ...typography.h3, color: colors.textPrimary },
-  previewDetail: { ...typography.bodySmall, color: colors.textSecondary },
-  previewMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  previewBadges: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  previewCategory: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm, backgroundColor: colors.primarySoft },
+  previewMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   previewMetaText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
-  previewVerified: { ...typography.caption, color: colors.textPrimary, backgroundColor: colors.primarySoft, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm },
+  previewVerified: { ...typography.caption, color: colors.success, backgroundColor: colors.surface, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm },
+  previewCommunity: { color: colors.textSecondary, backgroundColor: colors.background },
   previewPressed: { opacity: 0.78 },
   moreButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   mapMoreButton: { position: 'absolute', top: spacing.md, right: spacing.md },

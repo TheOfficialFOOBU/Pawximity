@@ -26,7 +26,6 @@ import {
   typography,
 } from '@/shared/theme/tokens';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { IconButton } from '@/shared/ui/IconButton';
 import { LoadingState } from '@/shared/ui/LoadingState';
 import { ProviderRow } from '@/shared/ui/ProviderRow';
 import { Screen } from '@/shared/ui/Screen';
@@ -219,11 +218,14 @@ export default function ResultsRoute() {
         key={item.id}
         name={item.name}
         serviceLabel={categoryInfo?.name ?? undefined}
+        categoryIcon={categoryInfo?.icon}
         services={providerServices[item.id] ?? []}
         verified={item.verification_status === 'verified'}
         areaLabel={[
+          item.address_line,
           item.barangay,
           item.city_municipality,
+          item.province_or_region,
         ].filter((area, index, all) => area && all.indexOf(area) === index).join(', ') || item.metro_manila_area || undefined}
         saved={isSaved(item.id)}
         onToggleSaved={() => toggle(item)}
@@ -232,33 +234,24 @@ export default function ResultsRoute() {
     );
   };
 
+  const activeArea = location ?? savedArea;
   const listHeader = (
     <View style={styles.listHeader}>
       <View style={styles.header}>
-        <IconButton
-          accessibilityLabel="Back to Discover"
-          icon="chevron-back"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace('/');
-          }}
-          style={styles.backButton}
-        />
-        <Text accessibilityRole="header" style={styles.heading}>
-          {pathway ?? category ?? 'Results'}
-        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to Discover" onPress={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace('/');
+        }} style={({ pressed }) => [styles.backLink, pressed && styles.pressed]}>
+          <Ionicons accessible={false} name="chevron-back" size={iconSizes.md} color={colors.textPrimary} />
+          <Text accessibilityRole="header" style={styles.heading}>{pathway ?? category ?? 'Results'}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Change area. Current area: ${activeArea}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaButton, pressed && styles.pressed]}>
+          <Ionicons accessible={false} name="location-outline" size={iconSizes.sm} color={colors.primary} />
+          <Text numberOfLines={1} style={styles.areaLabel}>{activeArea}</Text>
+          <Ionicons accessible={false} name="chevron-down" size={iconSizes.sm} color={colors.primary} />
+        </Pressable>
       </View>
-
-      <View style={styles.filterStrip}>
-        {category ? (
-          <View
-            accessibilityLabel={`Category: ${category}`}
-            style={[styles.filterPill, styles.activeFilter]}
-          >
-            <Text style={styles.activeFilterLabel}>{category}</Text>
-          </View>
-        ) : null}
-        {pathway ? (
+      {pathway ? <View style={styles.filterStrip}>
           <View style={[styles.filterPill, styles.emergencyFilter]}>
             <Ionicons
               accessible={false}
@@ -269,62 +262,39 @@ export default function ResultsRoute() {
             />
             <Text style={styles.emergencyFilterLabel}>{pathway}</Text>
           </View>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Change area. Current area: ${location ?? savedArea}`}
-          accessibilityState={{ expanded: areaOpen, selected: true }}
-          onPress={() => setAreaOpen(true)}
-          style={({ pressed }) => [
-            styles.filterPill,
-            (location ?? savedArea) && styles.activeFilter,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Ionicons
-            accessible={false}
-            importantForAccessibility="no"
-            name="location-outline"
-            size={iconSizes.sm}
-            color={colors.primary}
-          />
-          <Text style={styles.activeFilterLabel}>{location ?? savedArea}</Text>
-          <Ionicons
-            accessible={false}
-            importantForAccessibility="no"
-            name="chevron-down"
-            size={iconSizes.sm}
-            color={colors.primary}
-          />
-        </Pressable>
-      </View>
+      </View> : null}
       <AreaPicker visible={areaOpen} selectedArea={location ?? savedArea} onClose={() => setAreaOpen(false)} onSelect={changeArea} />
       {!pathway ? (
         <>
-          <SearchField
-            accessibilityLabel="Edit search for providers, services, categories, or areas"
-            elevated
-            onChangeText={setQuery}
-            onSubmitEditing={submitSearch}
-            placeholder={category ? `Search ${category} services` : undefined}
-            value={query}
-          />
-          <View style={styles.viewToggle}>
-            {(['list', 'map'] as const).map((mode) => (
-              <Pressable
-                key={mode}
-                accessibilityRole="button"
-                accessibilityLabel={`${mode === 'list' ? 'List' : 'Map'} view`}
-                accessibilityState={{ selected: viewMode === mode }}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setViewMode(mode);
-                }}
-                style={({ pressed }) => [styles.viewToggleButton, viewMode === mode && styles.viewToggleButtonActive, pressed && styles.pressed]}
-              >
-                <Text style={[styles.viewToggleLabel, viewMode === mode && styles.viewToggleLabelActive]}>{mode === 'list' ? 'List' : 'Map'}</Text>
-              </Pressable>
-            ))}
+          <View style={styles.searchControls}>
+            <SearchField
+              accessibilityLabel="Edit search for providers, services, categories, or areas"
+              style={styles.searchInput}
+              onChangeText={setQuery}
+              onSubmitEditing={submitSearch}
+              placeholder={category ? `Search ${category} services` : undefined}
+              value={query}
+            />
+            <View style={styles.viewToggle}>
+              {(['list', 'map'] as const).map((mode) => (
+                <Pressable
+                  key={mode}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${mode === 'list' ? 'List' : 'Map'} view`}
+                  accessibilityState={{ selected: viewMode === mode }}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setViewMode(mode);
+                  }}
+                  style={({ pressed }) => [styles.viewToggleButton, viewMode === mode && styles.viewToggleButtonActive, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.viewToggleLabel, viewMode === mode && styles.viewToggleLabelActive]}>{mode === 'list' ? 'List' : 'Map'}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={styles.countRow}>
+            {category ? <View style={styles.activeCategory}><Text style={styles.activeCategoryText}>{category}</Text></View> : <Text accessibilityLiveRegion="polite" style={styles.resultCount}>{filteredProviders.length.toLocaleString()} {filteredProviders.length === 1 ? 'place shown' : 'places shown'}</Text>}
           </View>
         </>
       ) : null}
@@ -483,8 +453,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   mapResults: { flex: 1, gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  viewToggle: { minHeight: 56, flexDirection: 'row', gap: spacing.sm, padding: spacing.xs, borderRadius: radii.md, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
-  viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
+  viewToggle: { height: 56, width: 136, flexDirection: 'row', gap: spacing.xs, padding: spacing.xs, borderRadius: radii.pill, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
+  viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
   viewToggleButtonActive: { backgroundColor: colors.espresso },
   viewToggleLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textSecondary },
   viewToggleLabelActive: { color: colors.surface },
@@ -492,17 +462,22 @@ const styles = StyleSheet.create({
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-between',
   },
-  backButton: {
-    marginLeft: -spacing.sm,
-  },
+  backLink: { minHeight: 48, maxWidth: '48%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  areaButton: { minHeight: 48, maxWidth: '52%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  areaLabel: { ...typography.caption, color: colors.textPrimary, flexShrink: 1 },
   heading: {
-    ...typography.display,
+    ...typography.h2,
     color: colors.textPrimary,
-    flex: 1,
     flexShrink: 1,
   },
+  searchControls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  searchInput: { flex: 1, minWidth: 0 },
+  countRow: { minHeight: 24, flexDirection: 'row', alignItems: 'center' },
+  resultCount: { ...typography.caption, color: colors.textSecondary },
+  activeCategory: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  activeCategoryText: { ...typography.caption, color: colors.textPrimary },
   filterStrip: {
     flexDirection: 'row',
     flexWrap: 'wrap',

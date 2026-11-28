@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Linking, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { serviceCategories } from '@/constants/service-categories';
 import {
@@ -22,6 +23,7 @@ import { LoadingState } from '@/shared/ui/LoadingState';
 import { Screen } from '@/shared/ui/Screen';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
+import { getProviderLocationLabel } from '@/features/discovery/presentation';
 import { supabase } from '@/lib/supabase';
 import {
   getPublishedProviderBySlug,
@@ -78,6 +80,7 @@ function formatPriceRange(service: ProviderService): string {
 }
 
 export default function ProviderProfileRoute() {
+  const insets = useSafeAreaInsets();
   const { isSaved, toggle } = useSavedProviders();
   const { slug } = useLocalSearchParams<ProviderRouteParams>();
 
@@ -242,6 +245,7 @@ export default function ProviderProfileRoute() {
 
   const categoryInfo = serviceCategories.find((c) => c.id === provider.category_id);
   const address = buildAddress(provider);
+  const locationLabel = getProviderLocationLabel(provider);
   const hasCoordinates = provider.latitude != null && provider.longitude != null;
   const hasValidHours = hasValidOpeningHours(provider.opening_hours);
 
@@ -285,8 +289,8 @@ export default function ProviderProfileRoute() {
     });
   }
 
-  const primaryAction = actions[0] ?? null;
-  const secondaryActions = actions.slice(1);
+  const stickyActions = actions.filter(({ label }) => label === 'Call' || label === 'Directions');
+  const contentActions = actions.filter(({ label }) => label !== 'Call' && label !== 'Directions');
 
   return (
     <Screen contentStyle={styles.screenContent}>
@@ -309,6 +313,9 @@ export default function ProviderProfileRoute() {
 
         <View style={styles.profileHero}>
           <View style={styles.profileTitleRow}>
+            <View style={styles.categoryIcon}>
+              <Ionicons accessible={false} importantForAccessibility="no" name={categoryInfo?.icon ?? 'paw-outline'} size={iconSizes.lg} color={colors.primary} />
+            </View>
             <View style={styles.profileNameColumn}>
               <Text style={styles.name}>{provider.name}</Text>
               {provider.trade_name ? (
@@ -323,52 +330,37 @@ export default function ProviderProfileRoute() {
           </View>
           <View style={styles.heroBadges}>
             <View style={styles.categoryPill}>
-              <Ionicons
-                accessible={false}
-                importantForAccessibility="no"
-                name="medical-outline"
-                size={iconSizes.sm}
-                color={colors.primary}
-              />
-              <Text style={styles.categoryLabel}>{categoryInfo?.name ?? 'Pet care'}</Text>
+              <Text numberOfLines={1} style={styles.categoryLabel}>{categoryInfo?.name ?? 'Pet care'}</Text>
             </View>
-            {provider.verification_status === 'verified' ? (
-              <View style={styles.verifiedBadge}>
+            <View style={[styles.verifiedBadge, provider.verification_status !== 'verified' && styles.communityBadge]}>
                 <Ionicons
                   accessible={false}
                   importantForAccessibility="no"
-                  name="checkmark-circle"
+                  name={provider.verification_status === 'verified' ? 'checkmark-circle' : 'people-outline'}
                   size={iconSizes.sm}
-                  color={colors.primary}
+                  color={provider.verification_status === 'verified' ? colors.success : colors.textSecondary}
                 />
-                <Text style={styles.verifiedLabel}>Pawximity Verified</Text>
-              </View>
-            ) : null}
+                <Text style={[styles.verifiedLabel, provider.verification_status !== 'verified' && styles.communityLabel]}>{provider.verification_status === 'verified' ? 'Verified' : 'Community-listed'}</Text>
+            </View>
+          </View>
+          <View style={styles.heroLocation}>
+            <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.textSecondary} />
+            <Text style={styles.heroLocationText}>{locationLabel}</Text>
           </View>
         </View>
 
-        {primaryAction ? (
+        {contentActions.length > 0 ? (
           <View style={styles.actionsSection}>
             <Text style={styles.actionsLabel}>Contact &amp; Visit</Text>
-            <Button
-              label={primaryAction.label}
-              onPress={primaryAction.onPress}
-              variant="primary"
-              style={styles.primaryButton}
-            />
-            {secondaryActions.length > 0 && (
-              <View style={styles.secondaryActions}>
-                {secondaryActions.map((action, index) => (
-                  <Button
-                    key={index}
-                    label={action.label}
-                    onPress={action.onPress}
-                    variant="secondary"
-                    style={styles.secondaryButton}
-                  />
-                ))}
-              </View>
-            )}
+            {contentActions.map((action, index) => (
+              <Button
+                key={action.label}
+                label={action.label}
+                onPress={action.onPress}
+                variant={index === 0 ? 'primary' : 'secondary'}
+                style={styles.primaryButton}
+              />
+            ))}
           </View>
         ) : null}
 
@@ -536,6 +528,22 @@ export default function ProviderProfileRoute() {
         ) : null}
 
       </ScrollView>
+      {stickyActions.length > 0 ? (
+        <View style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+          {stickyActions.map((action) => (
+            <Pressable
+              key={action.label}
+              accessibilityRole="button"
+              accessibilityLabel={`${action.label} ${provider.name}`}
+              onPress={action.onPress}
+              style={({ pressed }) => [styles.stickyAction, action.label === 'Call' ? styles.stickyPrimary : styles.stickySecondary, pressed && styles.actionPressed]}
+            >
+              <Ionicons accessible={false} name={action.label === 'Call' ? 'call-outline' : 'navigate-outline'} size={iconSizes.md} color={action.label === 'Call' ? colors.surface : colors.primary} />
+              <Text style={action.label === 'Call' ? styles.stickyPrimaryLabel : styles.stickySecondaryLabel}>{action.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -554,7 +562,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
+    paddingBottom: 120,
     gap: spacing.lg,
   },
   header: {
@@ -584,16 +592,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm,
   },
+  categoryIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
   profileNameColumn: {
     flex: 1,
   },
   heroBadges: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: spacing.sm,
   },
   categoryPill: {
     alignSelf: 'flex-start',
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
@@ -612,15 +622,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
+  communityBadge: { backgroundColor: colors.background },
   verifiedLabel: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.success,
     fontFamily: fonts.medium,
   },
+  communityLabel: { color: colors.textSecondary },
+  heroLocation: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  heroLocationText: { ...typography.bodySmall, color: colors.textSecondary, flex: 1 },
   categoryLabel: {
     ...typography.caption,
     fontFamily: fonts.semibold,
     color: colors.primary,
+    flexShrink: 1,
   },
   sectionCard: elevatedSurface,
   descriptionSection: {
@@ -761,12 +776,11 @@ const styles = StyleSheet.create({
   primaryButton: {
     marginBottom: spacing.sm,
   },
-  secondaryButton: {
-    width: '48%',
-  },
-  secondaryActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    flexWrap: 'wrap',
-  },
+  stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: colors.surface, borderTopWidth: borders.width, borderTopColor: colors.border, ...shadows.card },
+  stickyAction: { minHeight: 48, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radii.md },
+  stickyPrimary: { backgroundColor: colors.primary },
+  stickySecondary: { backgroundColor: colors.surface, borderWidth: borders.width, borderColor: colors.border },
+  stickyPrimaryLabel: { ...typography.body, fontFamily: fonts.semibold, color: colors.surface },
+  stickySecondaryLabel: { ...typography.body, fontFamily: fonts.semibold, color: colors.primary },
+  actionPressed: { opacity: 0.82 },
 });

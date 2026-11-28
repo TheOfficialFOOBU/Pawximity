@@ -122,7 +122,7 @@ select
   opening_hours,
   hours_source,
   hours_verified_at,
-  case when verification_status = 'verified' then 'verified' else null end as verification_status,
+  case when verification_status = 'verified' then 'verified' else 'unverified' end as verification_status,
   created_at
 from providers
 where publication_status = 'published';

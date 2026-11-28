@@ -29,7 +29,7 @@ export type PublishedProvider = {
   opening_hours: Json | null;
   hours_source: string | null;
   hours_verified_at: string | null;
-  verification_status: 'verified' | null;
+  verification_status: 'verified' | 'unverified';
   description: string | null;
   created_at: string;
 };

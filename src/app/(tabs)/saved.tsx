@@ -37,6 +37,8 @@ export default function SavedScreen() {
               key={provider.id}
               name={provider.name}
               serviceLabel={category?.name}
+              categoryIcon={category?.icon}
+              verified={provider.verification_status === 'verified'}
               areaLabel={area}
               saved={isSaved(provider.id)}
               onToggleSaved={() => toggle(provider)}

@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(9);
 
 insert into providers (slug, name, category_id, publication_status)
 values
@@ -19,6 +19,12 @@ select is(
   (select count(*) from public_providers where slug = 'db-access-test-published'),
   1::bigint,
   'anonymous public view includes the published fixture'
+);
+
+select is(
+  (select verification_status from public_providers where slug = 'db-access-test-published'),
+  'unverified',
+  'published community listings remain public with honest trust status'
 );
 
 reset role;

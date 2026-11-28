@@ -20,7 +20,6 @@ import {
   typography,
   type StatusTone,
 } from '@/shared/theme/tokens';
-import { Badge } from '@/shared/ui/Badge';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 
 type ProviderAvailability = {
@@ -37,8 +36,8 @@ type ProviderRating = {
 type ProviderRowProps = {
   name: string;
   serviceLabel?: string;
+  categoryIcon?: ComponentProps<typeof Ionicons>['name'];
   services?: string[];
-  image?: ReactNode;
   verified?: boolean;
   availability?: ProviderAvailability;
   areaLabel?: string;
@@ -59,8 +58,8 @@ type MetaItem = {
 export function ProviderRow({
   name,
   serviceLabel,
+  categoryIcon = 'paw-outline',
   services = [],
-  image,
   verified = false,
   availability,
   areaLabel,
@@ -73,7 +72,7 @@ export function ProviderRow({
   style,
 }: ProviderRowProps) {
   const metaItems: MetaItem[] = [];
-  const locationLabel = [areaLabel, distanceLabel].filter(Boolean).join(' · ');
+  const locationLabel = [areaLabel, distanceLabel].filter(Boolean).join(' · ') || 'Location unavailable';
 
   if (rating) {
     metaItems.push({
@@ -106,9 +105,9 @@ export function ProviderRow({
     name,
     serviceLabel,
     ...services,
-    verified ? 'Verified' : null,
+    verified ? 'Verified' : 'Community-listed',
     availability?.label,
-    areaLabel,
+    locationLabel,
     distanceLabel,
     rating
       ? `Rated ${rating.value.toFixed(1)} from ${rating.reviewCount} reviews`
@@ -120,32 +119,23 @@ export function ProviderRow({
 
   const content = (
     <View style={styles.content}>
-      {image ? <View style={styles.image}>{image}</View> : null}
+      <View style={styles.categoryIcon}>
+        <Ionicons accessible={false} importantForAccessibility="no" name={categoryIcon} size={iconSizes.lg} color={colors.primary} />
+      </View>
       <View style={styles.textColumn}>
         <Text style={styles.name}>{name}</Text>
-        {serviceLabel ? (
-          <View style={styles.categoryPill}>
-            <Text style={styles.categoryLabel}>{serviceLabel}</Text>
+        <View style={styles.badgeRow}>
+          {serviceLabel ? <View style={styles.categoryPill}><Text numberOfLines={1} style={styles.categoryLabel}>{serviceLabel}</Text></View> : null}
+          <View style={[styles.trustPill, verified && styles.verifiedPill]}>
+            <Ionicons accessible={false} importantForAccessibility="no" name={verified ? 'checkmark-circle' : 'people-outline'} size={iconSizes.sm} color={verified ? colors.success : colors.textSecondary} />
+            <Text style={[styles.trustLabel, verified && styles.verifiedLabel]}>{verified ? 'Verified' : 'Community-listed'}</Text>
           </View>
-        ) : null}
+          {availability ? <View style={styles.categoryPill}><Text style={styles.categoryLabel}>{availability.label}</Text></View> : null}
+        </View>
         {services.length > 0 ? (
           <Text numberOfLines={2} style={styles.services}>
             {services.join(' · ')}
           </Text>
-        ) : null}
-        {verified || availability ? (
-          <View style={styles.badgeRow}>
-            {verified ? (
-              <Badge label="Verified" tone="primary" icon="checkmark-circle" />
-            ) : null}
-            {availability ? (
-              <Badge
-                label={availability.label}
-                tone={availability.tone ?? 'neutral'}
-                icon={availability.icon}
-              />
-            ) : null}
-          </View>
         ) : null}
         {metaItems.length > 0 ? (
           <View style={styles.metaRow}>
@@ -157,8 +147,7 @@ export function ProviderRow({
             ))}
           </View>
         ) : null}
-        {locationLabel ? (
-          <View style={styles.location}>
+        <View style={styles.location}>
             <Ionicons
               accessible={false}
               importantForAccessibility="no"
@@ -167,8 +156,7 @@ export function ProviderRow({
               color={colors.textSecondary}
             />
             <Text numberOfLines={1} style={styles.locationText}>{locationLabel}</Text>
-          </View>
-        ) : null}
+        </View>
       </View>
     </View>
   );
@@ -242,6 +230,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
+    borderWidth: borders.width,
+    borderColor: borders.color,
     overflow: 'hidden',
   },
   mainAction: {
@@ -255,13 +245,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.md,
   },
-  image: {
-    width: 72,
-    aspectRatio: 1,
-    borderRadius: radii.sm,
-    overflow: 'hidden',
-    backgroundColor: colors.background,
-  },
+  categoryIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
   textColumn: {
     flex: 1,
     gap: spacing.xs,
@@ -273,6 +257,9 @@ const styles = StyleSheet.create({
   },
   categoryPill: {
     alignSelf: 'flex-start',
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     backgroundColor: colors.primarySoft,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.sm,
@@ -282,7 +269,12 @@ const styles = StyleSheet.create({
     ...typography.caption,
     fontFamily: fonts.semibold,
     color: colors.textPrimary,
+    flexShrink: 1,
   },
+  trustPill: { minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.background },
+  trustLabel: { ...typography.caption, fontFamily: fonts.medium, color: colors.textSecondary },
+  verifiedPill: { backgroundColor: colors.surface },
+  verifiedLabel: { color: colors.success },
   services: {
     ...typography.bodySmall,
     color: colors.textPrimary,
@@ -290,7 +282,7 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: spacing.xs,
   },
   metaRow: {
