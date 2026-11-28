@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const inputPath = resolve(root, 'data/osm-providers.geojson');
 const outputPath = resolve(root, 'supabase/import_osm_providers.sql');
+// shortcut: uses a broad Philippine bounding box, replace with a boundary polygon if exports may include neighboring countries.
 const philippines = { minLon: 116, maxLon: 127, minLat: 4, maxLat: 22 };
 
 function sql(value) {
@@ -34,15 +35,8 @@ function polygonCentroid(ring) {
 
 function coordinates(geometry) {
   if (geometry?.type === 'Point') return geometry.coordinates;
-  const polygons = geometry?.type === 'Polygon'
-    ? [geometry.coordinates]
-    : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [];
-  const centroids = polygons.map((polygon) => polygonCentroid(polygon[0] ?? [])).filter(Boolean);
-  if (!centroids.length) return null;
-  return [
-    centroids.reduce((sum, point) => sum + point[0], 0) / centroids.length,
-    centroids.reduce((sum, point) => sum + point[1], 0) / centroids.length,
-  ];
+  if (geometry?.type === 'Polygon') return polygonCentroid(geometry.coordinates[0] ?? []);
+  return null;
 }
 
 function category(tags) {
@@ -50,6 +44,10 @@ function category(tags) {
   if (tags.pet_grooming === 'yes' || tags['pet:grooming'] === 'yes' || tags.shop === 'pet_grooming' || tags.amenity === 'animal_grooming') return 'grooming';
   if (tags.shop === 'pet') return 'pet-pharmacy';
   return null;
+}
+
+if (JSON.stringify(polygonCentroid([[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]])) !== '[2,2]') {
+  throw new Error('Polygon centroid self-check failed.');
 }
 
 function normalizeName(name) {
@@ -98,6 +96,7 @@ for (const feature of geojson.features) {
     tags['addr:postcode'] ?? null,
     latitude,
     longitude,
+    'OpenStreetMap',
     locationAccuracy,
     tags.phone ?? tags['contact:phone'] ?? tags.mobile ?? tags['contact:mobile'] ?? null,
     tags.website ?? tags['contact:website'] ?? tags['brand:website'] ?? null,
@@ -110,22 +109,22 @@ if (!rows.length) throw new Error('No named, categorized providers with valid Ph
 
 const columns = [
   'slug', 'name', 'category_id', 'address_line', 'barangay', 'city_municipality',
-  'province_or_region', 'postal_code', 'latitude', 'longitude', 'location_accuracy',
+  'province_or_region', 'postal_code', 'latitude', 'longitude', 'location_source', 'location_accuracy',
   'phone', 'website', 'discovery_source', 'external_reference_id', 'source_url',
   'verification_status', 'publication_status', 'imported_at',
 ];
 const values = rows.map((row) => `  (${[
-  ...row.slice(0, 13).map(sql),
+  ...row.slice(0, 14).map((value, index) => index === 8 || index === 9 ? String(value) : sql(value)),
   sql('OpenStreetMap'),
-  sql(row[13]),
   sql(row[14]),
+  sql(row[15]),
   sql('unverified'),
   sql('published'),
   'now()',
 ].join(', ')})`).join(',\n');
 const output = [
   '-- Candidate provider records imported from OpenStreetMap.',
-  '-- © OpenStreetMap contributors; data available under the Open Database License (ODbL).',
+  '-- Copyright OpenStreetMap contributors; data available under the Open Database License (ODbL).',
   '-- OSM records remain unverified. Review source data before treating listings as confirmed.',
   `-- Imported ${rows.length} records; skipped ${skipped} unnamed, unsupported, invalid, or duplicate features.`,
   `INSERT INTO public.providers (${columns.join(', ')})`,
@@ -135,7 +134,10 @@ const output = [
   '',
 ].join('\n');
 
-if ((output.match(/\n  \(/g) ?? []).length !== rows.length || !output.endsWith('ON CONFLICT DO NOTHING;\n')) {
+if (rows.some((row) => row.length !== 16)
+  || columns.length !== 20
+  || (output.match(/\n  \(/g) ?? []).length !== rows.length
+  || !output.endsWith('ON CONFLICT DO NOTHING;\n')) {
   throw new Error('Generated SQL failed its row-count or idempotency self-check.');
 }
 await writeFile(outputPath, output, 'utf8');
