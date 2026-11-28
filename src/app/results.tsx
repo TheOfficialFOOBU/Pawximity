@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { serviceCategories } from '@/constants/service-categories';
+import { getActiveServiceCategory, getServiceCategory } from '@/constants/service-categories';
 import { getResultsForMode } from '@/features/discovery/map';
 import { ProviderMap } from '@/features/discovery/ProviderMap';
 import {
@@ -88,9 +88,9 @@ export default function ResultsRoute() {
 
   // Map the category display name from the route to the canonical category ID
   // used by the provider_categories lookup table.
-  const categoryId = category
-    ? serviceCategories.find((c) => c.name === category)?.id
-    : undefined;
+  const selectedCategory = getActiveServiceCategory(category);
+  const categoryId = selectedCategory?.id;
+  const unsupportedCategory = Boolean(category && !selectedCategory);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +99,13 @@ export default function ResultsRoute() {
     nextPage.current = 1;
 
     async function load() {
+      if (unsupportedCategory) {
+        setProviders([]);
+        setEmergencyEntries([]);
+        setLoading(false);
+        setError(null);
+        return;
+      }
       if (pathway) {
         setProviders([]);
         setEmergencyEntries([]);
@@ -147,10 +154,10 @@ export default function ResultsRoute() {
     return () => {
       cancelled = true;
     };
-  }, [categoryId, location, pathway, refreshKey, savedArea]);
+  }, [categoryId, location, pathway, refreshKey, savedArea, unsupportedCategory]);
 
   async function loadMore() {
-    if (pageLoading.current || !hasMore || loading || error || pathway) return;
+    if (pageLoading.current || !hasMore || loading || error || pathway || unsupportedCategory) return;
     pageLoading.current = true;
     setLoadingMore(true);
     const version = requestVersion.current;
@@ -194,7 +201,7 @@ export default function ResultsRoute() {
 
   // Client-side text search over the returned provider data.
   const filteredProviders = providers.filter((provider) => {
-    const categoryName = serviceCategories.find((category) => category.id === provider.category_id)?.name;
+    const categoryName = getServiceCategory(provider.category_id)?.name;
     return matchesProviderSearch(
       provider,
       categoryName,
@@ -212,7 +219,7 @@ export default function ResultsRoute() {
 
   const renderItem = ({ item }: { item: PublishedProvider | PublicEmergencyEntry }) => {
     if (!('slug' in item)) return <EmergencyRow item={item} pathway={pathway ?? ''} />;
-    const categoryInfo = serviceCategories.find((c) => c.id === item.category_id);
+    const categoryInfo = getServiceCategory(item.category_id);
     return (
       <ProviderRow
         key={item.id}
@@ -352,6 +359,7 @@ export default function ResultsRoute() {
           {listHeader}
           <ProviderMap
             providers={mappedProviders}
+            bottomInset={insets.bottom}
             hasMore={hasMore}
             loadingMore={loadingMore}
             onLoadMore={() => { void loadMore(); }}

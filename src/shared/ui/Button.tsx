@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { borders, colors, fonts, radii, spacing, typography } from '@/shared/theme/tokens';
+import { borders, colors, fonts, radii, spacing, touchTarget, typography } from '@/shared/theme/tokens';
 
 type ButtonVariant = 'primary' | 'secondary';
 
@@ -57,7 +57,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 48,
+    minHeight: touchTarget.min,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radii.md,
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     color: colors.surface,
   },
   secondaryLabel: {
-    color: colors.primary,
+    color: colors.leaf,
   },
   disabledLabel: {
     color: colors.textTertiary,

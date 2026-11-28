@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { serviceCategories } from '@/constants/service-categories';
+import { getServiceCategory } from '@/constants/service-categories';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { spacing } from '@/shared/theme/tokens';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -28,7 +28,7 @@ export default function SavedScreen() {
           />
         ) : null}
         {!loading && !error && providers.length > 0 ? providers.map((provider) => {
-          const category = serviceCategories.find((item) => item.id === provider.category_id);
+          const category = getServiceCategory(provider.category_id);
           const area = [provider.barangay, provider.city_municipality]
             .filter((value, index, all) => value && all.indexOf(value) === index)
             .join(', ') || provider.metro_manila_area || undefined;

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { activeProviderCategoryIds, serviceCategories } from '@/constants/service-categories';
 import type {
   PublishedProvider,
   ProviderPhoto,
@@ -72,11 +73,13 @@ export async function listPublishedProviders(
     return { data: [], error: null };
   }
 
-  let query = supabase.from('public_providers').select('*');
+  const categoryIds = params.categoryId
+    ? serviceCategories.find(({ id }) => id === params.categoryId)?.providerCategoryIds
+    : activeProviderCategoryIds;
+  if (!categoryIds?.length) return { data: [], error: null };
 
-  if (params.categoryId) {
-    query = query.eq('category_id', params.categoryId);
-  }
+  let query = supabase.from('public_providers').select('*');
+  query = query.in('category_id', [...categoryIds]);
 
   const areaFilter = getProviderAreaFilter(params.area);
   if (areaFilter) query = query.or(areaFilter);

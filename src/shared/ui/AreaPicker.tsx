@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { areaGroups } from '@/constants/areas';
-import { colors, radii, spacing, typography } from '@/shared/theme/tokens';
+import { colors, overlays, radii, spacing, typography } from '@/shared/theme/tokens';
 import { SearchField } from './SearchField';
 
 type AreaPickerProps = {
@@ -99,9 +99,9 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: `${colors.espresso}66` },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: overlays.scrim },
   keyboardAvoiding: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '82%', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, backgroundColor: colors.surface, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, gap: spacing.sm },
+  sheet: { maxHeight: '82%', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, backgroundColor: overlays.sheet.backgroundColor, borderColor: overlays.sheet.borderColor, borderTopWidth: overlays.sheet.borderWidth, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, gap: spacing.sm },
   handle: { alignSelf: 'center', width: 40, height: 4, marginBottom: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.border },
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   headingCopy: { flex: 1, gap: spacing.xs },

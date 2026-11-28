@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, fonts, spacing, typography } from '@/shared/theme/tokens';
+import { colors, fonts, spacing, touchTarget, typography } from '@/shared/theme/tokens';
 
 type SectionHeaderProps = {
   title: string;
@@ -35,7 +35,6 @@ export function SectionHeader({
       {actionLabel && onAction ? (
         <Pressable
           accessibilityRole="button"
-          hitSlop={4}
           onPress={onAction}
           style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
         >
@@ -57,7 +56,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   title: {
-    ...typography.h3,
+    ...typography.h2,
     color: colors.textPrimary,
   },
   description: {
@@ -65,7 +64,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   action: {
-    minHeight: 48,
+    minHeight: touchTarget.min,
+    minWidth: touchTarget.min,
     justifyContent: 'center',
     paddingLeft: spacing.sm,
   },

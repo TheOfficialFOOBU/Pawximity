@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, iconSizes, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
 
 type EmptyStateProps = {
@@ -57,9 +57,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    ...shadows.card,
+    backgroundColor: 'transparent',
   },
   iconBadge: {
     width: 56,

@@ -15,7 +15,6 @@ import {
   fonts,
   iconSizes,
   radii,
-  shadows,
   spacing,
   typography,
   type StatusTone,
@@ -72,7 +71,7 @@ export function ProviderRow({
   style,
 }: ProviderRowProps) {
   const metaItems: MetaItem[] = [];
-  const locationLabel = [areaLabel, distanceLabel].filter(Boolean).join(' · ') || 'Location unavailable';
+  const locationLabel = areaLabel || 'Location unavailable';
 
   if (rating) {
     metaItems.push({
@@ -86,7 +85,7 @@ export function ProviderRow({
             size={iconSizes.sm - 2}
             color={colors.warning}
           />
-          <Text style={styles.metaText}>
+          <Text style={[styles.metaText, styles.tabularText]}>
             {rating.value.toFixed(1)} ({rating.reviewCount})
           </Text>
         </View>
@@ -97,7 +96,7 @@ export function ProviderRow({
   if (priceLabel) {
     metaItems.push({
       key: 'price',
-      content: <Text style={[styles.metaText, styles.priceText]}>{priceLabel}</Text>,
+      content: <Text style={[styles.metaText, styles.tabularText, styles.priceText]}>{priceLabel}</Text>,
     });
   }
 
@@ -155,7 +154,8 @@ export function ProviderRow({
               size={iconSizes.sm}
               color={colors.textSecondary}
             />
-            <Text numberOfLines={1} style={styles.locationText}>{locationLabel}</Text>
+            <Text style={styles.locationText}>{locationLabel}</Text>
+            {distanceLabel ? <Text style={[styles.locationDistance, styles.tabularText]}> · {distanceLabel}</Text> : null}
         </View>
       </View>
     </View>
@@ -219,9 +219,7 @@ export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> })
 
 const styles = StyleSheet.create({
   cardShadow: {
-    backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    ...shadows.card,
   },
   card: {
     flexDirection: 'row',
@@ -251,13 +249,11 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   name: {
-    ...typography.h2,
-    fontFamily: fonts.displayBold,
+    ...typography.h3,
     color: colors.textPrimary,
   },
   categoryPill: {
     alignSelf: 'flex-start',
-    flex: 1,
     minWidth: 0,
     flexShrink: 1,
     backgroundColor: colors.primarySoft,
@@ -282,7 +278,7 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: 'row',
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
     gap: spacing.xs,
   },
   metaRow: {
@@ -297,13 +293,22 @@ const styles = StyleSheet.create({
   },
   location: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.xs,
   },
   locationText: {
-    ...typography.caption,
+    ...typography.bodySmall,
     color: colors.textSecondary,
     flexShrink: 1,
+  },
+  locationDistance: {
+    ...typography.tabular,
+    color: colors.textSecondary,
+  },
+  tabularText: {
+    fontFamily: fonts.tabular,
+    fontVariant: ['tabular-nums'],
   },
   priceText: {
     fontFamily: fonts.medium,

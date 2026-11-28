@@ -6,15 +6,33 @@ export type ServiceCategory = {
   name: string;
   icon: ComponentProps<typeof Ionicons>['name'];
   subtitle: string;
+  providerCategoryIds: readonly string[];
 };
 
 export const serviceCategories = [
-  { id: 'veterinary', name: 'Veterinary', icon: 'medkit-outline', subtitle: 'Clinics & checkups' },
-  { id: 'grooming', name: 'Grooming', icon: 'cut-outline', subtitle: 'Coat & nail care' },
-  { id: 'training', name: 'Training', icon: 'school-outline', subtitle: 'Learning & behavior' },
-  { id: 'pet-sitting', name: 'Pet Sitting', icon: 'home-outline', subtitle: 'Care while you’re away' },
-  { id: 'pet-boarding', name: 'Pet Boarding', icon: 'bed-outline', subtitle: 'Overnight stays' },
-  { id: 'dog-walking', name: 'Dog Walking', icon: 'walk-outline', subtitle: 'Daily walks' },
-  { id: 'pet-pharmacy', name: 'Pet Pharmacy', icon: 'bandage-outline', subtitle: 'Medicine & essentials' },
-  { id: 'memorial-aftercare', name: 'Memorial & Aftercare', icon: 'flower-outline', subtitle: 'Thoughtful support' },
+  { id: 'veterinary', name: 'Veterinary', icon: 'medkit-outline', subtitle: 'Clinics & checkups', providerCategoryIds: ['veterinary'] },
+  { id: 'grooming', name: 'Grooming', icon: 'cut-outline', subtitle: 'Coat & nail care', providerCategoryIds: ['grooming'] },
+  { id: 'pet-pharmacy', name: 'Pet Pharmacy', icon: 'bandage-outline', subtitle: 'Medicine & essentials', providerCategoryIds: ['pet-pharmacy'] },
+  { id: 'boarding-daycare', name: 'Boarding & Daycare', icon: 'bed-outline', subtitle: 'Overnight & daytime care', providerCategoryIds: ['pet-boarding', 'pet-sitting'] },
 ] as const satisfies readonly ServiceCategory[];
+
+const legacyTrainingCategory: ServiceCategory = {
+  id: 'training',
+  name: 'Training (legacy)',
+  icon: 'school-outline',
+  subtitle: 'Not available in V1',
+  providerCategoryIds: ['training'],
+};
+
+export const activeProviderCategoryIds = serviceCategories.flatMap(
+  ({ providerCategoryIds }) => providerCategoryIds,
+);
+
+export function getServiceCategory(id: string | null | undefined): ServiceCategory | undefined {
+  return serviceCategories.find((category) => (category.providerCategoryIds as readonly string[]).includes(id ?? ''))
+    ?? (id === 'training' ? legacyTrainingCategory : undefined);
+}
+
+export function getActiveServiceCategory(name: string | null | undefined): ServiceCategory | undefined {
+  return serviceCategories.find((category) => category.name === name || category.id === name);
+}

@@ -15,6 +15,7 @@ import {
   radii,
   spacing,
   status,
+  touchTarget,
   typography,
 } from '@/shared/theme/tokens';
 
@@ -72,7 +73,7 @@ export function FilterChip({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 48,
+    minHeight: touchTarget.min,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,

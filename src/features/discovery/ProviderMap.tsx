@@ -3,21 +3,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { serviceCategories } from '@/constants/service-categories';
+import { getServiceCategory } from '@/constants/service-categories';
 import type { MappedProvider } from '@/features/discovery/map';
 import { getMapFallbackReason } from '@/features/discovery/map';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
-import { colors, fonts, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { colors, fonts, overlays, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
 
 type ProviderMapProps = {
   providers: MappedProvider[];
+  bottomInset: number;
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
   onOpenProvider: (provider: MappedProvider) => void;
 };
 
-export function ProviderMap({ providers, hasMore, loadingMore, onLoadMore, onOpenProvider }: ProviderMapProps) {
+export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLoadMore, onOpenProvider }: ProviderMapProps) {
   const [selectedProvider, setSelectedProvider] = useState<MappedProvider | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
@@ -95,15 +96,15 @@ export function ProviderMap({ providers, hasMore, loadingMore, onLoadMore, onOpe
           accessibilityRole="button"
           accessibilityLabel={`Open ${selectedProvider.name}${selectedArea ? `, ${selectedArea}` : ''}`}
           onPress={() => onOpenProvider(selectedProvider)}
-          style={({ pressed }) => [styles.preview, pressed && styles.previewPressed]}
+          style={({ pressed }) => [styles.preview, { bottom: bottomInset + 88 }, pressed && styles.previewPressed]}
         >
           <View style={styles.previewIcon}>
-            <Ionicons accessible={false} name={serviceCategories.find(({ id }) => id === selectedProvider.category_id)?.icon ?? 'paw-outline'} size={24} color={colors.primary} />
+            <Ionicons accessible={false} name={getServiceCategory(selectedProvider.category_id)?.icon ?? 'paw-outline'} size={24} color={colors.primary} />
           </View>
           <View style={styles.previewCopy}>
             <Text numberOfLines={1} style={styles.previewName}>{selectedProvider.name}</Text>
             <View style={styles.previewBadges}>
-              <Text numberOfLines={1} style={styles.previewCategory}>{serviceCategories.find(({ id }) => id === selectedProvider.category_id)?.name || 'Pet care'}</Text>
+              <Text numberOfLines={1} style={styles.previewCategory}>{getServiceCategory(selectedProvider.category_id)?.name || 'Pet care'}</Text>
               <Text style={[styles.previewVerified, selectedProvider.verification_status !== 'verified' && styles.previewCommunity]}>{selectedProvider.verification_status === 'verified' ? 'Verified' : 'Community-listed'}</Text>
             </View>
             <View style={styles.previewMeta}>
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   pin: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 3, borderColor: colors.surface, backgroundColor: colors.primary, ...shadows.card },
   selectedPin: { backgroundColor: colors.espresso, borderColor: colors.honeyAccent },
   pinCenter: { width: 8, height: 8, borderRadius: radii.pill, backgroundColor: colors.surface },
-  preview: { position: 'absolute', right: spacing.md, bottom: 72, left: spacing.md, minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, ...shadows.card },
+  preview: { position: 'absolute', right: spacing.md, bottom: 88, left: spacing.md, minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg, ...overlays.glass, ...shadows.overlay },
   previewIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
   previewCopy: { flex: 1, gap: spacing.xs },
   previewName: { ...typography.h3, color: colors.textPrimary },

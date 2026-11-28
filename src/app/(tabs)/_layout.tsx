@@ -4,7 +4,7 @@ import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 
-import { colors, fonts } from '@/shared/theme/tokens';
+import { colors, fonts, overlays, radii, shadows, spacing, touchTarget } from '@/shared/theme/tokens';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -21,8 +21,8 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BottomTab
         const label = typeof options.tabBarLabel === 'string'
           ? options.tabBarLabel
           : options.title ?? route.name;
-        const color = focused ? colors.surface : 'rgba(250, 246, 240, 0.55)';
-        const icon = options.tabBarIcon?.({ focused, color, size: focused ? 18 : 24 });
+        const color = focused ? colors.chalk : colors.bodyForest;
+        const icon = options.tabBarIcon?.({ focused, color, size: 20 });
 
         return (
           <Pressable
@@ -31,12 +31,10 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BottomTab
             accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
             accessibilityState={{ selected: focused }}
             onPress={() => navigateToTab(route.key)}
-            style={focused ? styles.activeTab : styles.inactiveTab}
+            style={[styles.tab, focused && styles.activeTab]}
           >
             {icon}
-            {focused && (
-              <Text numberOfLines={1} style={styles.tabLabel}>{label}</Text>
-            )}
+            <Text numberOfLines={1} style={[styles.tabLabel, focused && styles.activeTabLabel]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -93,40 +91,38 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    height: 64,
+    left: spacing.md,
+    right: spacing.md,
+    height: 72,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    backgroundColor: colors.espresso,
-    borderRadius: 32,
-    elevation: 8,
-    shadowColor: colors.espresso,
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: overlays.glass.backgroundColor,
+    borderColor: overlays.glass.borderColor,
+    borderWidth: overlays.glass.borderWidth,
+    borderRadius: radii.xl,
+    ...shadows.overlay,
   },
-  activeTab: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    backgroundColor: colors.primary,
-    borderRadius: 22,
-  },
-  inactiveTab: {
-    width: 48,
-    height: 48,
+  tab: {
+    flex: 1,
+    minHeight: touchTarget.min,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
+    borderRadius: radii.lg,
+  },
+  activeTab: {
+    backgroundColor: colors.leaf,
+  },
+  activeTabLabel: {
+    color: colors.chalk,
   },
   tabLabel: {
-    color: colors.surface,
+    color: colors.bodyForest,
     fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { serviceCategories } from '@/constants/service-categories';
+import { getServiceCategory } from '@/constants/service-categories';
 import {
   borders,
   colors,
@@ -243,7 +243,7 @@ export default function ProviderProfileRoute() {
     );
   }
 
-  const categoryInfo = serviceCategories.find((c) => c.id === provider.category_id);
+  const categoryInfo = getServiceCategory(provider.category_id);
   const address = buildAddress(provider);
   const locationLabel = getProviderLocationLabel(provider);
   const hasCoordinates = provider.latitude != null && provider.longitude != null;
