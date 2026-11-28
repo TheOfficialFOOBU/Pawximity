@@ -1,125 +1,132 @@
 # Pawximity Design System
 
-## Visual direction
+## Design direction: Sunlit Neighborhood Field Guide
 
-Neighborhood Field Guide: warm, editorial, locally grounded, premium, and approachable, with a photography-led provider experience. Use illustrations for categories and empty states.
+A vivid, tactile field guide to nearby care: sun-warmed paper, leafy ink, small marigold cues, and direct, human language. The world should feel locally grounded and quietly optimistic—energetic enough to invite daily use, calm enough for stressful care decisions. Use composition, type, and purposeful color rather than generic template patterns. This is a fresh Pawximity identity; do not imitate Aesop, Airbnb, or SaaS dashboards.
 
-Avoid excessive gradients, excessive glassmorphism, giant rounded cards, dashboard-like UI, excessive animation, chatbot/AI-looking UI, generic template aesthetics, and unnecessary floating elements.
+The app is an Operate surface: task clarity, truthful content, platform-native interaction, and legibility take precedence over decoration. Photography belongs to the actual provider or user. Provider cards without real provider photos use custom category iconography, never stock stand-ins.
 
-## Photography art direction
+### Visual guardrails
 
-- Real provider photography is preferred. Provider images must represent the actual provider/business.
-- Do not fabricate provider imagery, and do not substitute generic stock imagery in a way that implies it depicts the provider.
-- Establish consistent crop and aspect-ratio behavior during implementation, and apply it consistently across result rows, map previews, profiles, and galleries.
-- Use illustration fallbacks primarily for categories and empty states; do not use illustration or stock imagery as a stand-in for a specific provider's missing photo.
-- Keep image treatment calm and editorial; avoid collages, heavy filters, and decorative overlays that obscure the provider.
+- No generic purple/blue AI gradients, neon glow, shadow clutter, or decorative blur.
+- No multi-row bloated headers, stacked vertical pill piles, or fake dashboard vanity stats.
+- No card-within-card composition. Use cards only where they improve scanning, especially provider results and map preview.
+- No emoji as structural iconography. Use one consistent vector icon family and custom category illustrations/icons.
+- Glass is allowed only on the floating bottom tab bar, map preview card, and modal sheets. Elsewhere use opaque tactile surfaces.
+- Emergency color is reserved for emergency pathways and states; color never carries meaning alone.
 
-## Sunlit Honey & Espresso palette
+## Token model
 
-| Token | Value |
-|---|---|
-| Primary | `#A85513` |
-| Primary Soft / Creamy Honey Tint | `#FBEAD2` |
-| Background / Warm Oat Cream | `#FAF6F0` |
-| Surface / Crisp Warm White | `#FFFFFF` |
-| Primary Text / Espresso | `#241C18` |
-| Secondary Text | `#6B5E57` |
-| Tertiary | `#6F635C` |
-| Disabled | `#81756E` |
-| Border | `#EAE0D5` |
-| Success | `#245546` |
-| Warning | `#704600` |
-| Error | `#9A342E` |
-| Emergency | `#BD2E2E` |
-| Emergency Soft | `#FDECEC` |
-| Espresso | `#241C18` |
-| Honey Accent | `#E8A23A` |
+Tokens are organized as primitive values → semantic roles → component roles. Components consume semantic/component tokens rather than scattered raw values. Keep the palette coherent in light and dark appearances; the values below define the light foundation and the required pairings. Dark appearance mappings must be derived and separately contrast-checked before implementation; do not invert colors mechanically.
 
-Use these as semantic tokens, not scattered literals. Rich warm amber is the main action/selection accent; emergency red is reserved for emergency context. Espresso anchors high-contrast editorial moments and the floating tab bar; honey accent is for small highlights. Check actual contrast and state differentiation before implementation; token approval does not waive accessibility checks. Do not add colors or gradients without product/design approval.
+### Color primitives and semantic roles
+
+| Token | Hex | Role |
+|---|---|---|
+| ink-forest | #263A2E | Primary text, deep editorial ink |
+| leaf | #275D45 | Primary action, selected navigation, meaningful selection |
+| paper | #FFF8E8 | Main page canvas |
+| chalk | #FFFFFF | Opaque card/sheet surface |
+| honey-wash | #FFF0D7 | Warm secondary surface |
+| bark | #8B3E1E | Secondary emphasis on honey-wash |
+| body-forest | #43584A | Secondary/body text on paper |
+| muted-paper | #EEE4D2 | Muted/disabled surface only; pair with readable text |
+| marigold | #E7B84B | Decorative highlight, small non-text accent; never small text on paper |
+| marigold-ink | #6B3F12 | Text on pale marigold surface |
+| emergency | #A8322A | Emergency action and emergency foreground |
+| emergency-wash | #FFF1EC | Emergency surface |
+| border-warm | #D9CCB8 | Hairline separators and card outlines |
+| focus-ink | #263A2E | Focus indicator; add a contrasting outer separation where needed |
+
+### Verified WCAG AA text pairings
+
+Ratios use WCAG relative luminance and are rounded to two decimals. These are the approved normal-text pairings; use the exact foreground/background pairing shown.
+
+| Foreground | Background | Ratio | Use |
+|---|---|---:|---|
+| #263A2E | #FFF8E8 | 11.49:1 | Primary text on canvas |
+| #263A2E | #FFFFFF | 12.16:1 | Primary text on card |
+| #43584A | #FFF8E8 | 7.26:1 | Secondary/body text on canvas |
+| #43584A | #FFFFFF | 7.68:1 | Secondary/body text on card |
+| #275D45 | #FFFFFF | 7.67:1 | Primary action label on chalk |
+| #FFFFFF | #275D45 | 7.67:1 | Text on leaf primary action |
+| #8B3E1E | #FFF0D7 | 6.66:1 | Secondary text on honey-wash |
+| #A8322A | #FFF1EC | 6.04:1 | Emergency text on emergency-wash |
+| #FFFFFF | #A8322A | 6.66:1 | Text on emergency action |
+| #6B3F12 | #F5D98A | 6.47:1 | Text on pale marigold state surface |
+
+Marigold is not approved as text on paper or white. Border and icon contrast are non-text concerns and must be checked against their adjacent surfaces; do not claim text contrast ratios for them. Disabled controls must remain understandable and expose disabled state semantically.
 
 ## Typography
 
-Typeface pairing: **Fraunces** for display headings and **DM Sans** for interface and body text.
+Three coordinated families, all available as Expo Google Fonts packages:
 
-| Style | Size / line height | Weight |
-|---|---:|---|
-| Display | 32 / 38 | Fraunces Bold |
-| H1 | 26 / 32 | Fraunces Bold |
-| H2 | 22 / 28 | Fraunces SemiBold |
-| H3 | 18 / 24 | DM Sans SemiBold |
-| Body | 16 / 24 | DM Sans Regular |
-| Body Small | 14 / 20 | DM Sans Regular |
-| Caption | 12 / 16 | DM Sans Medium |
+| Role | Family | Expo package | Use |
+|---|---|---|---|
+| Display | Fraunces | @expo-google-fonts/fraunces | Discover hero headline and occasional screen title |
+| Interface | DM Sans | @expo-google-fonts/dm-sans | Body, section titles, labels, controls, provider and form copy |
+| Tabular metadata | IBM Plex Mono | @expo-google-fonts/ibm-plex-mono | Distances, dates, weights, dosages, and compact numeric metadata only |
 
-Use hierarchy and whitespace to distinguish content; preserve system text scaling and avoid truncation under Android font scaling and iOS Dynamic Type.
+DM Sans remains the default UI voice; Fraunces is a brief editorial accent, not a list font. IBM Plex Mono is reserved for values where aligned, stable numerals help comparison. Do not use mono for paragraphs or long labels.
 
-## Spacing and touch
-
-- Use an 8pt spacing system with 4px micro spacing.
-- Minimum touch target is 44×44; use platform-specific 44 pt iOS / 48 dp Android sizing where needed.
-- Keep practical separation between adjacent controls and respect safe areas.
-- Do not add arbitrary spacing outside the approved system without a documented need.
-
-## Visual implementation rules
-
-- Warm oat cream (`#FAF6F0`) and crisp warm white (`#FFFFFF`) form the visual foundation.
-- Rich warm amber (`#A85513`) is used for meaningful primary actions and selections.
-- Emergency red (`#BD2E2E`) is reserved for emergency context.
-- Espresso (`#241C18`) may anchor editorial surfaces, the floating tab bar, and high-contrast display text.
-- Let the warm background and cream surfaces carry the layout; reserve accent colors for meaningful actions and states.
-- Use one consistent icon family. Do not use emoji as structural UI icons.
-- Use 4, 8, 12, and 16dp radii, plus pill for compact controls, status, and filters. Use 16dp for service and emergency cards.
-- Use warm, soft shadows for elevated interactive cards and search surfaces: `shadowColor: #29211F`, offset `{ width: 0, height: 4 }`, opacity `0.09`, blur radius `12`, Android elevation `2`. Keep flat sections at elevation 0.
-- Cards use either a subtle border or the shared shadow treatment; avoid stacking a full-strength border under a wide shadow.
-- Avoid nested cards, decorative floating UI, gradients as a general surface treatment, and glassmorphism.
-- Motion should be brief, native-feeling, and functional. No animation should delay or obscure emergency actions, and reduced-motion settings must be respected.
-- Pet profiles should feel personal and useful, not like dashboards or social profiles.
-- Provider cards should use a consistent visual hierarchy rather than giving every field equal emphasis.
-- Use elevated alabaster cards for provider results and unavailable/empty states; prefer plain section grouping elsewhere.
-- Provider result card imagery uses a 16:9 aspect ratio; compact thumbnails use 1:1.
-- Flat sections use elevation 0. Home service, emergency, provider, and empty-state cards use the shared soft shadow and 16dp radius without a full border.
-- Keep image treatment, icon family, border, and radius conventions consistent.
-- Favor native platform interaction feedback. No autoplay or decorative motion.
-- Reuse shared components across Android and iOS; component patterns must preserve platform behavior and accessibility.
-
-## Shape and icon tokens
-
-Values below match `src/shared/theme/tokens.ts`.
-
-### Radii
-
-| Token | Value |
-|---|---:|
-| xs | 4 |
-| sm | 8 |
-| md | 12 |
-| lg | 16 |
-| pill | 999 |
-
-### Elevation
-
-| Token | iOS | Android |
+| Role | Size / line height | Weight / family |
 |---|---|---|
-| card | `#29211F`, offset 0×4, opacity 0.09, radius 12 | elevation 2 |
+| Display | 32 / 38 | Fraunces 700 |
+| Screen title | 26 / 32 | Fraunces 700 |
+| Section title | 20 / 26 | DM Sans 700 |
+| Provider/title | 17 / 23 | DM Sans 700 |
+| Body | 16 / 24 | DM Sans 400 |
+| Supporting body | 14 / 20 | DM Sans 400 or 500 |
+| Control label | 15 / 20 | DM Sans 600 |
+| Caption / metadata | 12 / 16 | DM Sans 500; IBM Plex Mono 12 / 16 for numeric values |
 
-### Borders
+Sizes are design references, not fixed-pixel constraints. Respect iOS Dynamic Type and Android font scaling; wrap content and preserve action access at larger settings.
 
-| Token | Value |
+## Spacing, shape, touch, and elevation
+
+- Base spacing: 4-unit micro steps and an 8-unit layout rhythm. Use 4, 8, 12, 16, 24, 32, 40, 48.
+- Page gutter: 20 units compact phone; 24 units on wider phones/tablets. Content reflows without horizontal scrolling.
+- Shape radii: 8 small controls, 12 compact surfaces, 18 primary cards, 24 hero/sheets, pill only for a single compact control/status.
+- Hairlines: 1 unit, border-warm, only where they clarify edges.
+- Elevation: flat content by default; one restrained soft elevation level for floating overlays only. Avoid stacked shadows and glows.
+- Interactive target floor: 48pt/48dp minimum across platforms for this product, with practical separation. This exceeds the iOS 44pt baseline and meets Android 48dp guidance.
+- Respect top and bottom safe-area insets, keyboard/IME insets, and system gesture regions. Scroll content must clear floating navigation and map attribution.
+
+## Imagery and iconography
+
+- Provider image: use only an actual provider-submitted/approved image. If absent, show the category's custom icon on a designed color field, never stock photography.
+- Owner and pet images: optional. Show an initials/species fallback and provide accessible labels; do not gate profile/pet creation on photo upload.
+- Use consistent custom category iconography for Veterinary, Grooming, Pet Pharmacy, and Boarding & Daycare. Icons are a supporting cue; pair with visible category names.
+- Use one established vector icon family for common controls. Do not mix filled and outline styles at the same hierarchy level.
+- Keep crops consistent and reserve layout space before image load.
+
+## Glass treatment
+
+Glass is limited to three named floating contexts:
+
+1. Floating bottom tab bar: translucent warm surface, crisp 1-unit hairline, legible labels, safe-area-aware.
+2. Map preview card: restrained blur/translucency, hairline, opaque-enough text backing; positioned above MapLibre attribution and bottom insets.
+3. Modal sheets: platform-appropriate material/translucency and clear opaque content surfaces for reading.
+
+No glass on provider list cards, profile sections, pet cards, or the Discover hero. If blur is unavailable or harms contrast/performance, use an opaque chalk fallback.
+
+## Component roles
+
+| Component | Surface and hierarchy |
 |---|---|
-| width | 1 |
-| color | Border (`#EAE0D5`) |
+| Primary action | Leaf fill, white label, clear pressed/disabled state |
+| Emergency action | Emergency fill, white label, explicit “Veterinary Emergency” or “Rescue & Welfare” text and distinct icon |
+| Search field | Chalk surface, warm border, visible search label/hint; full-width and easy to reach |
+| Area Picker | Compact, clearly labeled pill; shows All Philippines or selected area without implying GPS |
+| Provider card | Chalk, one border or soft elevation, category icon, readable name, inline category/trust states, location fallback |
+| Trust state | Text + icon; “Verified” only with approved evidence; “Community-listed” never styled as verification |
+| Reminder | Compact interactive status control with due date and state text; not color-only |
+| Tab bar | Four labeled destinations: Discover, Pets, Saved, You; selected state has shape and color cue |
 
-### Icon sizes
+## Motion and feedback
 
-| Token | Value |
-|---|---:|
-| sm | 16 |
-| md | 20 |
-| lg | 24 |
+Use brief, purposeful native feedback for presses, selection, loading, and sheet transitions. Motion never delays emergency contact. Respect Reduce Motion and Android Remove Animations. No autoplay, parallax, animated map markers, or decorative entrance choreography. The content remains understandable with motion disabled.
 
-## Accessibility checks
+## Implementation handoff constraints
 
-- Body text contrast at least 4.5:1; large text and meaningful non-text controls meet applicable 3:1 criteria.
-- Do not use color alone to communicate verification, availability, emergency, or error states.
-- Interactive states (pressed, selected, disabled, expanded) remain visually distinct and accessible.
-- No polished screens or component library is defined in this specification pass. Implement and validate tokens against real content and both platform themes before finalizing component treatments.
+This document defines design intent, not a request to edit app code in this phase. Reuse existing components and tokens when implementation is authorized. Support Android and iOS with platform-native back, tabs, safe areas, text scaling, and controls. Contrast must be checked on composed translucent surfaces and dark appearance before shipping.
