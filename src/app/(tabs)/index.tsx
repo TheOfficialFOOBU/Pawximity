@@ -83,7 +83,7 @@ export default function DiscoverScreen() {
 
         {/* Categories */}
         <View style={styles.discoverySection}>
-          <SectionHeader title="Categories" actionLabel="See all" onAction={() => openResults({ location })} />
+          <SectionHeader title="Categories" />
           <CategoryRail
             categories={serviceCategories}
             selectedId={null}

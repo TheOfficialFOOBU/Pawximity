@@ -11,7 +11,6 @@ import {
   fonts,
   iconSizes,
   radii,
-  shadows,
   spacing,
   typography,
 } from '@/shared/theme/tokens';
@@ -244,6 +243,7 @@ export default function ProviderProfileRoute() {
   }
 
   const categoryInfo = getServiceCategory(provider.category_id);
+  const coverPhoto = photos.find((photo) => photo.is_cover) ?? photos[0];
   const address = buildAddress(provider);
   const locationLabel = getProviderLocationLabel(provider);
   const hasCoordinates = provider.latitude != null && provider.longitude != null;
@@ -312,10 +312,21 @@ export default function ProviderProfileRoute() {
         </View>
 
         <View style={styles.profileHero}>
+          <View style={styles.coverFrame}>
+            {coverPhoto ? (
+              <Image
+                alt={`${provider.name} provider photo`}
+                source={{ uri: supabase.storage.from('provider-photos').getPublicUrl(coverPhoto.storage_path).data.publicUrl }}
+                resizeMode="cover"
+                style={styles.coverPhoto}
+              />
+            ) : (
+              <View style={styles.coverFallback}>
+                <Ionicons accessible={false} importantForAccessibility="no" name={categoryInfo?.icon ?? 'paw-outline'} size={40} color={colors.primary} />
+              </View>
+            )}
+          </View>
           <View style={styles.profileTitleRow}>
-            <View style={styles.categoryIcon}>
-              <Ionicons accessible={false} importantForAccessibility="no" name={categoryInfo?.icon ?? 'paw-outline'} size={iconSizes.lg} color={colors.primary} />
-            </View>
             <View style={styles.profileNameColumn}>
               <Text style={styles.name}>{provider.name}</Text>
               {provider.trade_name ? (
@@ -487,10 +498,10 @@ export default function ProviderProfileRoute() {
           <View style={styles.sectionError}>
             <Text style={styles.sectionErrorText}>Unable to load photos</Text>
           </View>
-        ) : photos.length > 0 ? (
+        ) : photos.some((photo) => photo.id !== coverPhoto?.id) ? (
           <View style={styles.photosSection}>
             <Text style={styles.sectionTitle}>Photos</Text>
-            {photos.map((photo) => (
+            {photos.filter((photo) => photo.id !== coverPhoto?.id).map((photo) => (
               <Image
                 key={photo.id}
                 alt={`${photo.is_cover ? 'Cover photo' : 'Photo'} of ${provider?.name ?? 'provider'}`}
@@ -548,13 +559,6 @@ export default function ProviderProfileRoute() {
   );
 }
 
-const elevatedSurface = {
-  padding: spacing.md,
-  backgroundColor: colors.surface,
-  borderRadius: radii.lg,
-  ...shadows.card,
-};
-
 const styles = StyleSheet.create({
   screenContent: {
     paddingTop: spacing.lg,
@@ -583,22 +587,23 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
   },
   profileHero: {
-    ...elevatedSurface,
     gap: spacing.sm,
-    padding: spacing.lg,
+    paddingTop: spacing.xs,
   },
+  coverFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.honeyWash },
+  coverPhoto: { width: '100%', height: '100%' },
+  coverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.honeyWash },
   profileTitleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
   },
-  categoryIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
   profileNameColumn: {
     flex: 1,
   },
   heroBadges: {
     flexDirection: 'row',
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   categoryPill: {
@@ -637,7 +642,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
     flexShrink: 1,
   },
-  sectionCard: elevatedSurface,
+  sectionCard: { paddingVertical: spacing.sm },
   descriptionSection: {
     gap: spacing.sm,
   },
@@ -647,7 +652,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   detailsCard: {
-    ...elevatedSurface,
+    paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
   detailIcon: {
@@ -694,11 +699,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionLoading: {
-    ...elevatedSurface,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
   },
   sectionError: {
-    ...elevatedSurface,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
   },
   sectionErrorText: {
@@ -710,7 +715,7 @@ const styles = StyleSheet.create({
     marginVertical: spacing.md,
   },
   servicesSection: {
-    ...elevatedSurface,
+    paddingVertical: spacing.sm,
   },
   serviceItem: {
     paddingVertical: spacing.sm,
@@ -728,13 +733,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   servicePrice: {
-    ...typography.bodySmall,
+    ...typography.tabular,
     color: colors.textPrimary,
-    fontFamily: fonts.medium,
+    fontFamily: fonts.tabularMedium,
     marginTop: spacing.xs,
   },
   photosSection: {
-    ...elevatedSurface,
+    paddingVertical: spacing.sm,
     gap: spacing.md,
   },
   photoItem: {
@@ -744,7 +749,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   reviewsSection: {
-    ...elevatedSurface,
+    paddingVertical: spacing.sm,
   },
   reviewItem: {
     paddingVertical: spacing.sm,
@@ -776,7 +781,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     marginBottom: spacing.sm,
   },
-  stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: colors.surface, borderTopWidth: borders.width, borderTopColor: colors.border, ...shadows.card },
+  stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: colors.surface, borderTopWidth: borders.width, borderTopColor: colors.border },
   stickyAction: { minHeight: 48, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radii.md },
   stickyPrimary: { backgroundColor: colors.primary },
   stickySecondary: { backgroundColor: colors.surface, borderWidth: borders.width, borderColor: colors.border },

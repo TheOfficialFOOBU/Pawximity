@@ -250,7 +250,7 @@ export default function ResultsRoute() {
           else router.replace('/');
         }} style={({ pressed }) => [styles.backLink, pressed && styles.pressed]}>
           <Ionicons accessible={false} name="chevron-back" size={iconSizes.md} color={colors.textPrimary} />
-          <Text accessibilityRole="header" style={styles.heading}>{pathway ?? category ?? 'Results'}</Text>
+          <Text accessibilityRole="header" style={styles.heading}>Results</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Change area. Current area: ${activeArea}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaButton, pressed && styles.pressed]}>
           <Ionicons accessible={false} name="location-outline" size={iconSizes.sm} color={colors.primary} />
@@ -301,7 +301,9 @@ export default function ResultsRoute() {
             </View>
           </View>
           <View style={styles.countRow}>
-            {category ? <View style={styles.activeCategory}><Text style={styles.activeCategoryText}>{category}</Text></View> : <Text accessibilityLiveRegion="polite" style={styles.resultCount}>{filteredProviders.length.toLocaleString()} {filteredProviders.length === 1 ? 'place shown' : 'places shown'}</Text>}
+            {category ? <View style={styles.activeCategory}><Text style={styles.activeCategoryText}>{category}</Text></View> : null}
+            <Text accessibilityLiveRegion="polite" style={styles.resultCountNumber}>{filteredProviders.length.toLocaleString()}</Text>
+            <Text style={styles.resultCountLabel}>{filteredProviders.length === 1 ? 'place shown' : 'places shown'}</Text>
           </View>
         </>
       ) : null}
@@ -483,7 +485,8 @@ const styles = StyleSheet.create({
   searchControls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   searchInput: { flex: 1, minWidth: 0 },
   countRow: { minHeight: 24, flexDirection: 'row', alignItems: 'center' },
-  resultCount: { ...typography.caption, color: colors.textSecondary },
+  resultCountNumber: { ...typography.tabular, color: colors.textPrimary },
+  resultCountLabel: { ...typography.caption, color: colors.textSecondary, marginLeft: spacing.xs },
   activeCategory: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   activeCategoryText: { ...typography.caption, color: colors.textPrimary },
   filterStrip: {
