@@ -1,154 +1,167 @@
 # Pawximity UX Specification
 
+## Purpose and use context
+
+Pawximity serves Filipino dog and cat furparents across Philippine cities, municipalities, and provinces. The primary context is a person using an iOS or Android phone one-handed, sometimes outdoors or on a variable connection, to find local care quickly, manage owner and pet information, or reach urgent help. Finding a suitable provider in under 30 seconds is a usability goal, not a promise of inventory or service response.
+
+The nationwide area picker and nationwide provider coverage are separate things: users can choose **All Philippines** or search Philippine provinces, cities, and municipalities; results show only maintained, real inventory. Never imply that providers exist in an area when none are listed.
+
+The visual and component source of truth is [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Sample people and provider names below are layout fixtures from [PRODUCT.md](PRODUCT.md), never seeded production records.
+
 ## Experience principles
 
-1. A useful nearby-care action should take under 30 seconds in representative discovery tasks.
-2. Discovery and urgent help are immediately available; registration never blocks public care discovery.
-3. Make area scope and trust evidence visible and honest.
-4. Design for one-handed use, 48pt/48dp+ targets, safe areas, and scalable text on iOS and Android.
-5. Keep urgent veterinary care distinct from animal rescue and welfare support.
-6. Handle long Filipino provider names and locations through wrapping, not destructive truncation.
+1. Keep public discovery, provider profiles, and both emergency pathways usable without signing in or granting precise location.
+2. Make the selected geographic scope and trust evidence visible and honest.
+3. Keep the next useful action reachable one-handed, with at least 48pt/48dp targets on iOS and Android.
+4. Preserve long Filipino provider and place names through wrapping; do not clip or destructively truncate them.
+5. Distinguish veterinary emergency care from animal rescue and welfare support in language, layout, icon, and action.
+6. Ask for optional personal details and photos only where they support an owner-selected task.
 
-## Global navigation and layout
+## Navigation and shared layout
 
-Four top-level destinations: Discover, Pets, Saved, You. Use native platform navigation behavior and labeled destinations. Emergency entry points live on Discover; emergency is not a tab. Use one primary scroll per screen, with content insets that clear the floating tab bar and system safe areas. Preserve back stack, query, area, filters, and list scroll when returning from provider detail.
+Four persistent top-level destinations: **Discover, Pets, Saved, You**. Emergency is not a tab. Use the platform's expected tab, back, modal, keyboard, safe-area, and system-gesture behavior. Keep one primary vertical scroll per screen. Fixed floating navigation and action bars reserve equivalent content inset so the last row can scroll clear of them.
 
-At a 320pt-wide compact viewport, prioritize content width and wrapping; do not force the example provider names onto one line. On larger widths, expand gutters and constrain readable text measure instead of stretching dense rows. System text scaling must reflow cards and actions.
+Preserve query, selected area, applied filters, list/map choice, and list scroll when returning from a provider profile. At a 320pt compact width, wrap the full fixture names and reflow paired controls. Increase gutters on larger phones/tablets and constrain long text measure. Honor iOS Dynamic Type and Android font scaling without clipping controls, actions, labels, or dates.
 
 ## Discover floor plan
 
-One vertical scroll, in this order:
+One vertical scroll, with this exact hierarchy:
 
-1. **Single-row header:** Pawximity wordmark at leading edge; nationwide Area Picker pill at trailing edge. The area picker reads “All Philippines” initially or the selected Philippine area. No second greeting/header row.
-2. **Search:** full-width labeled search field, immediately below header.
-3. **Signature hero:** one warm, distinctive card with a concise service-discovery prompt and one action into category/results discovery. No invented stats or generic stock photo.
-4. **Four-category grid/strip:** Veterinary, Grooming, Pet Pharmacy, Boarding & Daycare. Use custom category iconography and visible labels. No Training.
-5. **Emergency Help section:** two separate, direct pathways in this order or equal prominence:
-   - Veterinary Emergency — veterinary clinics/services for urgent animal medical care.
-   - Rescue & Welfare — organizations/services for animal rescue or welfare support.
-   Give each clear label and distinctive iconography. Never combine into one “Emergency” destination.
-6. **Optional published local content:** only if real, relevant inventory exists. Do not render decorative empty sections or stray empty states.
+1. **One-row header:** Pawximity wordmark on the leading side; a compact, labeled **All Philippines** / selected-area picker on the trailing side. No second greeting row.
+2. **Search field:** full-width, clearly labeled, directly below the header, with search icon and an example hint such as “Search vets, grooming, and more”. The hint is not the only label.
+3. **Signature editorial hero:** a broad lagoon-ink feature surface, one direct display headline and a short useful line, followed by one primary action into discovery. The composition feels specific to Pawximity and uses no stock provider imagery, fake counts, or eyebrow/kicker label.
+4. **Four active V1 categories:** Veterinary, Grooming, Pet Pharmacy, Boarding & Daycare. At phone width arrange as a balanced two-by-two group or compact two-row rail that keeps all labels readable and tappable. Use a clear category icon and visible text per entry. Training is excluded.
+5. **Emergency help:** two visually distinct, directly actionable pathways with equal clarity: **Veterinary Emergency** and **Rescue & Welfare**. Explain the difference in one short line each. Do not merge them under one ambiguous emergency control.
+6. **Optional real local content:** only show a real, relevant published section when the selected scope has inventory. Do not leave empty section shells or “zero providers” cards on first launch.
 
-No blank card or empty-state placeholder appears on first launch. If provider inventory is genuinely empty, show one useful discovery-level explanation with area selection or retry path, without duplicating empty states across each section.
+No decorative empty-search boxes. If a selected scope truly has no discoverable inventory, state this once in the relevant result context, explain the selected area, and offer area broadening or retry. Keep the rest of Discover useful and visually complete.
 
 ## Area selection
 
-Area Picker supports All Philippines plus available Philippine region/province/city/municipality values. Searchable selection is keyboard/screen-reader accessible. Preserve manual selection if location permission is denied. Ask for precise location only after an explicit location action. Clearly distinguish selected area from current device location. If a selected locality has no results, offer a clear path to broaden to province or All Philippines.
+The picker opens a searchable, accessible Philippine location selector. It begins at **All Philippines** and supports the maintained nationwide hierarchy of provinces, cities, and municipalities. The user can choose an area manually and does not need to grant location permission. Keep the current selection visible and distinguish it from device location; a chosen city is not a live GPS fix.
 
-The authoritative nationwide taxonomy and exact levels depend on the maintained area catalog; no unavailable location should be fabricated.
+If a locality has no matches, offer its parent province where available and **All Philippines**. Location permission is requested only after an explicit current-location/recenter action; denying it leaves manual selection intact. The area taxonomy and provider coverage must come from maintained sources, never fabricated entries.
 
 ## Results floor plan
 
-### Shared header and controls
+### Shared controls
 
-1. **Single-row header:** “‹ Results” back control at leading edge and Area Picker at trailing edge.
-2. Compact search field beneath the header, preserving the submitted query.
-3. A two-option List | Map segmented toggle, with List selected initially.
-4. Category/filter controls only when they apply to the current result set; avoid stacked vertical pill rows.
+1. **One-row header:** a labeled “‹ Results” back action at leading edge and current Area Picker at trailing edge.
+2. A compact unified search field beneath it, retaining the submitted query.
+3. A single **List | Map** segmented control, List selected by default. Do not stack category chips into multiple rows.
+4. Show only relevant category/filter controls, wrapping before hiding any selection. Keep active query, scope, and filter context recoverable.
 
-### List mode provider card
+### List mode
 
-Each scannable card follows this order:
+Each provider row is an opaque, crisp scan surface. Its reading order is:
 
-- Category icon badge beside provider identity.
-- Full provider name, wrapping across lines when needed.
-- One inline metadata line: category label plus honest trust state (“Verified” or “Community-listed”). Do not make community-listed look verified.
-- Location line: city/municipality and province, or the most specific known location followed by province. If only broader location is known, state the fallback plainly.
-- Relevant service/price/availability detail only when real, supported, and current.
-- No fabricated photo: use custom category iconography when provider photo is absent.
+- Category icon badge at the identity edge.
+- Full provider name in prominent interface type; allow two or more lines.
+- One inline metadata row with readable category and honest trust badges: **Verified** or **Community-listed**. Verification requires approved evidence; community listing must not resemble a verification seal.
+- Location fallback line showing the most specific known locality and province, e.g. city/municipality plus province. If only a broader location is known, say so plainly; never imply a street address or precise distance.
+- Real service, price, hours, or availability detail only when maintained and supported. Omit unknown facts.
 
-Layout-fit examples (not production inventory): Baluarte des Animales; 'Hello Pets' & Food Products Trading; Cats & Dogs Veterinary Clinic; Cebu Pet Wellness Center. Test the full names without clipping.
+Fit the exact layout fixtures, including punctuation and complete names (not production records):
 
-No-results state appears once in the list body and explains the active area/query/filter. Offer edit search, clear relevant filters, or broaden area. Network errors preserve query and area and offer retry.
+- Baluarte des Animales — Alaminos City, Pangasinan · Veterinary · Community-listed
+- 'Hello Pets' & Food Products Trading — Quezon City, Metro Manila · Pet Pharmacy · Community-listed
+- Cats & Dogs Veterinary Clinic — Lingayen, Pangasinan · Veterinary · Verified
+
+No provider photo means category mark on a designed field, never stock or AI-generated substitute. Use a single selected state per row and keep the row action target at least 48pt/48dp.
+
+Show one no-results state in the list body, with current area/query context and direct actions to revise search, clear relevant filters, broaden area, or retry as applicable. Network errors preserve the entered context and offer retry.
 
 ### Map mode
 
-Map shows the same query and filtered providers as List. Use custom, category-aware pins; do not use category color as the sole distinction. Pin selection opens one frosted preview card containing provider name, category, trust state, and location; tapping it opens Provider Profile.
+Use a full-bleed MapTiler map rendered with MapLibre. Show the same result set and filters as List. Draw distinct category-aware custom pins; pair shape/icon with color so color is not the only category key. Place pins only at real, sufficiently precise provider coordinates; never substitute a city or province centroid.
 
-- Only providers with real coordinates receive pins. Never place a provider at an approximate city/province centroid.
-- Keep a visible List control and an accessible list equivalent for all map results.
-- Place the preview card safely above MapLibre attribution and above bottom safe-area/tab-bar insets. Map controls and pins must remain reachable.
-- If some providers lack coordinates, disclose that map coverage is partial and keep them in List.
-- Manual selected area must not be described as precise current location or exact distance.
-- Request device location only after an explicit recenter/current-location action. Denial leaves manual area selection usable.
+Selecting a pin opens one floating frosted preview card with provider name, inline category and trust, location fallback, and a clear action to open Provider Profile. It is lifted above MapLibre attribution, any bottom navigation, and the device safe-area inset. The map keeps an always-visible List switch and an accessible list equivalent for every result. All map controls and pins remain reachable and do not conflict with system gestures.
 
-### Provider profile
+If some providers lack coordinates, keep them in List and clearly disclose partial map coverage. Device location is optional and only requested by an explicit current-location action. A manually selected area must never be presented as current location or used to imply exact distance. Map attribution remains visible and unobscured.
 
-One scroll, no forced authentication. Floor plan:
+## Provider Profile floor plan
 
-1. Back/navigation row.
-2. Provider image only if it is a real provider image; otherwise a designed category icon/field, never stock.
-3. Provider name, category, and inline trust state.
-4. Full address/location; preserve barangay/city/province details when available.
-5. Prominent Call and Directions actions, only when valid contact/location data exists. External booking/site/contact may appear when available and clearly opens outside Pawximity.
-6. Services and prices, with unknown values omitted.
-7. Hours/availability and freshness caveat only when supported.
-8. Reviews/ratings only with valid data and disclosed count/context.
-9. About and additional contact details.
+One vertical scroll, public without authentication. Keep the navigation row compact. Present content in this order:
 
-No blank action slots and no unsupported trust, price, hours, distance, rating, or availability. Do not let sticky controls obscure content.
+1. Back control and provider identity. Use a real, provider-approved cover photo when available; otherwise use a designed category field/mark. Never use generic stock imagery.
+2. Provider name, category icon/badge, and inline **Verified** or **Community-listed** badge. Keep full name and trust wording visible.
+3. Location block with available barangay, city/municipality, province, and address detail. Omit unknown address fields.
+4. **Services** section with service names and tabularly aligned prices in Philippine pesos only when real and current. Unknown prices are omitted or explicitly marked unavailable; do not estimate.
+5. Hours, availability, review/rating evidence, and freshness context only when supported by reliable data. Never invent or imply real-time status without it.
+6. About and additional contact details where available.
+
+A safe-area-aware bottom action bar offers **Call** and **Directions** when valid phone/address or coordinates exist. Each is a labeled 48pt/48dp+ action that hands off to the device's external app. An external booking/site link may be shown when supplied and clearly identified as leaving Pawximity. Hide unavailable actions rather than rendering dead slots. Reserve scroll clearance for the bar and keyboard/system insets; it must not cover information or screen-reader focus.
 
 ## Pets and care reminders
 
-Pets is account-personalized. Signed-out state explains the value of an account and presents welcoming Sign in and Create account actions. Preserve intended destination on return.
+Pets is personalized and requires an account. When signed out, explain briefly that signing in lets the user manage their pets and reminders, with clear **Sign in** and **Create account** actions. Preserve the intended destination through authentication.
 
-Signed-in floor plan:
+Signed-in Pets screen:
 
-1. Owner card: optional owner avatar, “Camille Reyes · Quezon City” as layout fixture, profile details and edit action.
-2. Pet list/card(s): optional photo avatar; name; species/breed/age/weight metadata; direct add-pet action.
-3. Pet detail: “Mochi · Shih Tzu · 3 yrs · 5.4 kg” as a layout fixture, grouped care notes, supported health/vaccination records, and reminders.
-4. Interactive reminder pill: “Anti-Rabies Booster · Due Dec 15” as layout fixture, with due/completed state conveyed by label and accessible state as well as color.
-5. Add/edit flows allow a pet with no photo. Photo upload is optional, previewable, replaceable/removable, and has an accessible description.
+1. Owner summary with optional photo/avatar, **Camille Reyes · Quezon City** as a layout fixture, and a direct profile-edit action.
+2. Pet list with direct add-pet action. Each item has an optional pet photo, name, species, breed, age, and weight as available.
+3. Pet detail for **Mochi · Shih Tzu · 3 yrs · 5.4 kg** as a fixture: optional photo avatar, concise metadata, care notes, and only owner-entered or otherwise supported care/vaccination information.
+4. Interactive reminder control for **Anti-Rabies Booster · Due Dec 15** as a fixture. State the reminder and due date in text, with a visible accessible completed/due state. Keep date/weight values in tabular numerals where useful.
+5. Add/edit pet flow permits saving without a photo. Photo selection is optional, previewable, replaceable, and removable; describe meaningful images for assistive technology.
 
-Do not present sample owner/pet text as seeded production data. Do not add health claims or records the user did not enter or authorize. Request notification permission only when the user enables a reminder; if denied, retain an in-app reminder path and explain the limit.
+These examples are not real account data. Do not invent health guidance or records. Ask for notification permission only when the user enables a reminder; if denied, keep the in-app reminder visible and explain that system notifications are unavailable.
 
 ## Saved
 
-Signed-out: concise explanation and Sign in/Create account. Signed-in: provider rows reuse the Results hierarchy. Empty saved state has one path back to Discover. No collections or dashboard metrics.
+Saved providers require an account. The signed-out screen briefly explains saving and links to Sign in/Create account; discovery remains reachable. The signed-in list reuses Results provider rows and their trust/location hierarchy. An empty saved state provides one clear return to Discover. Do not add collections, counts, or dashboard metrics.
 
 ## You / Account & Profile
 
-Signed-out: welcoming account introduction with clear Sign in and Create account actions. Keep browsing discoverable.
+Signed-out view:
 
-Signed-in floor plan:
+1. Short account introduction and optional profile benefit.
+2. **Sign in** and **Create account** actions.
+3. A clear route back to public Discover. No forced sign-in wall on app launch or emergency paths.
 
-1. Owner avatar preview/upload, optional; profile details for name and city/area with edit affordance.
-2. Cloud sync status in plain language: current, syncing, or needs attention, with retry/recovery when needed. Never claim sync completion before confirmed.
-3. Grouped app settings: account/profile, notifications/reminders, privacy, and help/about as available.
-4. Sign out and account deletion in a distinct, deliberate account-actions area. Deletion behavior must be defined before implementation.
+Signed-in view:
 
-Authentication must provide visible field labels, inline recovery-oriented errors, password-manager/autofill support and paste, and preserve the user's place after success. Account provider, photo storage/retention, privacy policy, and deletion semantics remain open product decisions.
+1. Editable owner profile with optional avatar, name, and city/area. Layout fixture: **Camille Reyes · Quezon City**.
+2. Sync status grouped with the profile: **Synced**, **Syncing**, or **Needs attention**, only when confirmed by actual sync state. A failure includes retry/recovery; never claim completion early.
+3. Settings grouped once by purpose: profile/account; reminders/notifications; privacy; help/about. Each control appears in only one place; avoid duplicate profile or notification controls.
+4. Sign out and account deletion, when supported, in a separated account-actions area. Deletion semantics and confirmation must be approved before implementation.
+
+Registration/sign-in uses an OTP flow: choose the approved delivery destination, enter the code in clearly labeled fields, allow paste/autofill, and provide visible resend, expiry, edit-destination, and recovery states. Keep channel and timing copy truthful to the configured authentication service. After success, return the user to the intended action and show sync status separately from authentication. The specific OTP channel, account provider, verification policy, photo storage/retention, privacy copy, and deletion behavior remain product decisions; this layout does not approve backend behavior.
 
 ## Emergency directories
 
-Both pathways open directly from Discover and remain public, usable without account or precise location permission. Header identifies the pathway and current selected area. Show only directory information with maintained sources.
+Both directories are public and open directly from Discover without account creation or precise location. Keep the pathway name and selected area visible.
 
-- **Veterinary Emergency:** veterinary providers only; prioritize provider name, emergency/veterinary context, location, and immediate Call/Directions actions.
-- **Rescue & Welfare:** rescue/welfare organizations or services only; show assistance type, contact route, coverage area, and physical address/directions only when meaningful.
+- **Veterinary Emergency:** veterinary providers only; prioritize provider name, veterinary/emergency context, location, and immediate valid Call/Directions actions.
+- **Rescue & Welfare:** rescue/welfare organizations or services only; show help type, contact route, coverage area, and address/directions only where meaningful.
 
-Open/24-hour labels and filters appear only if source and freshness justify them. State that hours can change and recommend calling to confirm before travel. Empty results explain the selected area and offer area change/retry. Errors preserve pathway and area. Never invent official affiliation, hotline, or response promise.
+Show “Open”, “24-hour”, hours, or filters only when source and freshness support them. When appropriate, advise users to call and confirm before traveling. Empty and error states retain the pathway and area and offer area change/retry. Never fabricate hotlines, official affiliation, response times, or rescue availability. Emergency red is reserved for veterinary urgency; rescue remains visibly distinct.
 
-## Shared states and interaction
+## Shared states and accessibility
 
-- Loading preserves layout and user-entered state; use progress suited to the wait.
-- Empty states say what is absent and offer the smallest useful next action. Avoid duplicate empty messages.
-- Errors explain cause when known, keep query/form state, and offer retry or correction.
-- Offline state identifies stale/cached data and age when available; never show stale open status as live.
-- Unavailable optional provider fields are omitted or explicitly marked unknown.
-- Press feedback is immediate and does not shift layout. Animations are interruptible, brief, and disabled/reduced per OS preference.
-- Destructive changes require clear consequences and confirmation; preserve data on recoverable errors.
+- Loading preserves query, area, scroll context, and form entries. Match progress feedback to the expected wait and avoid flashing for near-instant work.
+- Empty states explain what is missing and give one or two useful next actions. Do not duplicate empty messages across a screen.
+- Errors state the cause when known, keep user input, and offer retry or correction. Do not discard entered profile/reminder data on recoverable failure.
+- Offline/stale data is labeled with age when known. Never present stale hours or availability as live.
+- Pressed feedback is immediate and does not move surrounding layout. Motion is interruptible and respects OS reduced-motion settings.
+- All interactive controls are at least **48pt on iOS and 48dp on Android**, with visible names, roles, and selected/expanded/disabled states. Keep sensible separation between targets.
+- Normal text pairings must meet **4.5:1** per [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md); verify actual composed overlays and any changed opacity. Meaningful icon and control boundaries meet non-text contrast requirements.
+- Use system text scaling without clipping provider names, emergency labels, dates, prices, or actions. Reading order follows the visual hierarchy.
+- Decorative icons are hidden from assistive technology; meaningful images have useful text alternatives. Announce important loading/result/error updates without stealing focus.
+- Color never carries trust, emergency, reminder, selection, or error meaning alone.
+- Map provides an equivalent accessible list route; no essential task depends on a gesture or map pin.
+- Respect notches, status/navigation bars, gesture insets, keyboard/IME, iOS back-swipe, and Android predictive back. Fixed overlays must not obscure content or focus.
 
-## Accessibility acceptance
+## Acceptance criteria for the foundation
 
-- Minimum touch target: 48pt on iOS and 48dp on Android throughout Pawximity; preserve safe-area and system gesture insets.
-- Normal text contrast is at least 4.5:1 using the approved pairings in DESIGN-SYSTEM.md. Meaningful icons/control boundaries meet applicable non-text contrast requirements.
-- Use system text scaling/Dynamic Type without clipping provider names, emergency labels, dates, or actions.
-- Controls expose accessible names, roles, selected/expanded/disabled states. Decorative icons are hidden from assistive tech; meaningful photos have useful alternatives.
-- Reading order follows screen hierarchy; loading/error/result updates are announced without stealing focus.
-- Color is never the only signal for emergency, trust, reminder, or error state.
-- Map has an equivalent accessible list route. No essential action depends on a gesture, map pin, or color alone.
-- Respect Reduce Motion and Android Remove Animations. No autoplay or decorative motion.
+- The first Discover viewport contains a single-row wordmark/area header, search, signature hero, and the four V1 categories without an account prompt.
+- Veterinary Emergency and Rescue & Welfare are separate, public pathways and never persistent tabs.
+- Results support a shared List/Map result set, complete fixture-name wrapping, explicit trust state, and location fallback.
+- Map supports real-coordinate pins only, MapLibre attribution, accessible list alternative, and a legible floating preview above safe areas.
+- Provider Profile presents real identity/evidence, services and supported prices, plus only valid external Call/Directions actions.
+- Pets and You show optional owner/pet photos, accessible fallbacks, account entry, and honest sync/reminder states.
+- All described targets meet 48pt/48dp minimum, safe areas are respected on both platforms, and listed text pairings meet 4.5:1.
+- No screenshot, mock, code, database, or production inventory is created in this documentation foundation pass.
 
 ## Open decisions before implementation
 
-Provider data operations and verification; emergency directory sources/safety wording; authentication and account lifecycle; owner/pet photo storage; pet-care data model/reminder notification policy; nationwide taxonomy ownership; localization; map SDK; and final QA devices/content. This UX specification does not authorize code changes.
+Provider data/verification and freshness ownership; emergency directory sourcing and safety copy; OTP delivery channel, rate limits, and account lifecycle; owner/pet photo storage and retention; pet-care fields and reminder notification policy; area-taxonomy maintenance; localization; map SDK/MapTiler configuration, attribution, and location policy; and device/content QA coverage. Product decisions must be resolved before the relevant behavior ships.
