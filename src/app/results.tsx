@@ -280,7 +280,7 @@ export default function ResultsRoute() {
               style={styles.searchInput}
               onChangeText={setQuery}
               onSubmitEditing={submitSearch}
-              placeholder="Search name or service..."
+              placeholder="Search..."
               value={query}
             />
             <View style={styles.viewToggle}>

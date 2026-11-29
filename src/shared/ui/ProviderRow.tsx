@@ -55,6 +55,16 @@ type MetaItem = {
   content: ReactNode;
 };
 
+export function getProviderCategoryTint(serviceLabel?: string) {
+  return serviceLabel === 'Grooming'
+    ? [colors.clay100, colors.clay800]
+    : serviceLabel === 'Pet Pharmacy'
+      ? [colors.cobalt100, colors.cobalt800]
+      : serviceLabel === 'Boarding & Daycare'
+        ? [colors.clay100, colors.clay800]
+        : [colors.lagoon100, colors.lagoon700];
+}
+
 export function ProviderRow({
   name,
   serviceLabel,
@@ -74,13 +84,7 @@ export function ProviderRow({
 }: ProviderRowProps) {
   const metaItems: MetaItem[] = [];
   const locationLabel = areaLabel || (hasCoordinates ? 'Philippines · Pinned on map' : 'Location unavailable');
-  const categoryTint = serviceLabel === 'Grooming'
-    ? [colors.clay100, colors.clay800]
-    : serviceLabel === 'Pet Pharmacy'
-      ? [colors.cobalt100, colors.cobalt800]
-      : serviceLabel === 'Boarding & Daycare'
-        ? [colors.clay100, colors.clay800]
-        : [colors.lagoon100, colors.lagoon700];
+  const categoryTint = getProviderCategoryTint(serviceLabel);
 
   if (rating) {
     metaItems.push({

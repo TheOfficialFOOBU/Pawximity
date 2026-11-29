@@ -21,6 +21,7 @@ import { IconButton } from '@/shared/ui/IconButton';
 import { LoadingState } from '@/shared/ui/LoadingState';
 import { Screen } from '@/shared/ui/Screen';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
+import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
 import { supabase } from '@/lib/supabase';
@@ -246,14 +247,21 @@ export default function ProviderProfileRoute() {
   const coverPhoto = photos.find((photo) => photo.is_cover) ?? photos[0];
   const address = buildAddress(provider);
   const locationLabel = getProviderLocationLabel(provider);
-  const hasCoordinates = provider.latitude != null && provider.longitude != null;
+  const latitude = provider.latitude;
+  const longitude = provider.longitude;
+  const hasCoordinates = latitude != null && longitude != null;
+  const coordinateLabel = hasCoordinates ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : null;
+  const mapUrl = hasCoordinates ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}` : null;
   const hasValidHours = hasValidOpeningHours(provider.opening_hours);
+  const categoryTint = getProviderCategoryTint(categoryInfo?.name);
 
   type Action = { label: string; onPress: () => void; icon: string };
 
   const bookingUrl = provider.external_booking_url;
   const phone = provider.phone;
   const website = provider.website;
+  const showDirectoryDetails = provider.verification_status !== 'verified'
+    && !servicesLoading && !servicesError && services.length === 0 && !hasValidHours && !phone && hasCoordinates;
 
   const actions: Action[] = [];
 
@@ -312,7 +320,7 @@ export default function ProviderProfileRoute() {
         </View>
 
         <View style={styles.profileHero}>
-          <View style={styles.coverFrame}>
+          <View style={[styles.coverFrame, coverPhoto && styles.coverFramePhoto]}>
             {coverPhoto ? (
               <Image
                 alt={`${provider.name} provider photo`}
@@ -321,8 +329,11 @@ export default function ProviderProfileRoute() {
                 style={styles.coverPhoto}
               />
             ) : (
-              <View style={styles.coverFallback}>
-                <Ionicons accessible={false} importantForAccessibility="no" name={categoryInfo?.icon ?? 'paw-outline'} size={40} color={colors.primary} />
+              <View style={[styles.coverFallback, { backgroundColor: categoryTint[0] }]}>
+                <View style={styles.coverFallbackIcon}>
+                  <Ionicons accessible={false} importantForAccessibility="no" name={categoryInfo?.icon ?? 'paw-outline'} size={iconSizes.lg} color={categoryTint[1]} />
+                </View>
+                <Text style={[styles.coverFallbackLabel, { color: categoryTint[1] }]}>{categoryInfo?.name ?? 'Pet care'}</Text>
               </View>
             )}
           </View>
@@ -465,6 +476,21 @@ export default function ProviderProfileRoute() {
           </View>
         ) : null}
 
+        {showDirectoryDetails ? (
+          <View style={styles.directoryCard}>
+            <Text style={styles.sectionTitle}>Directory details</Text>
+            <Text style={styles.directoryCoordinates}>{coordinateLabel}</Text>
+            <Text style={styles.directoryNote}>Community listing from OpenStreetMap. Details may be incomplete.</Text>
+            <Button
+              label="View on map / Get directions"
+              variant="secondary"
+              onPress={() => {
+                if (mapUrl) void Linking.openURL(mapUrl).catch(() => undefined);
+              }}
+            />
+          </View>
+        ) : null}
+
         {/* Services section */}
         {servicesLoading ? (
           <View style={styles.sectionLoading}>
@@ -590,9 +616,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingTop: spacing.xs,
   },
-  coverFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.lagoon100 },
+  coverFrame: { width: '100%', overflow: 'hidden', borderRadius: radii.lg },
+  coverFramePhoto: { aspectRatio: 16 / 9, backgroundColor: colors.lagoon100 },
   coverPhoto: { width: '100%', height: '100%' },
-  coverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lagoon100 },
+  coverFallback: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },
+  coverFallbackIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.surface },
+  coverFallbackLabel: { ...typography.h3 },
   profileTitleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -655,6 +684,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
+  directoryCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderWidth: borders.width, borderColor: colors.border, borderRadius: radii.lg },
+  directoryCoordinates: { ...typography.tabular, color: colors.textPrimary },
+  directoryNote: { ...typography.bodySmall, color: colors.textSecondary },
   detailIcon: {
     width: 36,
     height: 36,
