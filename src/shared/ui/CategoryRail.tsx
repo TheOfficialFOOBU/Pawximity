@@ -2,13 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
-import { colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
+import { colors, fonts, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 
 type CategoryRailItemProps = {
   category: { id: string; name: string; icon: ComponentProps<typeof Ionicons>['name']; subtitle: string };
@@ -31,7 +30,7 @@ export function CategoryRailItem({
       android_ripple={{ color: colors.primarySoft }}
       style={({ pressed }) => [
         styles.base,
-        selected ? styles.selected : styles.unselected,
+        selected && styles.selected,
         pressed && styles.pressed,
       ]}
     >
@@ -61,7 +60,7 @@ export function CategoryRail({
   onPress,
 }: CategoryRailProps) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.container}>
+    <View style={styles.container}>
       {categories.map((category) => (
         <CategoryRailItem
           key={category.id}
@@ -70,45 +69,44 @@ export function CategoryRail({
           onPress={() => onPress(category.id)}
         />
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.md,
-    paddingVertical: spacing.xs,
   },
   base: {
-    width: 76,
-    minHeight: 104,
+    width: '44%',
+    minHeight: 64,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: spacing.xs,
-  },
-  selected: {
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
     backgroundColor: colors.surface,
-    opacity: 1,
   },
-  unselected: {
-    opacity: 0.82,
-  },
+  selected: { backgroundColor: colors.primarySoft },
   pressed: {
     opacity: 0.86,
   },
   iconWrapper: {
-    width: 56,
-    height: 56,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primarySoft,
-    borderRadius: radii.lg,
+    borderRadius: radii.sm,
   },
   label: {
-    ...typography.caption,
-    textAlign: 'center',
-    lineHeight: 16,
+    ...typography.bodySmall,
+    fontFamily: fonts.semibold,
+    textAlign: 'left',
     flexShrink: 1,
   },
   selectedLabel: {

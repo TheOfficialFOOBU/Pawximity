@@ -56,7 +56,7 @@ export default function DiscoverScreen() {
             onSubmitEditing={() => openResults({ query: query.trim(), location })}
             placeholder="Providers, services, or areas"
             showSubmitButton
-            showLeadingIcon={false}
+            showLeadingIcon
             elevated
             value={query}
           />
@@ -110,11 +110,15 @@ export default function DiscoverScreen() {
             <EmergencyAction
               icon="medkit-outline"
               label="Veterinary Emergency"
+              description="Urgent veterinary care and clinics."
+              tone="emergency"
               onPress={() => openResults({ pathway: 'Veterinary Emergency', location })}
             />
             <EmergencyAction
               icon="heart-outline"
               label="Rescue & Welfare"
+              description="Help for animals needing rescue or welfare support."
+              tone="support"
               onPress={() => openResults({ pathway: 'Rescue & Welfare', location })}
             />
           </View>

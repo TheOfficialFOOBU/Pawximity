@@ -357,7 +357,7 @@ export default function ResultsRoute() {
   if (!pathway && viewMode === 'map') {
     return (
       <Screen contentStyle={styles.screenContent}>
-        <View style={[styles.mapResults, { paddingBottom: insets.bottom + spacing.md }]}>
+        <View style={[styles.mapResults, { paddingBottom: spacing.md }]}>
           {listHeader}
           <ProviderMap
             providers={mappedProviders}
@@ -463,8 +463,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   mapResults: { flex: 1, gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  viewToggle: { height: 56, width: 136, flexDirection: 'row', gap: spacing.xs, padding: spacing.xs, borderRadius: radii.pill, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
-  viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
+  viewToggle: { height: 56, width: 136, flexDirection: 'row', gap: spacing.xs, padding: spacing.xs, borderRadius: radii.md, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
+  viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
   viewToggleButtonActive: { backgroundColor: colors.lagoon950 },
   viewToggleLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textSecondary },
   viewToggleLabelActive: { color: colors.surface },

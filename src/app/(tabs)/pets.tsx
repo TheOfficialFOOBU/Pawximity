@@ -20,6 +20,7 @@ import {
 import { completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, setCareReminderNotificationId, updateCareReminder, updatePet, type CareReminder, type CareReminderInput, type PetProfile, type PetProfileInput, type PetSpecies, type ReminderCategory } from '@/features/pets/store';
 import { cancelCareReminderNotification, scheduleCareReminder } from '@/features/pets/notifications';
 import { getOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
+import { getBackupUser } from '@/features/sync/backup';
 import { borders, colors, fonts, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
@@ -56,6 +57,7 @@ export default function PetsScreen() {
   const insets = useSafeAreaInsets();
   const [pets, setPets] = useState<PetProfile[]>([]);
   const [ownerProfile, setOwnerProfile] = useState<OwnerProfile>({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [careReminders, setCareReminders] = useState<CareReminder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +103,12 @@ export default function PetsScreen() {
         if (active) setError(cause instanceof Error ? cause.message : 'Unable to load pets and reminders.');
       })
       .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getBackupUser().then((user) => { if (active) setSignedIn(Boolean(user)); }).catch(() => { if (active) setSignedIn(false); });
     return () => { active = false; };
   }, []);
 
@@ -241,10 +249,13 @@ export default function PetsScreen() {
           </View>
           <Ionicons accessible={false} name="chevron-forward" size={20} color={colors.textSecondary} />
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.navigate('/you')} style={styles.backupPrompt}>
-          <Ionicons accessible={false} name="cloud-outline" size={18} color={colors.leaf800} />
-          <Text style={styles.backupPromptText}>Your pets stay on this device. Visit You to sign in and back them up.</Text>
-        </Pressable>
+        {signedIn === false ? (
+          <Pressable accessibilityRole="button" onPress={() => router.navigate('/you')} style={styles.backupPrompt}>
+            <Ionicons accessible={false} name="cloud-outline" size={18} color={colors.leaf800} />
+            <Text style={styles.backupPromptText}>Your pets stay on this device. Visit You to sign in and back them up.</Text>
+            <Text style={styles.backupPromptAction}>Go to You</Text>
+          </Pressable>
+        ) : null}
         {loading ? <LoadingState message="Loading pet profiles..." /> : null}
         {error ? (
           <ErrorState title="Unable to load pets" description={error} onRetry={() => { void refresh(); }} retryLabel="Try again" />
@@ -266,7 +277,7 @@ export default function PetsScreen() {
           <View key={pet.id} style={styles.card}>
             <View style={styles.petHeading}>
               <View style={styles.petAvatar}>
-                {pet.photoUri ? <Image accessibilityLabel={`${pet.name} photo`} source={{ uri: pet.photoUri }} style={styles.petAvatarImage} /> : <Text style={styles.petAvatarFallback}>{pet.species.slice(0, 1)}</Text>}
+                {pet.photoUri ? <Image accessibilityLabel={`${pet.name} photo`} source={{ uri: pet.photoUri }} style={styles.petAvatarImage} /> : <Text accessibilityLabel={`Species: ${pet.species}`} style={styles.petAvatarFallback}>{pet.species}</Text>}
               </View>
               <View style={styles.petTitleGroup}>
                 <Text accessibilityRole="header" style={styles.petName}>{pet.name}</Text>
@@ -479,6 +490,7 @@ const styles = StyleSheet.create({
   reminderMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   backupPrompt: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
   backupPromptText: { ...typography.bodySmall, color: colors.textSecondary, flex: 1 },
+  backupPromptAction: { ...typography.caption, color: colors.lagoon800 },
   ownerCard: { minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: borders.width, borderColor: colors.border },
   ownerAvatar: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.lagoon100 },
   ownerCopy: { flex: 1, gap: spacing.xs },

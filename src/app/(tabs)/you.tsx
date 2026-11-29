@@ -230,6 +230,7 @@ export default function YouScreen() {
           ) : codeSent ? (
             <>
               <Text style={styles.backupStatus}>Enter the 6-digit code sent to {backupEmail.trim()}.</Text>
+              <Text style={styles.backupHint}>If your code expired, request a new one below.</Text>
               <TextInput
                 accessibilityLabel="6-digit email sign-in code"
                 accessibilityHint="Enter the 6-digit code from your email."
@@ -244,6 +245,7 @@ export default function YouScreen() {
               />
               <View style={styles.backupActions}>
                 <Button label={backupBusy ? 'Verifying…' : 'Verify code'} onPress={() => { void confirmCode(); }} disabled={backupBusy || otp.trim().length !== 6} />
+                <Button label={backupBusy ? 'Sending…' : 'Resend code'} variant="secondary" onPress={() => { void requestCode(); }} disabled={backupBusy} />
                 <Button label="Use another email" variant="secondary" onPress={() => { setCodeSent(false); setOtp(''); }} disabled={backupBusy} />
               </View>
             </>

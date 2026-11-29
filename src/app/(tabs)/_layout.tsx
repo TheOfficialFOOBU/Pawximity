@@ -2,20 +2,23 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
-import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, type ColorValue } from 'react-native';
+import { useRef, type ComponentProps, type ComponentRef, type RefObject } from 'react';
+import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 
 import { colors, fonts, overlays, radii, shadows, spacing, touchTarget } from '@/shared/theme/tokens';
+import { TabBlurTargetContext } from '@/shared/ui/Screen';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+type FloatingTabBarProps = BottomTabBarProps & { blurTargetRef: RefObject<ComponentRef<typeof View> | null> };
 
 function TabBarIcon({ color, name, size }: { color: ColorValue; name: IconName; size: number }) {
   return <Ionicons accessible={false} importantForAccessibility="no" name={name} size={size} color={typeof color === 'string' ? color : colors.surface} />;
 }
 
-function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
+function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetRef }: FloatingTabBarProps) {
   return (
     <BlurView
+      blurTarget={blurTargetRef}
       blurMethod="dimezisBlurViewSdk31Plus"
       intensity={50}
       style={[styles.tabBar, { bottom: insets.bottom + 12 }]}
@@ -49,48 +52,52 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BottomTab
 }
 
 export default function TabsLayout() {
+  const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
+
   return (
-    <Tabs
-      tabBar={(props) => <FloatingTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        tabBarHideOnKeyboard: true,
-        sceneStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Discover',
-          tabBarAccessibilityLabel: 'Discover tab',
-          tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'compass' : 'compass-outline'} size={size} />,
+    <TabBlurTargetContext.Provider value={blurTargetRef}>
+      <Tabs
+        tabBar={(props) => <FloatingTabBar {...props} blurTargetRef={blurTargetRef} />}
+        screenOptions={{
+          headerShown: false,
+          tabBarHideOnKeyboard: true,
+          sceneStyle: { backgroundColor: colors.background },
         }}
-      />
-      <Tabs.Screen
-        name="pets"
-        options={{
-          title: 'Pets',
-          tabBarAccessibilityLabel: 'Pets tab',
-          tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'paw' : 'paw-outline'} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="saved"
-        options={{
-          title: 'Saved',
-          tabBarAccessibilityLabel: 'Saved tab',
-          tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'bookmark' : 'bookmark-outline'} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="you"
-        options={{
-          title: 'You',
-          tabBarAccessibilityLabel: 'You tab',
-          tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'person' : 'person-outline'} size={size} />,
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Discover',
+            tabBarAccessibilityLabel: 'Discover tab',
+            tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'compass' : 'compass-outline'} size={size} />,
+          }}
+        />
+        <Tabs.Screen
+          name="pets"
+          options={{
+            title: 'Pets',
+            tabBarAccessibilityLabel: 'Pets tab',
+            tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'paw' : 'paw-outline'} size={size} />,
+          }}
+        />
+        <Tabs.Screen
+          name="saved"
+          options={{
+            title: 'Saved',
+            tabBarAccessibilityLabel: 'Saved tab',
+            tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'bookmark' : 'bookmark-outline'} size={size} />,
+          }}
+        />
+        <Tabs.Screen
+          name="you"
+          options={{
+            title: 'You',
+            tabBarAccessibilityLabel: 'You tab',
+            tabBarIcon: ({ color, size, focused }) => <TabBarIcon color={color} name={focused ? 'person' : 'person-outline'} size={size} />,
+          }}
+        />
+      </Tabs>
+    </TabBlurTargetContext.Provider>
   );
 }
 

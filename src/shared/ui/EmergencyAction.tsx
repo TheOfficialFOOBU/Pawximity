@@ -9,11 +9,13 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, iconSizes, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { borders, colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 
 type EmergencyActionProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
+  description: string;
+  tone: 'emergency' | 'support';
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 };
@@ -21,23 +23,25 @@ type EmergencyActionProps = {
 export function EmergencyAction({
   icon,
   label,
+  description,
+  tone,
   onPress,
   style,
 }: EmergencyActionProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={`${label}. ${description}`}
       onPress={onPress}
-      android_ripple={{ color: colors.emergencySoft }}
+      android_ripple={{ color: tone === 'emergency' ? colors.emergency : colors.lagoon800 }}
       style={({ pressed }) => [
         styles.base,
-        styles.emergency,
+        tone === 'emergency' ? styles.emergency : styles.support,
         pressed && styles.pressed,
         style,
       ]}
     >
-      <View style={styles.iconBadge}>
+      <View style={[styles.iconBadge, tone === 'support' && styles.supportIconBadge]}>
         <Ionicons
           accessible={false}
           importantForAccessibility="no"
@@ -46,13 +50,16 @@ export function EmergencyAction({
           color={colors.surface}
         />
       </View>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.copy}>
+        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.description}>{description}</Text>
+      </View>
       <Ionicons
         accessible={false}
         importantForAccessibility="no"
         name="chevron-forward"
         size={iconSizes.sm}
-        color={colors.emergency}
+        color={tone === 'emergency' ? colors.emergency : colors.lagoon800}
       />
     </Pressable>
   );
@@ -67,10 +74,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radii.md,
     overflow: 'hidden',
-    ...shadows.card,
+    borderWidth: borders.width,
+    borderColor: colors.border,
   },
   emergency: {
     backgroundColor: colors.emergencySoft,
+  },
+  support: {
+    backgroundColor: colors.lagoon100,
   },
   iconBadge: {
     width: 36,
@@ -80,8 +91,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.emergency,
     borderRadius: radii.md,
   },
+  supportIconBadge: { backgroundColor: colors.lagoon800 },
   pressed: {
-    transform: [{ scale: 0.99 }],
+    opacity: 0.82,
   },
   label: {
     ...typography.h3,
@@ -90,4 +102,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     flex: 1,
   },
+  copy: { flex: 1, gap: spacing.xs },
+  description: { ...typography.bodySmall, color: colors.textSecondary },
 });

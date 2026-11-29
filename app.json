@@ -10,7 +10,7 @@
       "ios"
     ],
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FAF9F6",
+    "backgroundColor": "#F3F8F6",
     "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": false
@@ -24,7 +24,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FAF9F6"
+          "backgroundColor": "#F3F8F6"
         }
       ],
       "expo-sqlite",
