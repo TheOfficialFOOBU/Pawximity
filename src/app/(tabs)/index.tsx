@@ -74,10 +74,10 @@ export default function DiscoverScreen() {
             </Pressable>
           </View>
           <Svg width={132} height={132} viewBox="0 0 132 132" accessible={false} importantForAccessibility="no">
-            <Circle cx="74" cy="66" r="48" fill="none" stroke={colors.honeyAccent} strokeWidth="1.5" opacity="0.35" />
-            <Circle cx="74" cy="66" r="35" fill="none" stroke={colors.honeyAccent} strokeWidth="1.5" opacity="0.55" />
-            <Path d="M74 18a48 48 0 0 1 44 29M26 66a48 48 0 0 1 20-39M74 114a48 48 0 0 1-38-19" fill="none" stroke={colors.honeyAccent} strokeWidth="4" strokeLinecap="round" />
-            <Circle cx="74" cy="66" r="4" fill={colors.honeyAccent} />
+            <Circle cx="74" cy="66" r="48" fill="none" stroke={colors.lagoon100} strokeWidth="1.5" opacity="0.35" />
+            <Circle cx="74" cy="66" r="35" fill="none" stroke={colors.lagoon100} strokeWidth="1.5" opacity="0.55" />
+            <Path d="M74 18a48 48 0 0 1 44 29M26 66a48 48 0 0 1 20-39M74 114a48 48 0 0 1-38-19" fill="none" stroke={colors.lagoon100} strokeWidth="4" strokeLinecap="round" />
+            <Circle cx="74" cy="66" r="4" fill={colors.lagoon100} />
           </Svg>
         </View>
 
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: spacing.md,
-    backgroundColor: colors.espresso,
+    backgroundColor: colors.lagoon950,
     borderRadius: radii.lg,
     gap: spacing.sm,
   },

@@ -56,12 +56,12 @@ Ratios below use WCAG relative luminance, calculated from the exact hex foregrou
 | `#173B36` | `#FFFFFF` | 12.24:1 | Primary copy on cards |
 | `#3E5A54` | `#F3F8F6` | 7.00:1 | Secondary copy on canvas |
 | `#3E5A54` | `#FFFFFF` | 7.51:1 | Secondary copy on cards |
-| `#FFFFFF` | `#174C43` | 8.36:1 | Main action label on lagoon action |
+| `#FFFFFF` | `#174C43` | 9.76:1 | Main action label on lagoon action |
 | `#FFFFFF` | `#006B5E` | 6.43:1 | Label on bright lagoon accent when used as a filled control |
 | `#FFFFFF` | `#245D43` | 7.72:1 | Label on leaf action |
 | `#FFFFFF` | `#234FA3` | 7.72:1 | Label on cobalt action |
 | `#FFFFFF` | `#9D3E2D` | 6.64:1 | Label on clay action |
-| `#FFFFFF` | `#A12B22` | 6.57:1 | Label on emergency action |
+| `#FFFFFF` | `#A12B22` | 7.28:1 | Label on emergency action |
 | `#173B36` | `#DDF2EC` | 10.49:1 | Text on lagoon-tinted surface |
 | `#183B74` | `#E8F0FF` | 9.57:1 | Text on cobalt-tinted surface |
 | `#7A3528` | `#FCEDE8` | 7.78:1 | Text on clay-tinted surface |

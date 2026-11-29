@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { borders, colors, fonts, radii, spacing, touchTarget, typography } from '@/shared/theme/tokens';
+import { borders, colors, radii, spacing, touchTarget, typography } from '@/shared/theme/tokens';
 
 type ButtonVariant = 'primary' | 'secondary';
 
@@ -82,15 +82,14 @@ const styles = StyleSheet.create({
     opacity: 0.86,
   },
   label: {
-    ...typography.body,
-    fontFamily: fonts.semibold,
+    ...typography.control,
     textAlign: 'center',
   },
   primaryLabel: {
     color: colors.surface,
   },
   secondaryLabel: {
-    color: colors.leaf,
+    color: colors.lagoon800,
   },
   disabledLabel: {
     color: colors.textTertiary,

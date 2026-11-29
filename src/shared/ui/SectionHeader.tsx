@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, fonts, spacing, touchTarget, typography } from '@/shared/theme/tokens';
+import { colors, spacing, touchTarget, typography } from '@/shared/theme/tokens';
 
 type SectionHeaderProps = {
   title: string;
@@ -73,8 +73,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   actionLabel: {
-    ...typography.bodySmall,
-    fontFamily: fonts.medium,
+    ...typography.control,
     color: colors.primary,
   },
 });

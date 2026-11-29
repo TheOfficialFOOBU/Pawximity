@@ -1,14 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import {
-  Platform,
   Pressable,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
-import { colors, iconSizes, radii } from '@/shared/theme/tokens';
+import { colors, iconSizes, radii, touchTarget } from '@/shared/theme/tokens';
 
 type IconButtonProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -17,8 +16,6 @@ type IconButtonProps = {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
-
-const touchSize = Platform.select({ android: 48, default: 44 });
 
 export function IconButton({
   icon,
@@ -54,8 +51,8 @@ export function IconButton({
 
 const styles = StyleSheet.create({
   base: {
-    width: touchSize,
-    height: touchSize,
+    width: touchTarget.min,
+    height: touchTarget.min,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',

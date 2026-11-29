@@ -29,6 +29,12 @@
       ],
       "expo-sqlite",
       "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pawximity uses your photo library so you can add optional owner and pet photos."
+        }
+      ],
       "@maplibre/maplibre-react-native"
     ],
     "experiments": {

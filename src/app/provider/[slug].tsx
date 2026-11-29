@@ -590,9 +590,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingTop: spacing.xs,
   },
-  coverFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.honeyWash },
+  coverFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.lagoon100 },
   coverPhoto: { width: '100%', height: '100%' },
-  coverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.honeyWash },
+  coverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lagoon100 },
   profileTitleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

@@ -1,7 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +19,7 @@ import {
 
 import { completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, setCareReminderNotificationId, updateCareReminder, updatePet, type CareReminder, type CareReminderInput, type PetProfile, type PetProfileInput, type PetSpecies, type ReminderCategory } from '@/features/pets/store';
 import { cancelCareReminderNotification, scheduleCareReminder } from '@/features/pets/notifications';
+import { getOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
 import { borders, colors, fonts, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
@@ -24,11 +28,12 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { LoadingState } from '@/shared/ui/LoadingState';
 import { Screen } from '@/shared/ui/Screen';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 
 const speciesOptions: PetSpecies[] = ['Dog', 'Cat', 'Other'];
 const reminderCategories: ReminderCategory[] = ['Vaccine', 'Deworming', 'Tick & Flea', 'Grooming', 'Checkup'];
 const emptyForm: PetProfileInput = {
-  name: '', species: 'Dog', breed: null, birthDate: null, ageLabel: null, weightKg: null, careNotes: null,
+  name: '', species: 'Dog', breed: null, birthDate: null, ageLabel: null, weightKg: null, careNotes: null, photoUri: null,
 };
 const reminderTitleExamples: Record<ReminderCategory, string> = {
   Vaccine: 'e.g. Rabies Booster',
@@ -48,7 +53,9 @@ function formatReminderDate(value: string) {
 }
 
 export default function PetsScreen() {
+  const insets = useSafeAreaInsets();
   const [pets, setPets] = useState<PetProfile[]>([]);
+  const [ownerProfile, setOwnerProfile] = useState<OwnerProfile>({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
   const [careReminders, setCareReminders] = useState<CareReminder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,9 +74,10 @@ export default function PetsScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      const [nextPets, nextReminders] = await Promise.all([listPets(), listCareReminders()]);
+      const [nextPets, nextReminders, nextOwnerProfile] = await Promise.all([listPets(), listCareReminders(), getOwnerProfile()]);
       setPets(nextPets);
       setCareReminders(nextReminders);
+      setOwnerProfile(nextOwnerProfile);
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load pet profiles.');
@@ -80,11 +88,12 @@ export default function PetsScreen() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listPets(), listCareReminders()])
-      .then(([items, reminders]) => {
+    Promise.all([listPets(), listCareReminders(), getOwnerProfile()])
+      .then(([items, reminders, ownerProfile]) => {
         if (active) {
           setPets(items);
           setCareReminders(reminders);
+          setOwnerProfile(ownerProfile);
           setError(null);
         }
       })
@@ -100,6 +109,7 @@ export default function PetsScreen() {
     setForm(pet ? {
       name: pet.name, species: pet.species, breed: pet.breed, birthDate: pet.birthDate,
       ageLabel: pet.ageLabel, weightKg: pet.weightKg, careNotes: pet.careNotes,
+      photoUri: pet.photoUri,
     } : emptyForm);
     setFormError(null);
     setFormOpen(true);
@@ -216,11 +226,25 @@ export default function PetsScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <ScreenHeader title="Pets" description="A little home for all their care details." style={styles.headerText} />
           {!loading && pets.length > 0 ? <Button label="+ Add pet" onPress={() => openForm()} style={styles.headerButton} /> : null}
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit owner profile" onPress={() => router.navigate('/you')} style={styles.ownerCard}>
+          <View style={styles.ownerAvatar}>
+            {ownerProfile.photoUri ? <Image accessibilityLabel="Owner profile photo" source={{ uri: ownerProfile.photoUri }} style={styles.petAvatarImage} /> : <Text style={styles.petAvatarFallback}>{ownerProfile.displayName.trim().split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'Y'}</Text>}
+          </View>
+          <View style={styles.ownerCopy}>
+            <Text style={styles.ownerName}>{ownerProfile.displayName || 'Add your name'}</Text>
+            <Text style={styles.detailText}>{ownerProfile.homeArea}</Text>
+          </View>
+          <Ionicons accessible={false} name="chevron-forward" size={20} color={colors.textSecondary} />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.navigate('/you')} style={styles.backupPrompt}>
+          <Ionicons accessible={false} name="cloud-outline" size={18} color={colors.leaf800} />
+          <Text style={styles.backupPromptText}>Your pets stay on this device. Visit You to sign in and back them up.</Text>
+        </Pressable>
         {loading ? <LoadingState message="Loading pet profiles..." /> : null}
         {error ? (
           <ErrorState title="Unable to load pets" description={error} onRetry={() => { void refresh(); }} retryLabel="Try again" />
@@ -241,18 +265,20 @@ export default function PetsScreen() {
           return (
           <View key={pet.id} style={styles.card}>
             <View style={styles.petHeading}>
+              <View style={styles.petAvatar}>
+                {pet.photoUri ? <Image accessibilityLabel={`${pet.name} photo`} source={{ uri: pet.photoUri }} style={styles.petAvatarImage} /> : <Text style={styles.petAvatarFallback}>{pet.species.slice(0, 1)}</Text>}
+              </View>
               <View style={styles.petTitleGroup}>
                 <Text accessibilityRole="header" style={styles.petName}>{pet.name}</Text>
                 <View style={styles.speciesPill}>
                   <Text style={styles.speciesText}>{[pet.species, pet.breed].filter(Boolean).join(' · ')}</Text>
                 </View>
               </View>
-              <Ionicons accessible={false} importantForAccessibility="no" name="paw" size={24} color={colors.honeyAccent} />
             </View>
             {pet.ageLabel || pet.birthDate || pet.weightKg !== null ? (
               <View style={styles.details}>
-                {pet.ageLabel || pet.birthDate ? <Text style={styles.detailText}>{pet.ageLabel || `Born ${pet.birthDate}`}</Text> : null}
-                {pet.weightKg !== null ? <Text style={styles.detailText}>{pet.weightKg} kg</Text> : null}
+                {pet.ageLabel || pet.birthDate ? <Text style={styles.petMetadata}>{pet.ageLabel || `Born ${pet.birthDate}`}</Text> : null}
+                {pet.weightKg !== null ? <Text style={styles.petMetadata}>{pet.weightKg} kg</Text> : null}
               </View>
             ) : null}
             {pet.careNotes ? (
@@ -283,7 +309,7 @@ export default function PetsScreen() {
                         <Text style={styles.reminderTitle}>{reminder.title}</Text>
                         <Badge label={overdue ? 'Overdue' : 'Upcoming'} tone={overdue ? 'warning' : 'success'} />
                       </View>
-                      <Text style={styles.detailText}>{reminder.category} · {formatReminderDate(reminder.dueDate)}</Text>
+                      <View style={styles.reminderMeta}><Text style={styles.detailText}>{reminder.category}</Text><Text style={styles.petMetadata}>{formatReminderDate(reminder.dueDate)}</Text></View>
                       <View style={styles.reminderActions}>
                         <Button label="Edit" variant="secondary" onPress={() => openReminderForm(pet, reminder)} style={styles.reminderAction} />
                         <Button label="Mark done" onPress={() => { void markReminderDone(reminder); }} style={styles.reminderAction} />
@@ -304,11 +330,17 @@ export default function PetsScreen() {
         <KeyboardAvoidingView style={styles.modal} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <ScrollView contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
             <View style={styles.modalHeader}>
-              <Text accessibilityRole="header" style={styles.modalTitle}>{editing ? 'Edit profile' : 'Add a pet'}</Text>
+              <Text accessibilityRole="header" style={styles.modalTitle}>{editing ? 'Edit pet' : 'Add a pet'}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close pet form" onPress={() => setFormOpen(false)} style={styles.closeButton}>
                 <Ionicons accessible={false} importantForAccessibility="no" name="close" size={24} color={colors.textPrimary} />
               </Pressable>
             </View>
+            <OptionalPhotoControl
+              uri={form.photoUri ?? null}
+              initials={form.name || form.species}
+              label="pet photo"
+              onChange={(photoUri) => setForm((current) => ({ ...current, photoUri }))}
+            />
             <Text style={styles.fieldLabel}>Pet’s name *</Text>
             <TextInput accessibilityLabel="Pet’s name, required" autoCapitalize="words" value={form.name} onChangeText={(name) => setForm((current) => ({ ...current, name }))} placeholder="e.g. Mochi" placeholderTextColor={colors.textTertiary} style={styles.input} returnKeyType="next" />
             <Text style={styles.fieldLabel}>Species *</Text>
@@ -427,19 +459,30 @@ export default function PetsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, gap: spacing.md, paddingBottom: 120 },
+  content: { flexGrow: 1, gap: spacing.md, paddingBottom: 136 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   headerText: { flex: 1 },
   headerButton: { paddingHorizontal: spacing.md },
   empty: { flex: 1, justifyContent: 'center', paddingVertical: spacing.xl },
   card: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
-  petHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
+  petHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  petAvatar: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.lagoon100 },
+  petAvatarImage: { width: '100%', height: '100%' },
+  petAvatarFallback: { ...typography.h2, color: colors.leaf800, fontFamily: fonts.semibold },
   petTitleGroup: { flex: 1, alignItems: 'flex-start', gap: spacing.sm },
   petName: { ...typography.h1, color: colors.textPrimary },
   speciesPill: { backgroundColor: colors.primarySoft, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   speciesText: { ...typography.caption, color: colors.textPrimary },
   details: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   detailText: { ...typography.bodySmall, color: colors.textSecondary },
+  petMetadata: { ...typography.tabular, color: colors.textSecondary },
+  reminderMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  backupPrompt: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+  backupPromptText: { ...typography.bodySmall, color: colors.textSecondary, flex: 1 },
+  ownerCard: { minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: borders.width, borderColor: colors.border },
+  ownerAvatar: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.lagoon100 },
+  ownerCopy: { flex: 1, gap: spacing.xs },
+  ownerName: { ...typography.h3, color: colors.textPrimary },
   notes: { gap: spacing.xs },
   notesLabel: { ...typography.caption, color: colors.textSecondary, letterSpacing: 0.5 },
   notesText: { ...typography.bodySmall, color: colors.textPrimary },

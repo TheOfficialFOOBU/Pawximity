@@ -4,6 +4,7 @@ import { listSavedProviders, saveProvider } from '@/features/saved/store';
 import type { PublishedProvider } from '@/features/discovery/api/types';
 import { supabase } from '@/lib/supabase';
 import { openDatabaseAsync } from 'expo-sqlite';
+import { getOwnerProfile, saveOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
 
 const LAST_SYNC_KEY = 'last_synced_at';
 
@@ -84,6 +85,8 @@ export async function syncBackup(): Promise<'signed-out' | 'synced'> {
   const user = await getBackupUser();
   if (!user) return 'signed-out';
 
+  await syncOwnerProfileMetadata(user.user_metadata ?? {});
+
   const [localPets, localReminders, localSaved, petsResult, remindersResult, savedResult] = await Promise.all([
     listPets(), listCareReminders(), listSavedProviders(),
     supabase.from('user_pets').select('*'),
@@ -94,7 +97,7 @@ export async function syncBackup(): Promise<'signed-out' | 'synced'> {
 
   const cloudPets: PetProfile[] = (petsResult.data ?? []).map((pet: any) => ({
     id: pet.id, name: pet.name, species: pet.species, breed: pet.breed, birthDate: pet.birth_date,
-    ageLabel: pet.age_label, weightKg: pet.weight_kg, careNotes: pet.care_notes, updatedAt: pet.updated_at,
+    ageLabel: pet.age_label, weightKg: pet.weight_kg, careNotes: pet.care_notes, photoUri: null, updatedAt: pet.updated_at,
   }));
   const cloudReminders: CareReminder[] = (remindersResult.data ?? []).map((reminder: any) => ({
     id: reminder.id, petId: reminder.pet_id, title: reminder.title, category: reminder.category,
@@ -137,4 +140,33 @@ export async function syncBackup(): Promise<'signed-out' | 'synced'> {
     for (const provider of (data ?? []) as PublishedProvider[]) await saveProvider(provider);
   }
   return 'synced';
+}
+
+async function syncOwnerProfileMetadata(metadata: Record<string, unknown>) {
+  const local = await getOwnerProfile();
+  const cloud = metadata.pawximity_profile as Partial<OwnerProfile> | undefined;
+  const cloudUpdatedAt = typeof cloud?.updatedAt === 'string' && Number.isFinite(Date.parse(cloud.updatedAt)) ? cloud.updatedAt : null;
+  const useCloud = Boolean(cloudUpdatedAt && (!local.updatedAt || Date.parse(cloudUpdatedAt) > Date.parse(local.updatedAt)));
+  const profile = useCloud && cloud
+    ? await saveOwnerProfile({
+      displayName: typeof cloud.displayName === 'string' ? cloud.displayName : '',
+      homeArea: typeof cloud.homeArea === 'string' ? cloud.homeArea : 'All Philippines',
+      photoUri: local.photoUri,
+    }, cloudUpdatedAt!)
+    : local;
+  const needsUpload = !cloudUpdatedAt
+    || Date.parse(profile.updatedAt ?? '') > Date.parse(cloudUpdatedAt)
+    || profile.displayName !== cloud?.displayName
+    || profile.homeArea !== cloud?.homeArea;
+
+  if (needsUpload && profile.updatedAt) {
+    const { error } = await supabase.auth.updateUser({ data: {
+      pawximity_profile: {
+        displayName: profile.displayName,
+        homeArea: profile.homeArea,
+        updatedAt: profile.updatedAt,
+      },
+    } });
+    if (error) throw error;
+  }
 }

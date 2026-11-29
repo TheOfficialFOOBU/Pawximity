@@ -6,6 +6,8 @@ const mockReminderRows = new Map();
 const mockDatabase = {
   execAsync: jest.fn(async () => undefined),
   getAllAsync: jest.fn(async (sql, ...values) => {
+    if (sql.startsWith('PRAGMA table_info(pets)')) return [{ name: 'photo_uri' }];
+    if (sql.startsWith('PRAGMA table_info(care_reminders)')) return [{ name: 'updated_at' }];
     if (sql.includes('care_reminders')) {
       const reminders = [...mockReminderRows.values()];
       return values.length ? reminders.filter((reminder) => reminder.pet_id === values[0]) : reminders;
@@ -16,16 +18,18 @@ const mockDatabase = {
   withExclusiveTransactionAsync: jest.fn(async (callback) => callback(mockDatabase)),
   runAsync: jest.fn(async (sql, ...values) => {
     if (sql.startsWith('INSERT INTO pets')) {
-      const [id, name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at] = values;
-      mockRows.set(id, { id, name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at });
+      const [id, name, species, breed, birth_date, age_label, weight_kg, care_notes, photo_uri, updated_at] = values;
+      mockRows.set(id, { id, name, species, breed, birth_date, age_label, weight_kg, care_notes, photo_uri, updated_at });
     }
     if (sql.startsWith('INSERT INTO care_reminders')) {
       const [id, pet_id, title, category, due_date, repeat_interval_days, completed_at, notification_id, updated_at] = values;
       mockReminderRows.set(id, { id, pet_id, title, category, due_date, repeat_interval_days, completed_at, notification_id, updated_at });
     }
     if (sql.startsWith('UPDATE')) {
-      const [name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at, id] = values;
-      mockRows.set(id, { ...mockRows.get(id), name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at });
+      if (sql.startsWith('UPDATE pets')) {
+        const [name, species, breed, birth_date, age_label, weight_kg, care_notes, photo_uri, updated_at, id] = values;
+        mockRows.set(id, { ...mockRows.get(id), name, species, breed, birth_date, age_label, weight_kg, care_notes, photo_uri, updated_at });
+      }
     }
     if (sql.startsWith('UPDATE care_reminders SET completed_at')) {
       const [completed_at, updated_at, id] = values;
@@ -62,6 +66,16 @@ test('creates a pet and reloads its persisted profile', async () => {
   expect(created).toMatchObject(profile);
   expect(created.id).toBeTruthy();
   expect(created.updatedAt).toBeTruthy();
+});
+
+test('pet photo is optional, persistable, and removable', async () => {
+  const withoutPhoto = await createPet(profile);
+  expect(withoutPhoto.photoUri).toBeNull();
+
+  await updatePet(withoutPhoto.id, { ...profile, photoUri: 'file:///pet-photo.jpg' });
+  await expect(listPets()).resolves.toMatchObject([{ photoUri: 'file:///pet-photo.jpg' }]);
+  await updatePet(withoutPhoto.id, { ...profile, photoUri: null });
+  await expect(listPets()).resolves.toMatchObject([{ photoUri: null }]);
 });
 
 test('updates an existing pet profile', async () => {

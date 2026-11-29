@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
+import { Pressable, StyleSheet, Text, type ColorValue } from 'react-native';
 
 import { colors, fonts, overlays, radii, shadows, spacing, touchTarget } from '@/shared/theme/tokens';
 
@@ -14,14 +15,19 @@ function TabBarIcon({ color, name, size }: { color: ColorValue; name: IconName; 
 
 function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
   return (
-    <View style={[styles.tabBar, { bottom: insets.bottom + 12 }]}>
+    <BlurView
+      blurMethod="dimezisBlurViewSdk31Plus"
+      intensity={50}
+      style={[styles.tabBar, { bottom: insets.bottom + 12 }]}
+      tint="light"
+    >
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const { options } = descriptors[route.key];
         const label = typeof options.tabBarLabel === 'string'
           ? options.tabBarLabel
           : options.title ?? route.name;
-        const color = focused ? colors.chalk : colors.bodyForest;
+        const color = focused ? colors.white : colors.textSecondary;
         const icon = options.tabBarIcon?.({ focused, color, size: 20 });
 
         return (
@@ -38,7 +44,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BottomTab
           </Pressable>
         );
       })}
-    </View>
+    </BlurView>
   );
 }
 
@@ -99,10 +105,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    backgroundColor: overlays.glass.backgroundColor,
-    borderColor: overlays.glass.borderColor,
-    borderWidth: overlays.glass.borderWidth,
+    backgroundColor: overlays.floating.backgroundColor,
+    borderColor: overlays.floating.borderColor,
+    borderWidth: overlays.floating.borderWidth,
     borderRadius: radii.xl,
+    overflow: 'hidden',
     ...shadows.overlay,
   },
   tab: {
@@ -114,13 +121,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   activeTab: {
-    backgroundColor: colors.leaf,
+    backgroundColor: colors.lagoon800,
   },
   activeTabLabel: {
-    color: colors.chalk,
+    color: colors.white,
   },
   tabLabel: {
-    color: colors.bodyForest,
+    color: colors.textSecondary,
     fontFamily: fonts.semibold,
     fontSize: 12,
     lineHeight: 16,

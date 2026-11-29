@@ -3,24 +3,27 @@ import { IosAuthorizationStatus } from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSelectedArea, saveSelectedArea } from '@/features/discovery/area-store';
-import { listCareReminders, listPets } from '@/features/pets/store';
-import { listSavedProviders } from '@/features/saved/store';
 import { getBackupUser, getLastSyncedAt, saveLastSyncedAt, sendSignInCode, signOutBackup, syncBackup, verifySignInCode } from '@/features/sync/backup';
-import { colors, radii, spacing, typography } from '@/shared/theme/tokens';
+import { getOwnerProfile, saveOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
+import { colors, fonts, radii, spacing, typography } from '@/shared/theme/tokens';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 
 export default function YouScreen() {
+  const insets = useSafeAreaInsets();
   const [area, setArea] = useState('All Philippines');
-  const [savedCount, setSavedCount] = useState(0);
-  const [petCount, setPetCount] = useState(0);
-  const [reminderCount, setReminderCount] = useState(0);
+  const [profile, setProfile] = useState<OwnerProfile>({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
   const [notificationStatus, setNotificationStatus] = useState('Checking');
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [profilePickerVisible, setProfilePickerVisible] = useState(false);
   const [backupEmail, setBackupEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -31,13 +34,11 @@ export default function YouScreen() {
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    Promise.all([getSelectedArea(), listSavedProviders(), listPets(), listCareReminders()])
-      .then(([selectedArea, saved, pets, reminders]) => {
+    Promise.all([getSelectedArea(), getOwnerProfile()])
+      .then(([selectedArea, ownerProfile]) => {
         if (!active) return;
         setArea(selectedArea);
-        setSavedCount(saved.length);
-        setPetCount(pets.length);
-        setReminderCount(reminders.filter((reminder) => !reminder.completedAt).length);
+        setProfile(ownerProfile);
       })
       .catch(() => {});
     import('expo-notifications').then(({ getPermissionsAsync }) => getPermissionsAsync())
@@ -68,6 +69,20 @@ export default function YouScreen() {
       setPickerVisible(false);
     } catch {
       Alert.alert('Area not saved', 'Please try choosing your discovery area again.');
+    }
+  }
+
+  async function saveProfile() {
+    setProfileSaving(true);
+    setProfileMessage('');
+    try {
+      const saved = await saveOwnerProfile(profile);
+      setProfile(saved);
+      setProfileMessage('Profile saved on this device.');
+    } catch {
+      setProfileMessage('Profile could not be saved. Try again.');
+    } finally {
+      setProfileSaving(false);
     }
   }
 
@@ -135,6 +150,7 @@ export default function YouScreen() {
       } else {
         const syncedAt = new Date().toISOString();
         await saveLastSyncedAt(syncedAt);
+        setProfile(await getOwnerProfile());
         setLastSynced(new Date(syncedAt).toLocaleString());
       }
     } catch (error) {
@@ -161,40 +177,51 @@ export default function YouScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]} keyboardShouldPersistTaps="handled">
         <ScreenHeader title="You" description="Your Pawximity, kept close." />
 
-        <View style={styles.summary}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Default discovery area: ${area}. Change area`} onPress={() => setPickerVisible(true)} style={styles.areaButton}>
+        <View style={styles.profileCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Your profile</Text>
+          <OptionalPhotoControl
+            uri={profile.photoUri}
+            initials={profile.displayName || 'You'}
+            label="profile photo"
+            onChange={(photoUri) => setProfile((current) => ({ ...current, photoUri }))}
+          />
+          <Text style={styles.fieldLabel}>Your name</Text>
+          <TextInput
+            accessibilityLabel="Your name, optional"
+            autoCapitalize="words"
+            onChangeText={(displayName) => setProfile((current) => ({ ...current, displayName }))}
+            placeholder="Name to show on your profile"
+            placeholderTextColor={colors.textTertiary}
+            style={styles.backupInput}
+            value={profile.displayName}
+          />
+          <Text style={styles.fieldLabel}>Home city or area</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Home area: ${profile.homeArea}. Change home area`} onPress={() => setProfilePickerVisible(true)} style={styles.areaButton}>
             <Ionicons accessible={false} name="location-outline" size={20} color={colors.primary} />
-            <View style={styles.areaCopy}>
-              <Text style={styles.label}>Your discovery area</Text>
-              <Text style={styles.areaName}>{area}</Text>
-            </View>
-            <Ionicons accessible={false} name="chevron-forward" size={18} color={colors.textSecondary} />
+            <Text style={styles.areaName}>{profile.homeArea}</Text>
+            <Ionicons accessible={false} name="chevron-down" size={18} color={colors.textSecondary} />
           </Pressable>
-          <View style={styles.counts}>
-            <View style={styles.countItem}><Text style={styles.count}>{savedCount}</Text><Text style={styles.countLabel}>Saved</Text></View>
-            <View style={styles.countDivider} />
-            <View style={styles.countItem}><Text style={styles.count}>{petCount}</Text><Text style={styles.countLabel}>Pets</Text></View>
-            <View style={styles.countDivider} />
-            <View style={styles.countItem}><Text style={styles.count}>{reminderCount}</Text><Text style={styles.countLabel}>Open reminders</Text></View>
-          </View>
+          <Text style={styles.backupHint}>Photo is optional and stays on this device.</Text>
+          {profileMessage ? <Text accessibilityLiveRegion="polite" style={profileMessage.startsWith('Profile could') ? styles.backupError : styles.backupStatus}>{profileMessage}</Text> : null}
+          <Button label={profileSaving ? 'Saving…' : 'Save profile'} onPress={() => { void saveProfile(); }} disabled={profileSaving} />
         </View>
 
         <View style={styles.backupCard}>
           <View style={styles.backupHeading}>
             <View style={styles.backupIcon}><Ionicons accessible={false} name="cloud-outline" size={22} color={colors.primary} /></View>
             <View style={styles.backupCopy}>
-              <Text accessibilityRole="header" style={styles.backupTitle}>Cloud Backup (Optional)</Text>
-              <Text style={styles.backupDescription}>Keep your pets, reminders, and saved places backed up across devices.</Text>
+              <Text accessibilityRole="header" style={styles.backupTitle}>Account &amp; cloud backup</Text>
+              <Text style={styles.backupDescription}>Create an account or sign in to back up your profile, pets, reminders, and saved places.</Text>
             </View>
           </View>
           <Text style={styles.backupHint}>Sync adds and updates records; deletions aren’t synced yet.</Text>
           {backupUserEmail ? (
             <>
               <Text style={styles.backupStatus}>Signed in as {backupUserEmail}</Text>
-              <Text style={styles.backupStatus}>Last synced: {lastSynced ?? 'Not synced yet'}</Text>
+              <View style={styles.syncStatusRow}><Text style={styles.backupStatus}>Last synced: </Text><Text style={styles.backupMetadata}>{lastSynced ?? 'Not synced yet'}</Text></View>
               <View style={styles.backupActions}>
                 <Button label={backupBusy ? 'Syncing…' : 'Sync now'} onPress={() => { void runBackupSync(); }} disabled={backupBusy} />
                 <Button label="Sign out" variant="secondary" onPress={() => { void leaveBackup(); }} disabled={backupBusy} />
@@ -235,14 +262,15 @@ export default function YouScreen() {
                 textContentType="emailAddress"
                 value={backupEmail}
               />
-              <Text style={styles.backupHint}>We’ll email you a one-time 6-digit sign-in code. Your data stays on this device until you choose to sync.</Text>
-              <Button label={backupBusy ? 'Sending code…' : 'Send sign-in code'} onPress={() => { void requestCode(); }} disabled={backupBusy || !backupEmail.trim().includes('@')} />
+              <Text style={styles.backupHint}>New to Pawximity? We’ll create your account after you verify your email. Returning? The same code signs you in. Your data stays here until you choose to sync.</Text>
+              <Button label={backupBusy ? 'Sending code…' : 'Create account or sign in'} onPress={() => { void requestCode(); }} disabled={backupBusy || !backupEmail.trim().includes('@')} />
             </>
           )}
           {backupError ? <Text accessibilityRole="alert" style={styles.backupError}>{backupError}</Text> : null}
         </View>
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>Your settings</Text>
+        <UtilityRow icon="location-outline" title="Discovery area" detail={area} onPress={() => setPickerVisible(true)} />
         <UtilityRow icon="notifications-outline" title="Notification permissions" detail={notificationStatus} onPress={() => { void manageNotifications(); }} />
         <UtilityRow icon="information-circle-outline" title="About Pawximity" detail="About, data & verification standards" onPress={() => Alert.alert(
           'About Pawximity',
@@ -250,6 +278,7 @@ export default function YouScreen() {
         )} />
       </ScrollView>
       <AreaPicker visible={pickerVisible} selectedArea={area} onClose={() => setPickerVisible(false)} onSelect={(selectedArea) => { void chooseArea(selectedArea); }} />
+      <AreaPicker visible={profilePickerVisible} selectedArea={profile.homeArea} onClose={() => setProfilePickerVisible(false)} onSelect={(homeArea) => { setProfile((current) => ({ ...current, homeArea })); setProfilePickerVisible(false); }} />
     </Screen>
   );
 }
@@ -265,17 +294,10 @@ function UtilityRow({ icon, title, detail, onPress }: { icon: React.ComponentPro
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.md, paddingBottom: 136 },
-  summary: { marginTop: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border },
-  areaButton: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  areaCopy: { flex: 1, gap: 2 },
-  label: { ...typography.caption, color: colors.textSecondary },
-  areaName: { ...typography.h3, color: colors.textPrimary },
-  counts: { minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  countItem: { alignItems: 'center', gap: 2 },
-  count: { ...typography.h2, color: colors.textPrimary },
-  countLabel: { ...typography.caption, color: colors.textSecondary },
-  countDivider: { height: 32, width: 1, backgroundColor: colors.border },
+  content: { gap: spacing.md },
+  profileCard: { gap: spacing.sm, marginTop: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border },
+  areaButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.background },
+  areaName: { ...typography.h3, color: colors.textPrimary, flex: 1 },
   backupCard: { gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border },
   backupHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   backupIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
@@ -283,6 +305,9 @@ const styles = StyleSheet.create({
   backupTitle: { ...typography.h3, color: colors.textPrimary },
   backupDescription: { ...typography.bodySmall, color: colors.textSecondary },
   backupStatus: { ...typography.bodySmall, color: colors.textSecondary },
+  backupMetadata: { ...typography.tabular, color: colors.textSecondary, flexShrink: 1 },
+  syncStatusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  fieldLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textPrimary, marginTop: spacing.xs },
   backupHint: { ...typography.caption, color: colors.textSecondary },
   backupInput: { minHeight: 52, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, color: colors.textPrimary, ...typography.body },
   backupActions: { gap: spacing.sm },

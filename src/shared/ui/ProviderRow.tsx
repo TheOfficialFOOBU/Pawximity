@@ -234,6 +234,7 @@ const styles = StyleSheet.create({
   },
   mainAction: {
     flex: 1,
+    minHeight: 48,
   },
   pressed: {
     opacity: 0.86,
@@ -307,11 +308,10 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   tabularText: {
-    fontFamily: fonts.tabular,
+    fontFamily: fonts.tabularMedium,
     fontVariant: ['tabular-nums'],
   },
   priceText: {
-    fontFamily: fonts.medium,
     color: colors.textPrimary,
   },
   metaSeparator: {

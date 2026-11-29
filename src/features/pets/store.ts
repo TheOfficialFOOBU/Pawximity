@@ -11,10 +11,11 @@ export type PetProfile = {
   ageLabel: string | null;
   weightKg: number | null;
   careNotes: string | null;
+  photoUri: string | null;
   updatedAt: string;
 };
 
-export type PetProfileInput = Omit<PetProfile, 'id' | 'updatedAt'>;
+export type PetProfileInput = Omit<PetProfile, 'id' | 'updatedAt' | 'photoUri'> & { photoUri?: string | null };
 
 export type ReminderCategory = 'Vaccine' | 'Deworming' | 'Tick & Flea' | 'Grooming' | 'Checkup';
 
@@ -41,6 +42,7 @@ type PetRow = {
   age_label: string | null;
   weight_kg: number | null;
   care_notes: string | null;
+  photo_uri: string | null;
   updated_at: string;
 };
 
@@ -63,8 +65,12 @@ function getDatabase() {
     databasePromise = openDatabaseAsync('pawximity.db')
       .then(async (database) => {
         await database.execAsync(
-          'PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS pets (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, species TEXT NOT NULL, breed TEXT, birth_date TEXT, age_label TEXT, weight_kg REAL, care_notes TEXT, updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS care_reminders (id TEXT PRIMARY KEY NOT NULL, pet_id TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE, title TEXT NOT NULL, category TEXT NOT NULL, due_date TEXT NOT NULL, repeat_interval_days INTEGER, completed_at TEXT, notification_id TEXT, updated_at TEXT NOT NULL)',
+          'PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS pets (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, species TEXT NOT NULL, breed TEXT, birth_date TEXT, age_label TEXT, weight_kg REAL, care_notes TEXT, photo_uri TEXT, updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS care_reminders (id TEXT PRIMARY KEY NOT NULL, pet_id TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE, title TEXT NOT NULL, category TEXT NOT NULL, due_date TEXT NOT NULL, repeat_interval_days INTEGER, completed_at TEXT, notification_id TEXT, updated_at TEXT NOT NULL)',
         );
+        const petColumns = await database.getAllAsync<{ name: string }>('PRAGMA table_info(pets)');
+        if (!petColumns.some(({ name }) => name === 'photo_uri')) {
+          await database.execAsync('ALTER TABLE pets ADD COLUMN photo_uri TEXT');
+        }
         const reminderColumns = await database.getAllAsync<{ name: string }>('PRAGMA table_info(care_reminders)');
         if (!reminderColumns.some(({ name }) => name === 'updated_at')) {
           await database.execAsync("ALTER TABLE care_reminders ADD COLUMN updated_at TEXT; UPDATE care_reminders SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE updated_at IS NULL;");
@@ -89,6 +95,7 @@ function fromRow(row: PetRow): PetProfile {
     ageLabel: row.age_label,
     weightKg: row.weight_kg,
     careNotes: row.care_notes,
+    photoUri: row.photo_uri ?? null,
     updatedAt: row.updated_at,
   };
 }
@@ -104,14 +111,15 @@ export async function createPet(input: PetProfileInput): Promise<PetProfile> {
   if (!name) throw new Error('A pet name is required.');
   const pet: PetProfile = {
     ...input,
+    photoUri: input.photoUri ?? null,
     id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     name,
     updatedAt: new Date().toISOString(),
   };
   const database = await getDatabase();
   await database.runAsync(
-    'INSERT INTO pets (id, name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    pet.id, pet.name, pet.species, pet.breed, pet.birthDate, pet.ageLabel, pet.weightKg, pet.careNotes, pet.updatedAt,
+    'INSERT INTO pets (id, name, species, breed, birth_date, age_label, weight_kg, care_notes, photo_uri, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    pet.id, pet.name, pet.species, pet.breed, pet.birthDate, pet.ageLabel, pet.weightKg, pet.careNotes, pet.photoUri, pet.updatedAt,
   );
   return pet;
 }
@@ -121,8 +129,8 @@ export async function updatePet(id: string, input: PetProfileInput): Promise<voi
   if (!name) throw new Error('A pet name is required.');
   const database = await getDatabase();
   await database.runAsync(
-    'UPDATE pets SET name = ?, species = ?, breed = ?, birth_date = ?, age_label = ?, weight_kg = ?, care_notes = ?, updated_at = ? WHERE id = ?',
-    name, input.species, input.breed, input.birthDate, input.ageLabel, input.weightKg, input.careNotes, new Date().toISOString(), id,
+    'UPDATE pets SET name = ?, species = ?, breed = ?, birth_date = ?, age_label = ?, weight_kg = ?, care_notes = ?, photo_uri = ?, updated_at = ? WHERE id = ?',
+    name, input.species, input.breed, input.birthDate, input.ageLabel, input.weightKg, input.careNotes, input.photoUri ?? null, new Date().toISOString(), id,
   );
 }
 
@@ -131,8 +139,8 @@ export async function restoreBackupPets(pets: PetProfile[]): Promise<void> {
   await database.withExclusiveTransactionAsync(async (transaction) => {
     for (const pet of pets) {
       await transaction.runAsync(
-        'INSERT INTO pets (id, name, species, breed, birth_date, age_label, weight_kg, care_notes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, species = excluded.species, breed = excluded.breed, birth_date = excluded.birth_date, age_label = excluded.age_label, weight_kg = excluded.weight_kg, care_notes = excluded.care_notes, updated_at = excluded.updated_at',
-        pet.id, pet.name, pet.species, pet.breed, pet.birthDate, pet.ageLabel, pet.weightKg, pet.careNotes, pet.updatedAt,
+        'INSERT INTO pets (id, name, species, breed, birth_date, age_label, weight_kg, care_notes, photo_uri, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, species = excluded.species, breed = excluded.breed, birth_date = excluded.birth_date, age_label = excluded.age_label, weight_kg = excluded.weight_kg, care_notes = excluded.care_notes, photo_uri = COALESCE(excluded.photo_uri, pets.photo_uri), updated_at = excluded.updated_at',
+        pet.id, pet.name, pet.species, pet.breed, pet.birthDate, pet.ageLabel, pet.weightKg, pet.careNotes, pet.photoUri ?? null, pet.updatedAt,
       );
     }
   });

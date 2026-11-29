@@ -10,7 +10,6 @@ import {
 import {
   borders,
   colors,
-  fonts,
   iconSizes,
   radii,
   spacing,
@@ -99,8 +98,7 @@ const styles = StyleSheet.create({
     opacity: 0.86,
   },
   label: {
-    ...typography.bodySmall,
-    fontFamily: fonts.medium,
+    ...typography.control,
   },
   selectedLabel: {
     color: status.primary.text,
