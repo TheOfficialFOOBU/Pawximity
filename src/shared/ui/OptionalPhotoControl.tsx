@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { pickOptionalPhoto } from '@/shared/utils/pickOptionalPhoto';
@@ -30,7 +31,7 @@ export function OptionalPhotoControl({ uri, initials, label, onChange }: Optiona
   return (
     <View style={styles.row}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${uri ? 'Change' : 'Add'} ${label.toLowerCase()}`} disabled={busy} onPress={() => { void choosePhoto(); }} style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}>
-        {uri ? <Image accessibilityLabel={`${label} photo preview`} source={{ uri }} style={styles.avatar} /> : <Text style={styles.initials}>{initials.slice(0, 2).toUpperCase() || '?'}</Text>}
+        {uri ? <Image accessibilityLabel={`${label} photo preview`} source={{ uri }} style={styles.avatar} /> : initials.trim() ? <Text style={styles.initials}>{initials.slice(0, 2).toUpperCase()}</Text> : <Ionicons accessible={false} name="person-outline" size={30} color={colors.leaf800} />}
       </Pressable>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => { void choosePhoto(); }} style={({ pressed }) => [styles.action, pressed && styles.pressed]}>

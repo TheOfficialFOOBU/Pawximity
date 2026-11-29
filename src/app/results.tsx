@@ -226,6 +226,7 @@ export default function ResultsRoute() {
         name={item.name}
         serviceLabel={categoryInfo?.name ?? undefined}
         categoryIcon={categoryInfo?.icon}
+        hasCoordinates={item.latitude !== null && item.longitude !== null}
         services={providerServices[item.id] ?? []}
         verified={item.verification_status === 'verified'}
         areaLabel={[
@@ -279,7 +280,7 @@ export default function ResultsRoute() {
               style={styles.searchInput}
               onChangeText={setQuery}
               onSubmitEditing={submitSearch}
-              placeholder={category ? `Search ${category} services` : undefined}
+              placeholder="Search name or service..."
               value={query}
             />
             <View style={styles.viewToggle}>

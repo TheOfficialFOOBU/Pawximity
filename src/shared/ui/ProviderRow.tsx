@@ -40,6 +40,7 @@ type ProviderRowProps = {
   verified?: boolean;
   availability?: ProviderAvailability;
   areaLabel?: string;
+  hasCoordinates?: boolean;
   distanceLabel?: string;
   rating?: ProviderRating;
   priceLabel?: string;
@@ -62,6 +63,7 @@ export function ProviderRow({
   verified = false,
   availability,
   areaLabel,
+  hasCoordinates = false,
   distanceLabel,
   rating,
   priceLabel,
@@ -71,7 +73,14 @@ export function ProviderRow({
   style,
 }: ProviderRowProps) {
   const metaItems: MetaItem[] = [];
-  const locationLabel = areaLabel || 'Location unavailable';
+  const locationLabel = areaLabel || (hasCoordinates ? 'Philippines · Pinned on map' : 'Location unavailable');
+  const categoryTint = serviceLabel === 'Grooming'
+    ? [colors.clay100, colors.clay800]
+    : serviceLabel === 'Pet Pharmacy'
+      ? [colors.cobalt100, colors.cobalt800]
+      : serviceLabel === 'Boarding & Daycare'
+        ? [colors.clay100, colors.clay800]
+        : [colors.lagoon100, colors.lagoon700];
 
   if (rating) {
     metaItems.push({
@@ -118,8 +127,8 @@ export function ProviderRow({
 
   const content = (
     <View style={styles.content}>
-      <View style={styles.categoryIcon}>
-        <Ionicons accessible={false} importantForAccessibility="no" name={categoryIcon} size={iconSizes.lg} color={colors.primary} />
+      <View style={[styles.categoryIcon, { backgroundColor: categoryTint[0] }]}>
+        <Ionicons accessible={false} importantForAccessibility="no" name={categoryIcon} size={iconSizes.lg} color={categoryTint[1]} />
       </View>
       <View style={styles.textColumn}>
         <Text style={styles.name}>{name}</Text>

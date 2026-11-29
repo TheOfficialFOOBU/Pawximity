@@ -241,7 +241,7 @@ export default function PetsScreen() {
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Edit owner profile" onPress={() => router.navigate('/you')} style={styles.ownerCard}>
           <View style={styles.ownerAvatar}>
-            {ownerProfile.photoUri ? <Image accessibilityLabel="Owner profile photo" source={{ uri: ownerProfile.photoUri }} style={styles.petAvatarImage} /> : <Text style={styles.petAvatarFallback}>{ownerProfile.displayName.trim().split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'Y'}</Text>}
+            {ownerProfile.photoUri ? <Image accessibilityLabel="Owner profile photo" source={{ uri: ownerProfile.photoUri }} style={styles.petAvatarImage} /> : ownerProfile.displayName.trim() ? <Text style={styles.petAvatarFallback}>{ownerProfile.displayName.trim().split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</Text> : <Ionicons accessible={false} name="person-outline" size={28} color={colors.leaf800} />}
           </View>
           <View style={styles.ownerCopy}>
             <Text style={styles.ownerName}>{ownerProfile.displayName || 'Add your name'}</Text>

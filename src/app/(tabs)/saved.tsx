@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getServiceCategory } from '@/constants/service-categories';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { getBackupUser } from '@/features/sync/backup';
-import { colors, radii, spacing, typography } from '@/shared/theme/tokens';
+import { spacing } from '@/shared/theme/tokens';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { LoadingState } from '@/shared/ui/LoadingState';
@@ -29,12 +29,6 @@ export default function SavedScreen() {
     <Screen>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]} showsVerticalScrollIndicator={false}>
         <ScreenHeader title="Saved" description="Your trusted places, close at hand." />
-        {signedIn === false ? (
-          <Pressable accessibilityRole="button" onPress={() => router.navigate('/you')} style={styles.accountPrompt}>
-            <Text style={styles.accountPromptText}>Create an account or sign in on You to back up your saved providers.</Text>
-            <Text style={styles.accountPromptAction}>Go to You</Text>
-          </Pressable>
-        ) : null}
         {loading ? <LoadingState message="Loading saved providers..." /> : null}
         {error ? (
           <ErrorState
@@ -89,7 +83,4 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
-  accountPrompt: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.lagoon100 },
-  accountPromptText: { ...typography.bodySmall, color: colors.lagoon950, flex: 1 },
-  accountPromptAction: { ...typography.caption, color: colors.lagoon800 },
 });

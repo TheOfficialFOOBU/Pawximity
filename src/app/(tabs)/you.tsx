@@ -184,7 +184,7 @@ export default function YouScreen() {
           <Text accessibilityRole="header" style={styles.sectionTitle}>Your profile</Text>
           <OptionalPhotoControl
             uri={profile.photoUri}
-            initials={profile.displayName || 'You'}
+            initials={profile.displayName}
             label="profile photo"
             onChange={(photoUri) => setProfile((current) => ({ ...current, photoUri }))}
           />
@@ -217,7 +217,7 @@ export default function YouScreen() {
               <Text style={styles.backupDescription}>Create an account or sign in to back up your profile, pets, reminders, and saved places.</Text>
             </View>
           </View>
-          <Text style={styles.backupHint}>Sync adds and updates records; deletions aren’t synced yet.</Text>
+          <Text style={styles.backupHint}>Back up your profile, pets, reminders, and saved places across devices.</Text>
           {backupUserEmail ? (
             <>
               <Text style={styles.backupStatus}>Signed in as {backupUserEmail}</Text>

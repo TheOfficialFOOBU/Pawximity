@@ -20,6 +20,13 @@ export function CategoryRailItem({
   selected,
   onPress,
 }: CategoryRailItemProps) {
+  const tint = {
+    veterinary: [colors.lagoon100, colors.lagoon700],
+    grooming: [colors.clay100, colors.clay800],
+    'pet-pharmacy': [colors.cobalt100, colors.cobalt800],
+    'boarding-daycare': [colors.clay100, colors.clay800],
+  }[category.id] ?? [colors.primarySoft, colors.primary];
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,17 +37,18 @@ export function CategoryRailItem({
       android_ripple={{ color: colors.primarySoft }}
       style={({ pressed }) => [
         styles.base,
+        { backgroundColor: tint[0], borderColor: colors.border },
         selected && styles.selected,
         pressed && styles.pressed,
       ]}
     >
-      <View style={styles.iconWrapper}>
+      <View style={[styles.iconWrapper, { backgroundColor: tint[1] }]}>
         <Ionicons
           accessible={false}
           importantForAccessibility="no"
           name={category.icon}
           size={iconSizes.lg}
-          color={colors.textPrimary}
+          color={colors.surface}
         />
       </View>
       <Text numberOfLines={2} style={[styles.label, selected ? styles.selectedLabel : styles.unselectedLabel]}>{category.name}</Text>

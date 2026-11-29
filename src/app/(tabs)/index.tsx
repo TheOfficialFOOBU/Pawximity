@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
 import {
   Keyboard,
   Pressable,
@@ -14,6 +13,7 @@ import {
 import { serviceCategories } from '@/constants/service-categories';
 import {
   colors,
+  fonts,
   radii,
   spacing,
   typography,
@@ -63,22 +63,19 @@ export default function DiscoverScreen() {
         </View>
 
         <View style={styles.editorialCard}>
+          <View accessible={false} style={styles.editorialLayer} />
+          <View accessible={false} style={styles.editorialOrb} />
           <View style={styles.editorialCopy}>
+            <Text style={styles.editorialBadge}>Nationwide Pet Directory</Text>
             <Text accessibilityRole="header" style={styles.editorialTitle}>Good care, closer to home.</Text>
             <Text style={styles.editorialDescription}>
-              Explore care {location === 'All Philippines' ? 'across the Philippines' : `around ${location}`}, from everyday needs to urgent support.
+              Find care {location === 'All Philippines' ? 'across the Philippines' : `around ${location}`}, for everyday needs and urgent support.
             </Text>
             <Pressable accessibilityRole="button" onPress={() => openResults({ location })} style={styles.editorialAction}>
-              <Text style={styles.editorialActionLabel}>Browse all</Text>
-              <Ionicons accessible={false} importantForAccessibility="no" name="arrow-forward" size={14} color={colors.surface} />
+              <Text style={styles.editorialActionLabel}>Explore all providers</Text>
+              <Ionicons accessible={false} importantForAccessibility="no" name="arrow-forward" size={14} color={colors.lagoon950} />
             </Pressable>
           </View>
-          <Svg width={132} height={132} viewBox="0 0 132 132" accessible={false} importantForAccessibility="no">
-            <Circle cx="74" cy="66" r="48" fill="none" stroke={colors.lagoon100} strokeWidth="1.5" opacity="0.35" />
-            <Circle cx="74" cy="66" r="35" fill="none" stroke={colors.lagoon100} strokeWidth="1.5" opacity="0.55" />
-            <Path d="M74 18a48 48 0 0 1 44 29M26 66a48 48 0 0 1 20-39M74 114a48 48 0 0 1-38-19" fill="none" stroke={colors.lagoon100} strokeWidth="4" strokeLinecap="round" />
-            <Circle cx="74" cy="66" r="4" fill={colors.lagoon100} />
-          </Svg>
         </View>
 
         {/* Categories */}
@@ -146,26 +143,29 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   editorialCard: {
-    minHeight: 176,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
+    minHeight: 236,
+    justifyContent: 'center',
+    overflow: 'hidden',
+    padding: spacing.lg,
     backgroundColor: colors.lagoon950,
     borderRadius: radii.lg,
-    gap: spacing.sm,
   },
   editorialCopy: {
-    flex: 1,
+    zIndex: 1,
     gap: spacing.sm,
   },
+  editorialLayer: { position: 'absolute', width: 220, height: 220, right: -70, top: -90, borderRadius: 110, backgroundColor: colors.lagoon800 },
+  editorialOrb: { position: 'absolute', width: 150, height: 150, right: -36, bottom: -85, borderRadius: 75, backgroundColor: colors.lagoon700 },
+  editorialBadge: { alignSelf: 'flex-start', overflow: 'hidden', ...typography.caption, color: colors.clayInk900, fontFamily: fonts.semibold, backgroundColor: colors.clay100, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill },
   editorialTitle: {
-    ...typography.h1,
-    color: colors.primarySoft,
-    maxWidth: 200,
+    ...typography.display,
+    color: colors.surface,
+    maxWidth: 280,
   },
   editorialDescription: {
     ...typography.bodySmall,
     color: colors.surface,
+    maxWidth: 280,
   },
   editorialAction: {
     alignSelf: 'flex-start',
@@ -173,14 +173,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.clay100,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     marginTop: spacing.xs,
   },
   editorialActionLabel: {
     ...typography.caption,
-    color: colors.surface,
+    color: colors.lagoon950,
+    fontFamily: fonts.semibold,
   },
   emergencySection: {
     gap: spacing.sm,
