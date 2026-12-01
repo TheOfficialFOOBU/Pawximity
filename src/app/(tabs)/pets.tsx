@@ -348,7 +348,8 @@ export default function PetsScreen() {
             </View>
             <OptionalPhotoControl
               uri={form.photoUri ?? null}
-              initials={form.name || form.species}
+              initials={form.name}
+              fallbackIcon="paw"
               label="pet photo"
               onChange={(photoUri) => setForm((current) => ({ ...current, photoUri }))}
             />

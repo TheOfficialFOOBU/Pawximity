@@ -1,39 +1,39 @@
 import type { TextStyle } from 'react-native';
 
-/** Tidepool Atlas primitive and semantic light-theme values. */
+/** Borderless Sunlit primitive and semantic light-theme values. */
 export const colors = {
-  lagoon950: '#173B36',
-  lagoon800: '#174C43',
-  lagoon700: '#006B5E',
-  lagoon100: '#DDF2EC',
-  mist50: '#F3F8F6',
+  lagoon950: '#0D3B36',
+  lagoon800: '#0D3B36',
+  lagoon700: '#0D3B36',
+  lagoon100: '#E6F0ED',
+  mist50: '#F7F6F2',
   white: '#FFFFFF',
-  slateGreen700: '#3E5A54',
-  leaf800: '#245D43',
-  cobalt800: '#234FA3',
-  cobalt100: '#E8F0FF',
-  clay800: '#9D3E2D',
-  clay100: '#FCEDE8',
-  emergency800: '#A12B22',
-  emergency50: '#FFF0ED',
-  clayInk900: '#7A3528',
-  cobaltInk900: '#183B74',
-  borderDefault: '#C5D5D0',
+  slateGreen700: '#3E514C',
+  leaf800: '#0D3B36',
+  cobalt800: '#1D56B8',
+  cobalt100: '#E7EEFA',
+  clay800: '#D9821B',
+  clay100: '#FBEAD2',
+  emergency800: '#C93B2B',
+  emergency50: '#FBE9E5',
+  clayInk900: '#201307',
+  cobaltInk900: '#163D7B',
+  borderDefault: '#D8D7D1',
   focusOuter: '#FFFFFF',
-  primary: '#174C43',
-  primarySoft: '#DDF2EC',
-  background: '#F3F8F6',
+  primary: '#0D3B36',
+  primarySoft: '#E6F0ED',
+  background: '#F7F6F2',
   surface: '#FFFFFF',
-  textPrimary: '#173B36',
-  textSecondary: '#3E5A54',
-  textTertiary: '#3E5A54',
-  disabled: '#3E5A54',
-  border: '#C5D5D0',
-  success: '#245D43',
-  warning: '#9D3E2D',
-  error: '#A12B22',
-  emergency: '#A12B22',
-  emergencySoft: '#FFF0ED',
+  textPrimary: '#0D3B36',
+  textSecondary: '#3E514C',
+  textTertiary: '#3E514C',
+  disabled: '#3E514C',
+  border: '#D8D7D1',
+  success: '#0D3B36',
+  warning: '#D9821B',
+  error: '#C93B2B',
+  emergency: '#C93B2B',
+  emergencySoft: '#FBE9E5',
 } as const;
 
 export const spacing = {
@@ -51,7 +51,7 @@ export const radii = {
   xs: 4,
   sm: 8,
   md: 12,
-  lg: 18,
+  lg: 16,
   xl: 24,
   pill: 999,
 } as const;
@@ -60,8 +60,8 @@ export const shadows = {
   card: {
     shadowColor: colors.lagoon950,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
     elevation: 2,
   },
   overlay: {
@@ -75,16 +75,16 @@ export const shadows = {
 
 export const overlays = {
   floating: {
-    backgroundColor: 'rgba(243, 248, 246, 0.86)',
-    borderColor: 'rgba(197, 213, 208, 0.92)',
+    backgroundColor: 'rgba(247, 246, 242, 0.86)',
+    borderColor: 'rgba(216, 215, 209, 0.92)',
     borderWidth: 1,
   },
   sheet: {
     backgroundColor: 'rgba(255, 255, 255, 0.98)',
-    borderColor: 'rgba(197, 213, 208, 0.92)',
+    borderColor: 'rgba(216, 215, 209, 0.92)',
     borderWidth: 1,
   },
-  scrim: 'rgba(23, 59, 54, 0.38)',
+  scrim: 'rgba(13, 59, 54, 0.38)',
 } as const;
 
 export const borders = {
@@ -127,20 +127,20 @@ export const typography = {
 
 /** WCAG relative-luminance ratios from docs/DESIGN-SYSTEM.md. */
 export const contrastPairs = {
-  primaryOnCanvas: { foreground: '#173B36', background: '#F3F8F6', ratio: 11.41 },
-  primaryOnCard: { foreground: '#173B36', background: '#FFFFFF', ratio: 12.24 },
-  secondaryOnCanvas: { foreground: '#3E5A54', background: '#F3F8F6', ratio: 7.00 },
-  secondaryOnCard: { foreground: '#3E5A54', background: '#FFFFFF', ratio: 7.51 },
-  whiteOnAction: { foreground: '#FFFFFF', background: '#174C43', ratio: 9.76 },
-  whiteOnLagoonAccent: { foreground: '#FFFFFF', background: '#006B5E', ratio: 6.43 },
-  whiteOnLeaf: { foreground: '#FFFFFF', background: '#245D43', ratio: 7.72 },
-  whiteOnCobalt: { foreground: '#FFFFFF', background: '#234FA3', ratio: 7.72 },
-  whiteOnClay: { foreground: '#FFFFFF', background: '#9D3E2D', ratio: 6.64 },
-  whiteOnEmergency: { foreground: '#FFFFFF', background: '#A12B22', ratio: 7.28 },
-  primaryOnLagoon: { foreground: '#173B36', background: '#DDF2EC', ratio: 10.49 },
-  cobaltInkOnCobalt: { foreground: '#183B74', background: '#E8F0FF', ratio: 9.57 },
-  clayInkOnClay: { foreground: '#7A3528', background: '#FCEDE8', ratio: 7.78 },
-  emergencyOnEmergency: { foreground: '#A12B22', background: '#FFF0ED', ratio: 6.57 },
+  primaryOnCanvas: { foreground: '#0D3B36', background: '#F7F6F2', ratio: 11.45 },
+  primaryOnCard: { foreground: '#0D3B36', background: '#FFFFFF', ratio: 12.38 },
+  secondaryOnCanvas: { foreground: '#3E514C', background: '#F7F6F2', ratio: 7.81 },
+  secondaryOnCard: { foreground: '#3E514C', background: '#FFFFFF', ratio: 8.45 },
+  whiteOnAction: { foreground: '#FFFFFF', background: '#0D3B36', ratio: 12.38 },
+  whiteOnLagoonAccent: { foreground: '#FFFFFF', background: '#0D3B36', ratio: 12.38 },
+  whiteOnLeaf: { foreground: '#FFFFFF', background: '#0D3B36', ratio: 12.38 },
+  whiteOnCobalt: { foreground: '#FFFFFF', background: '#1D56B8', ratio: 6.83 },
+  whiteOnClay: { foreground: '#201307', background: '#D9821B', ratio: 6.18 },
+  whiteOnEmergency: { foreground: '#FFFFFF', background: '#C93B2B', ratio: 5.07 },
+  primaryOnLagoon: { foreground: '#0D3B36', background: '#FBEAD2', ratio: 10.50 },
+  cobaltInkOnCobalt: { foreground: '#163D7B', background: '#E7EEFA', ratio: 9.06 },
+  clayInkOnClay: { foreground: '#201307', background: '#FBEAD2', ratio: 15.38 },
+  emergencyOnEmergency: { foreground: '#C93B2B', background: '#F7F6F2', ratio: 4.69 },
 } as const;
 
 export const status = {

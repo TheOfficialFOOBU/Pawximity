@@ -103,9 +103,8 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingLeft: spacing.md,
     paddingRight: spacing.xs,
-    borderWidth: borders.width,
-    borderColor: 'transparent',
-    borderRadius: radii.lg,
+    borderWidth: 0,
+    borderRadius: radii.pill,
     ...shadows.card,
   },
   focused: {

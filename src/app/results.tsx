@@ -48,11 +48,12 @@ export default function ResultsRoute() {
   const insets = useSafeAreaInsets();
   const { isSaved, toggle } = useSavedProviders();
   const { area: savedArea, selectArea } = useSelectedArea();
-  const { query: routeQuery, category, location, pathway } = useLocalSearchParams<{
+  const { query: routeQuery, category, location, pathway, view } = useLocalSearchParams<{
     query?: string;
     category?: string;
     location?: string;
     pathway?: string;
+    view?: string;
   }>();
   const [query, setQuery] = useState(routeQuery ?? '');
   const [areaOpen, setAreaOpen] = useState(false);
@@ -60,7 +61,7 @@ export default function ResultsRoute() {
   const [emergencyEntries, setEmergencyEntries] = useState<PublicEmergencyEntry[]>([]);
   const [providerServices, setProviderServices] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>(view === 'map' ? 'map' : 'list');
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);

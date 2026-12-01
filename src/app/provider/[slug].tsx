@@ -11,6 +11,7 @@ import {
   fonts,
   iconSizes,
   radii,
+  shadows,
   spacing,
   typography,
 } from '@/shared/theme/tokens';
@@ -261,7 +262,7 @@ export default function ProviderProfileRoute() {
   const phone = provider.phone;
   const website = provider.website;
   const showDirectoryDetails = provider.verification_status !== 'verified'
-    && !servicesLoading && !servicesError && services.length === 0 && !hasValidHours && !phone && hasCoordinates;
+    && !servicesLoading && !servicesError && services.length === 0 && !hasValidHours;
 
   const actions: Action[] = [];
 
@@ -478,16 +479,10 @@ export default function ProviderProfileRoute() {
 
         {showDirectoryDetails ? (
           <View style={styles.directoryCard}>
-            <Text style={styles.sectionTitle}>Directory details</Text>
-            <Text style={styles.directoryCoordinates}>{coordinateLabel}</Text>
+            <Text style={styles.sectionTitle}>Directory Details</Text>
+            <Text style={styles.directoryCoordinates}>{coordinateLabel ?? locationLabel}</Text>
             <Text style={styles.directoryNote}>Community listing from OpenStreetMap. Details may be incomplete.</Text>
-            <Button
-              label="View on map / Get directions"
-              variant="secondary"
-              onPress={() => {
-                if (mapUrl) void Linking.openURL(mapUrl).catch(() => undefined);
-              }}
-            />
+            {mapUrl ? <Button label="View on map / Get directions" variant="secondary" onPress={() => { void Linking.openURL(mapUrl).catch(() => undefined); }} /> : null}
           </View>
         ) : null}
 
@@ -614,7 +609,10 @@ const styles = StyleSheet.create({
   },
   profileHero: {
     gap: spacing.sm,
-    paddingTop: spacing.xs,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    ...shadows.card,
   },
   coverFrame: { width: '100%', overflow: 'hidden', borderRadius: radii.lg },
   coverFramePhoto: { aspectRatio: 16 / 9, backgroundColor: colors.lagoon100 },
@@ -684,7 +682,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
-  directoryCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderWidth: borders.width, borderColor: colors.border, borderRadius: radii.lg },
+  directoryCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
   directoryCoordinates: { ...typography.tabular, color: colors.textPrimary },
   directoryNote: { ...typography.bodySmall, color: colors.textSecondary },
   detailIcon: {

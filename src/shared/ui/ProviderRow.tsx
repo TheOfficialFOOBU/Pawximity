@@ -15,6 +15,7 @@ import {
   fonts,
   iconSizes,
   radii,
+  shadows,
   spacing,
   typography,
   type StatusTone,
@@ -61,7 +62,7 @@ export function getProviderCategoryTint(serviceLabel?: string) {
     : serviceLabel === 'Pet Pharmacy'
       ? [colors.cobalt100, colors.cobalt800]
       : serviceLabel === 'Boarding & Daycare'
-        ? [colors.clay100, colors.clay800]
+        ? [colors.emergency50, colors.emergency]
         : [colors.lagoon100, colors.lagoon700];
 }
 
@@ -160,6 +161,7 @@ export function ProviderRow({
           </View>
         ) : null}
         <View style={styles.location}>
+          <View style={styles.locationAddress}>
             <Ionicons
               accessible={false}
               importantForAccessibility="no"
@@ -168,7 +170,8 @@ export function ProviderRow({
               color={colors.textSecondary}
             />
             <Text style={styles.locationText}>{locationLabel}</Text>
-            {distanceLabel ? <Text style={[styles.locationDistance, styles.tabularText]}> · {distanceLabel}</Text> : null}
+          </View>
+          {distanceLabel ? <Text style={[styles.locationDistance, styles.tabularText]}> · {distanceLabel}</Text> : null}
         </View>
       </View>
     </View>
@@ -233,6 +236,7 @@ export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> })
 const styles = StyleSheet.create({
   cardShadow: {
     borderRadius: radii.lg,
+    ...shadows.card,
   },
   card: {
     flexDirection: 'row',
@@ -241,8 +245,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    borderWidth: borders.width,
-    borderColor: borders.color,
     overflow: 'hidden',
   },
   mainAction: {
@@ -307,14 +309,19 @@ const styles = StyleSheet.create({
   },
   location: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing.xs,
+  },
+  locationAddress: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 4,
   },
   locationText: {
     ...typography.bodySmall,
     color: colors.textSecondary,
-    flexShrink: 1,
+    flex: 1,
   },
   locationDistance: {
     ...typography.tabular,

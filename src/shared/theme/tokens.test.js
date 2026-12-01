@@ -20,16 +20,16 @@ test('shared controls use the approved 48-unit touch target floor', () => {
   expect(touchTarget.min).toBe(48);
 });
 
-test('Tidepool Atlas palette, type roles, and scales match the design spec', () => {
+test('Borderless Sunlit palette, type roles, and scales match the design spec', () => {
   expect(colors).toMatchObject({
-    lagoon950: '#173B36', lagoon800: '#174C43', lagoon700: '#006B5E', lagoon100: '#DDF2EC',
-    mist50: '#F3F8F6', white: '#FFFFFF', slateGreen700: '#3E5A54', leaf800: '#245D43',
-    cobalt800: '#234FA3', cobalt100: '#E8F0FF', clay800: '#9D3E2D', clay100: '#FCEDE8',
-    emergency800: '#A12B22', emergency50: '#FFF0ED', clayInk900: '#7A3528',
-    cobaltInk900: '#183B74', borderDefault: '#C5D5D0', focusOuter: '#FFFFFF',
+    lagoon950: '#0D3B36', lagoon800: '#0D3B36', lagoon700: '#0D3B36', lagoon100: '#E6F0ED',
+    mist50: '#F7F6F2', white: '#FFFFFF', slateGreen700: '#3E514C', leaf800: '#0D3B36',
+    cobalt800: '#1D56B8', cobalt100: '#E7EEFA', clay800: '#D9821B', clay100: '#FBEAD2',
+    emergency800: '#C93B2B', emergency50: '#FBE9E5', clayInk900: '#201307',
+    cobaltInk900: '#163D7B', borderDefault: '#D8D7D1', focusOuter: '#FFFFFF',
   });
   expect([spacing.xs, spacing.sm, spacing.smMd, spacing.md, spacing.lg, spacing.xl, spacing.xxl, spacing.xxxl]).toEqual([4, 8, 12, 16, 24, 32, 40, 48]);
-  expect([radii.sm, radii.md, radii.lg, radii.xl]).toEqual([8, 12, 18, 24]);
+  expect([radii.sm, radii.md, radii.lg, radii.xl]).toEqual([8, 12, 16, 24]);
   expect(fonts.displayBold).toBe('BricolageGrotesque_700Bold');
   expect(fonts.regular).toBe('Manrope_400Regular');
   expect(fonts.tabularMedium).toBe('IBMPlexMono_500Medium');
