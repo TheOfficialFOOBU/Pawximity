@@ -9,7 +9,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { borders, colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
+import { borders, iconSizes, radii, spacing, typography, type ThemeColors } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type EmergencyActionProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -28,6 +29,8 @@ export function EmergencyAction({
   onPress,
   style,
 }: EmergencyActionProps) {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   return (
     <Pressable
       accessibilityRole="button"
@@ -65,7 +68,8 @@ export function EmergencyAction({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+return StyleSheet.create({
   base: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -105,3 +109,4 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: spacing.xs },
   description: { ...typography.bodySmall, color: colors.textSecondary },
 });
+}

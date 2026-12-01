@@ -6,7 +6,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { borders, colors, radii, spacing, touchTarget, typography } from '@/shared/theme/tokens';
+import { borders, radii, spacing, touchTarget, typography } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type ButtonVariant = 'primary' | 'secondary';
 
@@ -26,6 +27,7 @@ export function Button({
   style,
 }: ButtonProps) {
   const isPrimary = variant === 'primary';
+  const { colors: themeColors } = useAppTheme();
 
   return (
     <Pressable
@@ -33,11 +35,11 @@ export function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      android_ripple={disabled ? undefined : { color: colors.primarySoft }}
+      android_ripple={disabled ? undefined : { color: themeColors.primarySoft }}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.secondary,
-        disabled && styles.disabled,
+        isPrimary ? { backgroundColor: themeColors.primary } : { backgroundColor: themeColors.surface, borderWidth: borders.width, borderColor: themeColors.border },
+        disabled && { backgroundColor: themeColors.background, borderWidth: borders.width, borderColor: themeColors.border },
         pressed && !disabled && styles.pressed,
         style,
       ]}
@@ -45,8 +47,7 @@ export function Button({
       <Text
         style={[
           styles.label,
-          isPrimary ? styles.primaryLabel : styles.secondaryLabel,
-          disabled && styles.disabledLabel,
+          { color: disabled ? themeColors.textTertiary : isPrimary ? themeColors.surface : themeColors.lagoon800 },
         ]}
       >
         {label}
@@ -65,33 +66,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: borders.width,
-    borderColor: borders.color,
-  },
-  disabled: {
-    backgroundColor: colors.background,
-    borderWidth: borders.width,
-    borderColor: borders.color,
-  },
   pressed: {
     opacity: 0.86,
   },
   label: {
     ...typography.control,
     textAlign: 'center',
-  },
-  primaryLabel: {
-    color: colors.surface,
-  },
-  secondaryLabel: {
-    color: colors.lagoon800,
-  },
-  disabledLabel: {
-    color: colors.textTertiary,
   },
 });

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { colors, spacing, touchTarget, typography } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type SectionHeaderProps = {
   title: string;
@@ -24,13 +25,14 @@ export function SectionHeader({
   onAction,
   style,
 }: SectionHeaderProps) {
+  const { colors } = useAppTheme();
   return (
     <View style={[styles.base, style]}>
       <View style={styles.textColumn}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
           {title}
         </Text>
-        {description ? <Text style={styles.description}>{description}</Text> : null}
+        {description ? <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text> : null}
       </View>
       {actionLabel && onAction ? (
         <Pressable
@@ -38,7 +40,7 @@ export function SectionHeader({
           onPress={onAction}
           style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
         >
-          <Text style={styles.actionLabel}>{actionLabel}</Text>
+          <Text style={[styles.actionLabel, { color: colors.primary }]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>

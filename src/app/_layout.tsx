@@ -14,7 +14,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { colors } from '@/shared/theme/tokens';
+import { ThemeProvider, useAppTheme } from '@/shared/theme/ThemeProvider';
 import { SavedProvidersProvider } from '@/features/saved/SavedProvidersContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -55,16 +55,16 @@ export default function RootLayout() {
     return null;
   }
 
+  return <ThemeProvider><RootNavigator /></ThemeProvider>;
+}
+
+function RootNavigator() {
+  const { scheme, colors } = useAppTheme();
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <SavedProvidersProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="results" />
           <Stack.Screen name="provider/[slug]" />

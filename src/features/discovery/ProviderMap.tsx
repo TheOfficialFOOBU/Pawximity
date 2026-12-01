@@ -1,14 +1,15 @@
 import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import { BlurView } from 'expo-blur';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getServiceCategory } from '@/constants/service-categories';
 import type { MappedProvider } from '@/features/discovery/map';
 import { getMapFallbackReason } from '@/features/discovery/map';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
-import { colors, fonts, iconSizes, overlays, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { colors, fonts, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
+import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
 type ProviderMapProps = {
   providers: MappedProvider[];
@@ -20,6 +21,9 @@ type ProviderMapProps = {
 };
 
 export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLoadMore, onOpenProvider }: ProviderMapProps) {
+  const theme = useAppTheme();
+  const colors = theme.colors;
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const [selectedProvider, setSelectedProvider] = useState<MappedProvider | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
@@ -55,7 +59,7 @@ export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLo
     );
   }
 
-  const mapStyle = `https://api.maptiler.com/maps/streets-v4/style.json?key=${encodeURIComponent(mapTilerKey!)}`;
+  const mapStyle = `https://api.maptiler.com/maps/${theme.scheme === 'dark' ? 'streets-v4-dark' : 'streets-v4'}/style.json?key=${encodeURIComponent(mapTilerKey!)}`;
   const initialViewState = getInitialViewState(providers);
   const selectedArea = selectedProvider ? getProviderLocationLabel(selectedProvider) : null;
 
@@ -81,8 +85,8 @@ export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLo
             lngLat={[provider.longitude, provider.latitude]}
             onPress={() => setSelectedProvider(provider)}
           >
-            <View style={[styles.pin, { backgroundColor: getPinColor(provider.category_id) }, selectedProvider?.id === provider.id && styles.selectedPin]}>
-              <Ionicons accessible={false} name={getServiceCategory(provider.category_id)?.icon ?? 'paw-outline'} size={iconSizes.sm} color={colors.white} />
+            <View style={[styles.pin, { backgroundColor: getPinColor(provider.category_id, colors) }, selectedProvider?.id === provider.id && styles.selectedPin]}>
+              <Ionicons accessible={false} name={getServiceCategory(provider.category_id)?.icon ?? 'paw-outline'} size={iconSizes.sm} color={getPinForeground(provider.category_id, colors, theme.scheme)} />
             </View>
           </Marker>
         ))}
@@ -99,7 +103,7 @@ export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLo
           onPress={() => onOpenProvider(selectedProvider)}
           style={({ pressed }) => [styles.preview, { bottom: bottomInset + 88 }, pressed && styles.previewPressed]}
         >
-          <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={40} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
           <View style={styles.previewIcon}>
             <Ionicons accessible={false} name={getServiceCategory(selectedProvider.category_id)?.icon ?? 'paw-outline'} size={24} color={colors.primary} />
           </View>
@@ -132,15 +136,21 @@ function getInitialViewState(providers: MappedProvider[]) {
   return { bounds: [west, south, east, north] as [number, number, number, number], padding: { top: 32, right: 32, bottom: 32, left: 32 } };
 }
 
-function getPinColor(categoryId: string) {
+function getPinColor(categoryId: string, palette = colors) {
   const category = getServiceCategory(categoryId)?.id;
-  return category === 'grooming' ? colors.leaf800
-    : category === 'pet-pharmacy' ? colors.cobalt800
-      : category === 'boarding-daycare' ? colors.clay800
-        : colors.lagoon700;
+  return category === 'grooming' ? palette.leaf800
+    : category === 'pet-pharmacy' ? palette.cobalt800
+      : category === 'boarding-daycare' ? palette.clay800
+        : palette.lagoon700;
 }
 
-const styles = StyleSheet.create({
+function getPinForeground(categoryId: string, palette: AppTheme['colors'], scheme: 'light' | 'dark') {
+  if (scheme === 'dark') return palette.surface;
+  return getServiceCategory(categoryId)?.id === 'boarding-daycare' ? palette.clayInk900 : palette.white;
+}
+
+function createStyles({ colors, shadows, overlays }: AppTheme) {
+return StyleSheet.create({
   mapFrame: { flex: 1, minHeight: 300, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.primarySoft },
   map: { flex: 1 },
   pin: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 3, borderColor: colors.surface, ...shadows.card },
@@ -164,3 +174,4 @@ const styles = StyleSheet.create({
   fallbackTitle: { ...typography.h3, color: colors.textPrimary, textAlign: 'center' },
   fallbackDescription: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center', maxWidth: 300 },
 });
+}

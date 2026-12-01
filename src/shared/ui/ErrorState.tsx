@@ -9,6 +9,7 @@ import {
 
 import { colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type ErrorStateProps = {
   title?: string;
@@ -25,9 +26,10 @@ export function ErrorState({
   retryLabel = 'Try again',
   style,
 }: ErrorStateProps) {
+  const { colors } = useAppTheme();
   return (
     <View style={[styles.base, style]}>
-      <View style={styles.iconCircle}>
+      <View style={[styles.iconCircle, { backgroundColor: colors.emergencySoft }]}>
         <Ionicons
           accessible={false}
           importantForAccessibility="no"
@@ -37,10 +39,10 @@ export function ErrorState({
         />
       </View>
       <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.textColumn}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
           {title}
         </Text>
-        <Text style={styles.description}>{description}</Text>
+        <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>
       </View>
       {onRetry ? <Button label={retryLabel} onPress={onRetry} style={styles.retryButton} /> : null}
     </View>

@@ -1,17 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Linking, Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getServiceCategory } from '@/constants/service-categories';
 import {
   borders,
-  colors,
   fonts,
   iconSizes,
   radii,
-  shadows,
   spacing,
   typography,
 } from '@/shared/theme/tokens';
@@ -25,6 +23,8 @@ import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
+import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
+import { ProviderArtwork } from '@/shared/ui/IllustratedPlaceholders';
 import { supabase } from '@/lib/supabase';
 import {
   getPublishedProviderBySlug,
@@ -81,6 +81,9 @@ function formatPriceRange(service: ProviderService): string {
 }
 
 export default function ProviderProfileRoute() {
+  const theme = useAppTheme();
+  const colors = theme.colors;
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const { isSaved, toggle } = useSavedProviders();
   const { slug } = useLocalSearchParams<ProviderRouteParams>();
@@ -254,7 +257,7 @@ export default function ProviderProfileRoute() {
   const coordinateLabel = hasCoordinates ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : null;
   const mapUrl = hasCoordinates ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}` : null;
   const hasValidHours = hasValidOpeningHours(provider.opening_hours);
-  const categoryTint = getProviderCategoryTint(categoryInfo?.name);
+  const categoryTint = getProviderCategoryTint(categoryInfo?.name, colors);
 
   type Action = { label: string; onPress: () => void; icon: string };
 
@@ -331,6 +334,7 @@ export default function ProviderProfileRoute() {
               />
             ) : (
               <View style={[styles.coverFallback, { backgroundColor: categoryTint[0] }]}>
+                <ProviderArtwork color={categoryTint[1]} />
                 <View style={styles.coverFallbackIcon}>
                   <Ionicons accessible={false} importantForAccessibility="no" name={categoryInfo?.icon ?? 'paw-outline'} size={iconSizes.lg} color={categoryTint[1]} />
                 </View>
@@ -580,7 +584,8 @@ export default function ProviderProfileRoute() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles({ colors, shadows }: AppTheme) {
+return StyleSheet.create({
   screenContent: {
     paddingTop: spacing.lg,
     paddingHorizontal: 0,
@@ -819,3 +824,4 @@ const styles = StyleSheet.create({
   stickySecondaryLabel: { ...typography.body, fontFamily: fonts.semibold, color: colors.primary },
   actionPressed: { opacity: 0.82 },
 });
+}

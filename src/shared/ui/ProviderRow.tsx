@@ -15,12 +15,13 @@ import {
   fonts,
   iconSizes,
   radii,
-  shadows,
   spacing,
   typography,
   type StatusTone,
+  type ThemeColors,
 } from '@/shared/theme/tokens';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type ProviderAvailability = {
   label: string;
@@ -56,14 +57,14 @@ type MetaItem = {
   content: ReactNode;
 };
 
-export function getProviderCategoryTint(serviceLabel?: string) {
+export function getProviderCategoryTint(serviceLabel?: string, palette: ThemeColors = colors) {
   return serviceLabel === 'Grooming'
-    ? [colors.clay100, colors.clay800]
+    ? [palette.clay100, palette.clay800]
     : serviceLabel === 'Pet Pharmacy'
-      ? [colors.cobalt100, colors.cobalt800]
+      ? [palette.cobalt100, palette.cobalt800]
       : serviceLabel === 'Boarding & Daycare'
-        ? [colors.emergency50, colors.emergency]
-        : [colors.lagoon100, colors.lagoon700];
+        ? [palette.emergency50, palette.emergency]
+        : [palette.lagoon100, palette.lagoon700];
 }
 
 export function ProviderRow({
@@ -83,9 +84,11 @@ export function ProviderRow({
   onPress,
   style,
 }: ProviderRowProps) {
+  const { colors: themeColors, shadows } = useAppTheme();
+  const styles = createStyles(themeColors, shadows.card);
   const metaItems: MetaItem[] = [];
   const locationLabel = areaLabel || (hasCoordinates ? 'Philippines · Pinned on map' : 'Location unavailable');
-  const categoryTint = getProviderCategoryTint(serviceLabel);
+  const categoryTint = getProviderCategoryTint(serviceLabel, themeColors);
 
   if (rating) {
     metaItems.push({
@@ -97,7 +100,7 @@ export function ProviderRow({
             importantForAccessibility="no"
             name="star"
             size={iconSizes.sm - 2}
-            color={colors.warning}
+            color={themeColors.warning}
           />
           <Text style={[styles.metaText, styles.tabularText]}>
             {rating.value.toFixed(1)} ({rating.reviewCount})
@@ -140,7 +143,7 @@ export function ProviderRow({
         <View style={styles.badgeRow}>
           {serviceLabel ? <View style={styles.categoryPill}><Text numberOfLines={1} style={styles.categoryLabel}>{serviceLabel}</Text></View> : null}
           <View style={[styles.trustPill, verified && styles.verifiedPill]}>
-            <Ionicons accessible={false} importantForAccessibility="no" name={verified ? 'checkmark-circle' : 'people-outline'} size={iconSizes.sm} color={verified ? colors.success : colors.textSecondary} />
+            <Ionicons accessible={false} importantForAccessibility="no" name={verified ? 'checkmark-circle' : 'people-outline'} size={iconSizes.sm} color={verified ? themeColors.success : themeColors.textSecondary} />
             <Text style={[styles.trustLabel, verified && styles.verifiedLabel]}>{verified ? 'Verified' : 'Community-listed'}</Text>
           </View>
           {availability ? <View style={styles.categoryPill}><Text style={styles.categoryLabel}>{availability.label}</Text></View> : null}
@@ -167,7 +170,7 @@ export function ProviderRow({
               importantForAccessibility="no"
               name="location-outline"
               size={iconSizes.sm}
-              color={colors.textSecondary}
+              color={themeColors.textSecondary}
             />
             <Text style={styles.locationText}>{locationLabel}</Text>
           </View>
@@ -185,7 +188,7 @@ export function ProviderRow({
             accessibilityHint="Opens provider details"
             accessibilityLabel={accessibilityLabel}
             accessibilityRole="button"
-            android_ripple={{ color: colors.primarySoft }}
+            android_ripple={{ color: themeColors.primarySoft }}
             onPress={onPress}
             style={({ pressed }) => [styles.mainAction, pressed && styles.pressed]}
           >
@@ -200,7 +203,7 @@ export function ProviderRow({
             importantForAccessibility="no"
             name="chevron-forward"
             size={iconSizes.md}
-            color={colors.textTertiary}
+            color={themeColors.textTertiary}
           />
         ) : null}
       </View>
@@ -209,6 +212,8 @@ export function ProviderRow({
 }
 
 export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { colors, shadows } = useAppTheme();
+  const styles = createStyles(colors, shadows.card);
   return (
     <View
       accessibilityElementsHidden
@@ -233,10 +238,11 @@ export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> })
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, cardShadow: object) {
+return StyleSheet.create({
   cardShadow: {
     borderRadius: radii.lg,
-    ...shadows.card,
+    ...cardShadow,
   },
   card: {
     flexDirection: 'row',
@@ -349,7 +355,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     backgroundColor: colors.background,
     borderWidth: borders.width,
-    borderColor: borders.color,
+    borderColor: colors.border,
   },
   skeletonLine: {
     height: 12,
@@ -377,3 +383,4 @@ const styles = StyleSheet.create({
     width: '72%',
   },
 });
+}

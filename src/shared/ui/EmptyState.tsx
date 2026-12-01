@@ -10,6 +10,7 @@ import {
 
 import { colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type EmptyStateProps = {
   title: string;
@@ -28,10 +29,11 @@ export function EmptyState({
   onAction,
   style,
 }: EmptyStateProps) {
+  const { colors } = useAppTheme();
   return (
     <View style={[styles.base, style]}>
       {icon ? (
-        <View style={styles.iconBadge}>
+        <View style={[styles.iconBadge, { backgroundColor: colors.primarySoft }]}>
           <Ionicons
             accessible={false}
             importantForAccessibility="no"
@@ -41,10 +43,10 @@ export function EmptyState({
           />
         </View>
       ) : null}
-      <Text accessibilityRole="header" style={styles.title}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
         {title}
       </Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
+      {description ? <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text> : null}
       {actionLabel && onAction ? (
         <Button label={actionLabel} onPress={onAction} style={styles.actionButton} />
       ) : null}

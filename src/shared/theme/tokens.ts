@@ -1,7 +1,7 @@
 import type { TextStyle } from 'react-native';
 
-/** Borderless Sunlit primitive and semantic light-theme values. */
-export const colors = {
+/** Borderless Sunlit light palette. */
+export const lightColors = {
   lagoon950: '#0D3B36',
   lagoon800: '#0D3B36',
   lagoon700: '#0D3B36',
@@ -21,6 +21,7 @@ export const colors = {
   borderDefault: '#D8D7D1',
   focusOuter: '#FFFFFF',
   primary: '#0D3B36',
+  accentPrimary: '#0D3B36',
   primarySoft: '#E6F0ED',
   background: '#F7F6F2',
   surface: '#FFFFFF',
@@ -35,6 +36,37 @@ export const colors = {
   emergency: '#C93B2B',
   emergencySoft: '#FBE9E5',
 } as const;
+
+/** Lagoon night palette; accents are light enough to stay legible on raised surfaces. */
+export const darkColors = {
+  ...lightColors,
+  lagoon950: '#0B1715', lagoon800: '#66D8C6', lagoon700: '#66D8C6', lagoon100: '#1D3833',
+  mist50: '#0B1715', white: '#FFFFFF', slateGreen700: '#A5B5B2', leaf800: '#66D8C6',
+  cobalt800: '#8AB4FF', cobalt100: '#1B2D45', clay800: '#F2B85B', clay100: '#3A2D1B',
+  emergency800: '#FF897D', emergency50: '#3B2421', clayInk900: '#201307', cobaltInk900: '#AFCBFF',
+  borderDefault: '#35504B', focusOuter: '#0B1715', primary: '#66D8C6', accentPrimary: '#66D8C6', primarySoft: '#1D3833',
+  background: '#0B1715', surface: '#132421', textPrimary: '#F3F6F5', textSecondary: '#A5B5B2',
+  textTertiary: '#A5B5B2', disabled: '#A5B5B2', border: '#35504B', success: '#66D8C6',
+  warning: '#F2B85B', error: '#FF897D', emergency: '#FF897D', emergencySoft: '#3B2421',
+} as const;
+
+export type ThemeColors = { [Key in keyof typeof lightColors]: string };
+export const colors: ThemeColors = lightColors;
+
+export function getThemeEffects(palette: ThemeColors) {
+  const dark = palette === darkColors;
+  return {
+    shadows: {
+      card: { shadowColor: dark ? '#000000' : palette.lagoon950, shadowOffset: { width: 0, height: 4 }, shadowOpacity: dark ? 0.24 : 0.06, shadowRadius: 16, elevation: 2 },
+      overlay: { shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: dark ? 0.4 : 0.1, shadowRadius: 12, elevation: 3 },
+    },
+    overlays: {
+      floating: { backgroundColor: dark ? 'rgba(19, 36, 33, 0.92)' : 'rgba(247, 246, 242, 0.86)', borderColor: dark ? 'rgba(165, 181, 178, 0.22)' : 'rgba(13, 59, 54, 0.08)', borderWidth: 1 },
+      sheet: { backgroundColor: dark ? 'rgba(19, 36, 33, 0.98)' : 'rgba(255, 255, 255, 0.98)', borderColor: dark ? 'rgba(165, 181, 178, 0.18)' : 'rgba(13, 59, 54, 0.08)', borderWidth: 1 },
+      scrim: dark ? 'rgba(0, 0, 0, 0.64)' : 'rgba(13, 59, 54, 0.28)',
+    },
+  } as const;
+}
 
 export const spacing = {
   xs: 4,
@@ -56,36 +88,9 @@ export const radii = {
   pill: 999,
 } as const;
 
-export const shadows = {
-  card: {
-    shadowColor: colors.lagoon950,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 2,
-  },
-  overlay: {
-    shadowColor: colors.lagoon950,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-} as const;
+export const { shadows } = getThemeEffects(lightColors);
 
-export const overlays = {
-  floating: {
-    backgroundColor: 'rgba(247, 246, 242, 0.86)',
-    borderColor: 'rgba(216, 215, 209, 0.92)',
-    borderWidth: 1,
-  },
-  sheet: {
-    backgroundColor: 'rgba(255, 255, 255, 0.98)',
-    borderColor: 'rgba(216, 215, 209, 0.92)',
-    borderWidth: 1,
-  },
-  scrim: 'rgba(13, 59, 54, 0.38)',
-} as const;
+export const { overlays } = getThemeEffects(lightColors);
 
 export const borders = {
   width: 1,
@@ -141,6 +146,14 @@ export const contrastPairs = {
   cobaltInkOnCobalt: { foreground: '#163D7B', background: '#E7EEFA', ratio: 9.06 },
   clayInkOnClay: { foreground: '#201307', background: '#FBEAD2', ratio: 15.38 },
   emergencyOnEmergency: { foreground: '#C93B2B', background: '#F7F6F2', ratio: 4.69 },
+  darkPrimaryOnCanvas: { foreground: '#F3F6F5', background: '#0B1715', ratio: 16.83 },
+  darkPrimaryOnCard: { foreground: '#F3F6F5', background: '#132421', ratio: 14.83 },
+  darkSecondaryOnCanvas: { foreground: '#A5B5B2', background: '#0B1715', ratio: 8.58 },
+  darkSecondaryOnCard: { foreground: '#A5B5B2', background: '#132421', ratio: 7.57 },
+  darkAquaOnCard: { foreground: '#66D8C6', background: '#132421', ratio: 9.37 },
+  darkMarigoldOnCard: { foreground: '#F2B85B', background: '#132421', ratio: 9.05 },
+  darkCobaltOnCard: { foreground: '#8AB4FF', background: '#132421', ratio: 7.72 },
+  darkCoralOnCard: { foreground: '#FF897D', background: '#132421', ratio: 7.01 },
 } as const;
 
 export const status = {

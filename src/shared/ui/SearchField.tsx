@@ -9,8 +9,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { borders, colors, iconSizes, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { borders, colors, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 import { IconButton } from '@/shared/ui/IconButton';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type SearchFieldProps = {
   value: string;
@@ -38,16 +39,17 @@ export function SearchField({
   style,
 }: SearchFieldProps) {
   const [focused, setFocused] = useState(false);
+  const { colors: themeColors, shadows: themeShadows } = useAppTheme();
 
   return (
-    <View style={[styles.base, (elevated || showSubmitButton) && styles.elevated, focused && styles.focused, style]}>
+    <View style={[styles.base, { backgroundColor: themeColors.surface, borderColor: focused ? themeColors.primary : themeColors.border }, (elevated || showSubmitButton) && [styles.elevated, themeShadows.card], style]}>
       {showLeadingIcon ? (
         <Ionicons
           accessible={false}
           importantForAccessibility="no"
           name="search-outline"
           size={iconSizes.md}
-          color={colors.primary}
+          color={themeColors.primary}
         />
       ) : null}
       <TextInput
@@ -60,9 +62,9 @@ export function SearchField({
         onFocus={() => setFocused(true)}
         onSubmitEditing={onSubmitEditing}
         placeholder={placeholder}
-        placeholderTextColor={colors.textSecondary}
+        placeholderTextColor={themeColors.textSecondary}
         returnKeyType="search"
-        style={styles.input}
+        style={[styles.input, { color: themeColors.textPrimary }]}
         value={value}
       />
       {value.length > 0 ? (
@@ -77,9 +79,9 @@ export function SearchField({
           accessibilityRole="button"
           accessibilityLabel="Search"
           onPress={onSubmitEditing}
-          style={({ pressed }) => [styles.submitButton, pressed && styles.submitPressed]}
+          style={({ pressed }) => [styles.submitButton, { backgroundColor: themeColors.primary }, pressed && styles.submitPressed]}
         >
-          <Ionicons accessible={false} importantForAccessibility="no" name="search" size={iconSizes.md} color={colors.surface} />
+          <Ionicons accessible={false} importantForAccessibility="no" name="search" size={iconSizes.md} color={themeColors.surface} />
         </Pressable>
       ) : null}
     </View>
@@ -105,17 +107,12 @@ const styles = StyleSheet.create({
     paddingRight: spacing.xs,
     borderWidth: 0,
     borderRadius: radii.pill,
-    ...shadows.card,
-  },
-  focused: {
-    borderColor: colors.primary,
   },
   input: {
     ...typography.body,
     flex: 1,
     minHeight: 48,
     paddingVertical: spacing.sm,
-    color: colors.textPrimary,
   },
   submitButton: {
     width: 48,

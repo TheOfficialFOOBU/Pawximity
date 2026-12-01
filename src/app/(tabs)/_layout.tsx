@@ -2,27 +2,31 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
-import { useRef, type ComponentProps, type ComponentRef, type RefObject } from 'react';
+import { useMemo, useRef, type ComponentProps, type ComponentRef, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 
-import { colors, fonts, overlays, radii, shadows, spacing, touchTarget } from '@/shared/theme/tokens';
+import { fonts, radii, spacing, touchTarget } from '@/shared/theme/tokens';
 import { TabBlurTargetContext } from '@/shared/ui/Screen';
+import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type FloatingTabBarProps = BottomTabBarProps & { blurTargetRef: RefObject<ComponentRef<typeof View> | null> };
 
 function TabBarIcon({ color, name, size }: { color: ColorValue; name: IconName; size: number }) {
-  return <Ionicons accessible={false} importantForAccessibility="no" name={name} size={size} color={typeof color === 'string' ? color : colors.surface} />;
+  const theme = useAppTheme();
+  return <Ionicons accessible={false} importantForAccessibility="no" name={name} size={size} color={typeof color === 'string' ? color : theme.colors.surface} />;
 }
 
 function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetRef }: FloatingTabBarProps) {
+  const theme = useAppTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <BlurView
       blurTarget={blurTargetRef}
       blurMethod="dimezisBlurViewSdk31Plus"
       intensity={50}
-      style={[styles.tabBar, { bottom: insets.bottom + 12 }]}
-      tint="light"
+      style={[styles.tabBar, theme.scheme === 'dark' && { backgroundColor: 'rgba(19, 36, 33, 0.90)', borderColor: 'rgba(255, 255, 255, 0.10)' }, { bottom: insets.bottom + 12 }]}
+      tint={theme.scheme === 'dark' ? 'dark' : 'light'}
     >
       {state.routes.map((route, index) => {
         const focused = state.index === index;
@@ -30,7 +34,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetR
         const label = typeof options.tabBarLabel === 'string'
           ? options.tabBarLabel
           : options.title ?? route.name;
-        const color = focused ? colors.white : colors.textSecondary;
+        const color = focused ? theme.colors.surface : theme.scheme === 'dark' ? '#A8BAB6' : theme.colors.textSecondary;
         const icon = options.tabBarIcon?.({ focused, color, size: 20 });
 
         return (
@@ -43,7 +47,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetR
             style={[styles.tab, focused && styles.activeTab]}
           >
             {icon}
-            <Text numberOfLines={1} style={[styles.tabLabel, focused && styles.activeTabLabel]}>{label}</Text>
+            <Text numberOfLines={1} style={[styles.tabLabel, !focused && theme.scheme === 'dark' && { color: '#A8BAB6' }, focused && styles.activeTabLabel]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -53,6 +57,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetR
 
 export default function TabsLayout() {
   const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
+  const theme = useAppTheme();
 
   return (
     <TabBlurTargetContext.Provider value={blurTargetRef}>
@@ -61,7 +66,7 @@ export default function TabsLayout() {
         screenOptions={{
           headerShown: false,
           tabBarHideOnKeyboard: true,
-          sceneStyle: { backgroundColor: colors.background },
+          sceneStyle: { backgroundColor: theme.colors.background },
         }}
       >
         <Tabs.Screen
@@ -101,7 +106,8 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles({ colors, shadows, overlays }: AppTheme) {
+return StyleSheet.create({
   tabBar: {
     position: 'absolute',
     left: spacing.md,
@@ -131,7 +137,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lagoon800,
   },
   activeTabLabel: {
-    color: colors.white,
+    color: colors.surface,
   },
   tabLabel: {
     color: colors.textSecondary,
@@ -140,3 +146,4 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 });
+}

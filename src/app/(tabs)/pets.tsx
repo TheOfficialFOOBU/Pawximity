@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -20,7 +20,7 @@ import {
 import { completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, setCareReminderNotificationId, updateCareReminder, updatePet, type CareReminder, type CareReminderInput, type PetProfile, type PetProfileInput, type PetSpecies, type ReminderCategory } from '@/features/pets/store';
 import { cancelCareReminderNotification, scheduleCareReminder } from '@/features/pets/notifications';
 import { getBackupUser } from '@/features/sync/backup';
-import { borders, colors, fonts, overlays, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { borders, fonts, radii, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -29,6 +29,8 @@ import { LoadingState } from '@/shared/ui/LoadingState';
 import { Screen } from '@/shared/ui/Screen';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
+import { PetPortrait } from '@/shared/ui/IllustratedPlaceholders';
+import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
 const speciesOptions: PetSpecies[] = ['Dog', 'Cat', 'Other'];
 const reminderCategories: ReminderCategory[] = ['Vaccine', 'Deworming', 'Tick & Flea', 'Grooming', 'Checkup'];
@@ -53,6 +55,9 @@ function formatReminderDate(value: string) {
 }
 
 export default function PetsScreen() {
+  const theme = useAppTheme();
+  const colors = theme.colors;
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const [pets, setPets] = useState<PetProfile[]>([]);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -264,7 +269,7 @@ export default function PetsScreen() {
           <View style={styles.card}>
             <View style={styles.passportBand}>
               <View style={styles.petAvatar}>
-                {pet.photoUri ? <Image accessibilityLabel={`${pet.name} photo`} source={{ uri: pet.photoUri }} style={styles.petAvatarImage} /> : <Ionicons accessible={false} importantForAccessibility="no" name="paw" size={30} color={colors.clayInk900} />}
+                {pet.photoUri ? <Image accessibilityLabel={`${pet.name} photo`} source={{ uri: pet.photoUri }} style={styles.petAvatarImage} /> : <PetPortrait species={pet.species} size={72} />}
               </View>
               <View style={styles.petTitleGroup}>
                 <Text accessibilityRole="header" style={styles.petName}>{pet.name}</Text>
@@ -338,6 +343,7 @@ export default function PetsScreen() {
               uri={form.photoUri ?? null}
               initials=""
               fallbackIcon="paw"
+              species={form.species}
               label="pet photo"
               onChange={(photoUri) => setForm((current) => ({ ...current, photoUri }))}
             />
@@ -437,6 +443,7 @@ export default function PetsScreen() {
                 }))}
                 thumbColor={reminderForm.repeatIntervalDays ? colors.primary : colors.surface}
                 trackColor={{ false: colors.border, true: colors.primarySoft }}
+                ios_backgroundColor={colors.border}
                 value={reminderForm.repeatIntervalDays !== null}
               />
             </View>
@@ -462,7 +469,8 @@ export default function PetsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles({ colors, shadows, overlays }: AppTheme) {
+return StyleSheet.create({
   content: { flexGrow: 1, gap: spacing.md, paddingBottom: 136 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   headerText: { flex: 1 },
@@ -477,7 +485,7 @@ const styles = StyleSheet.create({
   petTitleGroup: { flex: 1, alignItems: 'flex-start' },
   petName: { ...typography.h1, color: colors.clayInk900 },
   speciesPill: { minHeight: 32, justifyContent: 'center', backgroundColor: colors.clay100, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  speciesText: { ...typography.caption, color: colors.clayInk900 },
+  speciesText: { ...typography.caption, color: colors.textPrimary },
   details: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   detailText: { ...typography.bodySmall, color: colors.textSecondary },
   petMetadata: { ...typography.tabular, color: colors.textSecondary },
@@ -514,15 +522,15 @@ const styles = StyleSheet.create({
   fieldLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textPrimary, marginTop: spacing.sm },
   optional: { fontFamily: fonts.regular, color: colors.textSecondary },
   helper: { ...typography.caption, color: colors.textSecondary },
-  input: { minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: borders.width, borderColor: borders.color, borderRadius: radii.md, backgroundColor: colors.surface, color: colors.textPrimary, ...typography.body },
+  input: { minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: borders.width, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface, color: colors.textPrimary, ...typography.body },
   notesInput: { minHeight: 96 },
   speciesOptions: { flexDirection: 'row', gap: spacing.sm },
-  speciesOption: { minHeight: 48, minWidth: 76, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderWidth: borders.width, borderColor: borders.color, borderRadius: radii.pill, backgroundColor: colors.surface },
+  speciesOption: { minHeight: 48, minWidth: 76, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderWidth: borders.width, borderColor: colors.border, borderRadius: radii.pill, backgroundColor: colors.surface },
   speciesOptionSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   speciesOptionText: { ...typography.bodySmall, color: colors.textSecondary },
   speciesOptionTextSelected: { color: colors.textPrimary, fontFamily: fonts.semibold },
   reminderCategories: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  categoryChip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderWidth: borders.width, borderColor: borders.color, borderRadius: radii.pill, backgroundColor: colors.surface },
+  categoryChip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderWidth: borders.width, borderColor: colors.border, borderRadius: radii.pill, backgroundColor: colors.surface },
   categoryChipSelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   categoryChipText: { ...typography.bodySmall, color: colors.textSecondary },
   categoryChipTextSelected: { color: colors.textPrimary, fontFamily: fonts.semibold },
@@ -531,3 +539,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.78 },
   formError: { ...typography.bodySmall, color: colors.error },
 });
+}

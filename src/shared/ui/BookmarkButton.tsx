@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Alert, Pressable, StyleSheet } from 'react-native';
 
-import { colors, iconSizes, radii } from '@/shared/theme/tokens';
+import { iconSizes, radii } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type BookmarkButtonProps = {
   providerName: string;
@@ -10,6 +11,7 @@ type BookmarkButtonProps = {
 };
 
 export function BookmarkButton({ providerName, saved, onPress }: BookmarkButtonProps) {
+  const { colors } = useAppTheme();
   async function toggle() {
     try {
       await onPress();
@@ -25,7 +27,7 @@ export function BookmarkButton({ providerName, saved, onPress }: BookmarkButtonP
       accessibilityState={{ selected: saved }}
       onPress={() => { void toggle(); }}
       android_ripple={{ color: colors.primarySoft, borderless: false }}
-      style={({ pressed }) => [styles.button, saved && styles.saved, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, { backgroundColor: saved ? colors.primary : colors.primarySoft }, pressed && styles.pressed]}
     >
       <Ionicons
         accessible={false}
@@ -44,12 +46,8 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primarySoft,
     borderRadius: radii.md,
     overflow: 'hidden',
-  },
-  saved: {
-    backgroundColor: colors.primary,
   },
   pressed: {
     opacity: 0.78,

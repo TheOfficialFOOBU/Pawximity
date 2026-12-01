@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Keyboard,
@@ -17,11 +17,9 @@ import { getResultsForMode } from '@/features/discovery/map';
 import { ProviderMap } from '@/features/discovery/ProviderMap';
 import {
   borders,
-  colors,
   fonts,
   iconSizes,
   radii,
-  shadows,
   spacing,
   typography,
 } from '@/shared/theme/tokens';
@@ -43,8 +41,12 @@ import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination'
 import { useSelectedArea } from '@/features/discovery/useSelectedArea';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
+import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
 export default function ResultsRoute() {
+  const theme = useAppTheme();
+  const colors = theme.colors;
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const { isSaved, toggle } = useSavedProviders();
   const { area: savedArea, selectArea } = useSelectedArea();
@@ -393,6 +395,9 @@ export default function ResultsRoute() {
 }
 
 function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: string }) {
+  const theme = useAppTheme();
+  const colors = theme.colors;
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const area = [item.barangay, item.city_municipality]
     .filter((value, index, all) => value && all.indexOf(value) === index)
     .join(', ') || item.metro_manila_area;
@@ -450,7 +455,8 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles({ colors, shadows }: AppTheme) {
+return StyleSheet.create({
   screenContent: {
     paddingTop: spacing.md,
     paddingHorizontal: 0,
@@ -505,7 +511,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     borderWidth: borders.width,
-    borderColor: borders.color,
+    borderColor: colors.border,
   },
   activeFilter: {
     backgroundColor: colors.primarySoft,
@@ -610,3 +616,4 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
 });
+}

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getServiceCategory, serviceCategories } from '@/constants/service-categories';
@@ -9,16 +9,21 @@ import { listPublishedProviders } from '@/features/discovery/api/providers';
 import type { PublishedProvider } from '@/features/discovery/api/types';
 import { useSelectedArea } from '@/features/discovery/useSelectedArea';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
-import { colors, fonts, iconSizes, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { fonts, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
+import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 import { Screen } from '@/shared/ui/Screen';
 import { SearchField } from '@/shared/ui/SearchField';
 import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
+import { ProviderArtwork } from '@/shared/ui/IllustratedPlaceholders';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export default function DiscoverScreen() {
+  const theme = useAppTheme();
+  const colors = theme.colors;
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const [query, setQuery] = useState('');
   const [areaOpen, setAreaOpen] = useState(false);
   const [featured, setFeatured] = useState<PublishedProvider[]>([]);
@@ -70,7 +75,7 @@ export default function DiscoverScreen() {
 
         <ScrollView horizontal contentContainerStyle={styles.categoryDock} showsHorizontalScrollIndicator={false}>
           {serviceCategories.map((category) => {
-            const tint = getProviderCategoryTint(category.name);
+            const tint = getProviderCategoryTint(category.name, colors);
             return (
               <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={`${category.name}. Opens category results`} onPress={() => openResults({ category: category.name, location: area })} style={({ pressed }) => [styles.categoryItem, pressed && styles.pressed]}>
                 <View style={[styles.categoryCircle, { backgroundColor: tint[0] }]}>
@@ -88,12 +93,13 @@ export default function DiscoverScreen() {
             <ScrollView horizontal contentContainerStyle={styles.featuredRail} showsHorizontalScrollIndicator={false}>
               {featured.map((provider) => {
                 const category = getServiceCategory(provider.category_id);
-                const tint = getProviderCategoryTint(category?.name);
+                const tint = getProviderCategoryTint(category?.name, colors);
                 const location = [provider.barangay, provider.city_municipality, provider.province_or_region]
                   .filter((value, index, all) => value && all.indexOf(value) === index).join(', ') || provider.metro_manila_area || 'Philippines';
                 return (
                   <View key={provider.id} style={styles.featuredCard}>
                     <View style={[styles.featuredBand, { backgroundColor: tint[0] }]}>
+                      <ProviderArtwork color={tint[1]} />
                       <View style={styles.featuredIcon}><Ionicons accessible={false} importantForAccessibility="no" name={(category?.icon ?? 'paw-outline') as IconName} size={22} color={tint[1]} /></View>
                       <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />
                     </View>
@@ -131,9 +137,10 @@ export default function DiscoverScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles({ colors, shadows }: AppTheme) {
+return StyleSheet.create({
   screenContent: { paddingTop: 0, paddingHorizontal: 0 },
-  scrollContent: { paddingBottom: 112, gap: spacing.lg },
+  scrollContent: { paddingBottom: 140, gap: spacing.lg },
   headerWash: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs, overflow: 'hidden' },
   headerRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   headerCopy: { flex: 1, gap: spacing.xs },
@@ -170,3 +177,4 @@ const styles = StyleSheet.create({
   urgentDescription: { ...typography.caption, color: colors.surface },
   pressed: { opacity: 0.78 },
 });
+}

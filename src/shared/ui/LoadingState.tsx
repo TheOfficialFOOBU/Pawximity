@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { colors, spacing, typography } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type LoadingStateProps = {
   message?: string;
@@ -15,6 +16,7 @@ type LoadingStateProps = {
 };
 
 export function LoadingState({ message = 'Loading...', style }: LoadingStateProps) {
+  const { colors } = useAppTheme();
   return (
     <View
       accessible
@@ -25,7 +27,7 @@ export function LoadingState({ message = 'Loading...', style }: LoadingStateProp
       style={[styles.base, style]}
     >
       <ActivityIndicator color={colors.primary} size="small" />
-      <Text style={styles.message}>{message}</Text>
+      <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
     </View>
   );
 }

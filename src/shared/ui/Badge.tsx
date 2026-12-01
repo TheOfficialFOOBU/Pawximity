@@ -13,10 +13,10 @@ import {
   iconSizes,
   radii,
   spacing,
-  status,
   typography,
   type StatusTone,
 } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type BadgeProps = {
   label: string;
@@ -26,7 +26,16 @@ type BadgeProps = {
 };
 
 export function Badge({ label, tone = 'neutral', icon, style }: BadgeProps) {
-  const toneStyle = status[tone];
+  const { colors } = useAppTheme();
+  const toneStyle = tone === 'warning'
+    ? { text: colors.textPrimary, accent: colors.warning, background: colors.clay100, border: colors.clay800 }
+    : tone === 'error' || tone === 'emergency'
+      ? { text: colors.error, accent: colors.error, background: colors.emergencySoft, border: colors.error }
+      : tone === 'success'
+        ? { text: colors.success, accent: colors.success, background: colors.surface, border: colors.border }
+        : tone === 'primary'
+          ? { text: colors.textPrimary, accent: colors.lagoon800, background: colors.primarySoft, border: colors.lagoon800 }
+          : { text: colors.textSecondary, accent: colors.textSecondary, background: colors.surface, border: colors.border };
 
   return (
     <View

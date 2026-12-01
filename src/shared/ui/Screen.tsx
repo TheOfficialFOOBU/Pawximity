@@ -4,7 +4,8 @@ import { useIsFocused } from 'expo-router';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/shared/theme/tokens';
+import { spacing } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 export const TabBlurTargetContext = createContext<RefObject<ComponentRef<typeof View> | null> | null>(null);
 
@@ -24,10 +25,11 @@ export function Screen({
 }: ScreenProps) {
   const blurTargetRef = useContext(TabBlurTargetContext);
   const isFocused = useIsFocused();
+  const { colors } = useAppTheme();
   const content = <View style={[styles.content, contentStyle]}>{children}</View>;
 
   return (
-    <SafeAreaView edges={edges} style={[styles.safeArea, style]}>
+    <SafeAreaView edges={edges} style={[styles.safeArea, { backgroundColor: colors.background }, style]}>
       {blurTargetRef ? (
         <BlurTargetView ref={isFocused ? blurTargetRef : null} style={styles.blurTarget}>
           {content}
@@ -38,10 +40,7 @@ export function Screen({
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  safeArea: { flex: 1 },
   content: {
     flex: 1,
     paddingHorizontal: spacing.lg,

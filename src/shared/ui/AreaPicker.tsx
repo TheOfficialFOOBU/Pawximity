@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { areaGroups } from '@/constants/areas';
-import { colors, overlays, radii, spacing, typography } from '@/shared/theme/tokens';
+import { radii, spacing, typography } from '@/shared/theme/tokens';
 import { SearchField } from './SearchField';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
+import type { ThemeColors } from '@/shared/theme/tokens';
 
 type AreaPickerProps = {
   visible: boolean;
@@ -14,6 +16,8 @@ type AreaPickerProps = {
 };
 
 export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPickerProps) {
+  const { colors, overlays } = useAppTheme();
+  const styles = createStyles(colors, overlays);
   const [search, setSearch] = useState('');
   const term = search.trim();
   const filteredGroups = areaGroups
@@ -98,7 +102,8 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, overlays: ReturnType<typeof import('@/shared/theme/tokens').getThemeEffects>['overlays']) {
+return StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: overlays.scrim },
   keyboardAvoiding: { flex: 1, justifyContent: 'flex-end' },
   sheet: { maxHeight: '82%', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, backgroundColor: overlays.sheet.backgroundColor, borderColor: overlays.sheet.borderColor, borderTopWidth: overlays.sheet.borderWidth, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, gap: spacing.sm },
@@ -116,3 +121,4 @@ const styles = StyleSheet.create({
   customOption: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
   pressed: { opacity: 0.75 },
 });
+}

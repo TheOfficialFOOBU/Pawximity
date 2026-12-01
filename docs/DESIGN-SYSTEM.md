@@ -14,7 +14,7 @@ No stock or generated imagery may imply a real provider, pet, or person. Provide
 
 ## Tokens
 
-Three token layers remain the contract: **primitive** values, **semantic** aliases, then **component** roles. Hex values below are primitives; screen specifications use semantic and component names. This is the approved light palette. A future dark appearance must be mapped and contrast-checked separately before implementation.
+Three token layers remain the contract: **primitive** values, **semantic** aliases, then **component** roles. Hex values below are primitives; screen specifications use semantic and component names. These are the approved Light and Dark palettes. Appearance defaults to System and can be set to Light or Dark in You settings.
 
 ### Color primitives and semantic roles
 
@@ -29,6 +29,25 @@ Three token layers remain the contract: **primitive** values, **semantic** alias
 | Cobalt | `#1D56B8` | `accent.cobalt` | Informational/navigation accent |
 | Urgent Coral | `#C93B2B` | `status.veterinaryEmergency` | Veterinary emergency only |
 | Deep Marigold Ink | `#201307` | `ink.onMarigold` | Text/icons on Marigold |
+
+### Dark appearance primitives and semantic roles
+
+| Primitive | Value | Semantic role | Use |
+|---|---|---|---|
+| Deep Obsidian Lagoon | `#0B1715` | `surface.canvas` | Main screen background |
+| Elevated Slate Teal | `#132421` | `surface.elevated` | Cards, inputs, readable panels |
+| Crisp Off-white | `#F3F6F5` | `ink.primary` | Primary text |
+| Muted Sage-grey | `#A5B5B2` | `ink.secondary` | Supporting text |
+| Aqua Emerald | `#66D8C6` | `action.primary`, `accent.teal` | Primary action and selected state |
+| Marigold | `#F2B85B` | `accent.marigold` | Warm emphasis |
+| Cobalt | `#8AB4FF` | `accent.cobalt` | Informational/navigation accent |
+| Urgent Coral | `#FF897D` | `status.veterinaryEmergency` | Veterinary emergency only |
+| Primary tonal surface | `#1D3833` | `surface.primary` | Teal category and selected controls |
+| Marigold tonal surface | `#3A2D1B` | `surface.marigold` | Warm supporting surface |
+| Cobalt tonal surface | `#1B2D45` | `surface.cobalt` | Informational supporting surface |
+| Emergency tonal surface | `#3B2421` | `surface.emergency` | Urgent veterinary supporting surface |
+
+Dark mode preserves the same semantic roles and category assignments. Use dark foregrounds (`surface.elevated`) on bright action fills; do not put off-white labels on bright aqua, marigold, cobalt, or coral accents.
 
 Category color assignments are stable: Veterinary `action.primary`; Grooming `accent.marigold`; Pet Pharmacy `accent.cobalt`; Boarding & Daycare `status.veterinaryEmergency` used as a category tint only when paired with its category label and icon. Category tint is not an urgency indicator. Animal Rescue uses `action.primary` and remains distinct in wording and icon from veterinary emergency.
 
@@ -49,8 +68,16 @@ Ratios use WCAG relative luminance for the exact foreground/background colors. K
 | `#201307` | `#FBEAD2` | 11.05:1 | Text on marigold tint |
 | `#0D3B36` | `#FBEAD2` | 10.50:1 | Text on marigold tint when semantically primary |
 | `#C93B2B` | `#F7F6F2` | 4.69:1 | Emergency text on canvas |
+| `#F3F6F5` | `#0B1715` | 16.83:1 | Dark primary text on canvas |
+| `#F3F6F5` | `#132421` | 14.83:1 | Dark primary text on cards |
+| `#A5B5B2` | `#0B1715` | 8.58:1 | Dark secondary text on canvas |
+| `#A5B5B2` | `#132421` | 7.57:1 | Dark secondary text on cards |
+| `#66D8C6` | `#132421` | 9.37:1 | Aqua action accent on cards |
+| `#F2B85B` | `#132421` | 9.05:1 | Marigold accent on cards |
+| `#8AB4FF` | `#132421` | 7.72:1 | Cobalt accent on cards |
+| `#FF897D` | `#132421` | 7.01:1 | Emergency coral accent on cards |
 
-Do not put white text on marigold. Verify focus indicators, icon/control boundaries, and rendered frosted surfaces against their actual backdrop; non-text contrast requirements apply separately. Disabled controls retain readable labels and native disabled semantics.
+In Light mode, do not put white text on marigold. In Dark mode, use the elevated-surface foreground on bright action fills. Verify focus indicators, icon/control boundaries, and rendered frosted surfaces against their actual backdrop; non-text contrast requirements apply separately. Disabled controls retain readable labels and native disabled semantics.
 
 ### Component roles
 
@@ -69,7 +96,7 @@ Do not put white text on marigold. Verify focus indicators, icon/control boundar
 | Duotone category mark | Category foreground + accessible pale category tint | Keep glyph, label, and state legible at normal-text contrast; color never stands alone |
 | Sunlit header wash | Low-contrast tonal gradient/topographic wash | Decorative only; title and controls use verified foreground/surface pairings |
 | Live Map beacon | `action.primary` circle with white map glyph | Visible label **Live Map**, 48pt/48dp+ target, accessible name/state; no pulsing animation |
-| Pet portrait | Circular real optional photo or paw silhouette | Photo is optional; silhouette is used when unnamed/unphotographed |
+| Pet portrait | Circular real optional photo or species-aware vector silhouette | Photo is optional; Dog, Cat, and Other each have a distinct silhouette when unphotographed |
 | Cloud sync badge | Semantic status text/icon on verified surface pairing | Show synced/syncing/needs attention only from actual sync state |
 | Bottom-sheet form | Frosted sheet boundary + legible opaque form surface | Labeled fields, 48pt/48dp+ controls, close/cancel path, focus remains visible |
 

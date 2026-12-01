@@ -1,20 +1,25 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { IosAuthorizationStatus } from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSelectedArea, saveSelectedArea } from '@/features/discovery/area-store';
 import { getBackupUser, getLastSyncedAt, saveLastSyncedAt, sendSignInCode, signOutBackup, syncBackup, verifySignInCode } from '@/features/sync/backup';
 import { getOwnerProfile, saveOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
-import { colors, fonts, overlays, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { fonts, radii, spacing, typography } from '@/shared/theme/tokens';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
+import { OwnerPortrait } from '@/shared/ui/IllustratedPlaceholders';
+import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
 export default function YouScreen() {
+  const theme = useAppTheme();
+  const colors = theme.colors;
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const [area, setArea] = useState('All Philippines');
   const [profile, setProfile] = useState<OwnerProfile>({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
@@ -187,7 +192,7 @@ export default function YouScreen() {
           <Text accessibilityRole="header" style={styles.screenTitle}>You</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Edit profile and photo" onPress={() => setProfileOpen(true)} style={styles.avatarButton}>
             <View style={styles.avatar}>
-              {profile.photoUri ? <Image accessibilityLabel="Owner profile photo" source={{ uri: profile.photoUri }} style={styles.avatarImage} /> : <Ionicons accessible={false} importantForAccessibility="no" name="person-outline" size={42} color={colors.primary} />}
+              {profile.photoUri ? <Image accessibilityLabel="Owner profile photo" source={{ uri: profile.photoUri }} style={styles.avatarImage} /> : <OwnerPortrait />}
             </View>
             <View style={styles.cameraBadge}><Ionicons accessible={false} importantForAccessibility="no" name="camera" size={16} color={colors.surface} /></View>
           </Pressable>
@@ -277,6 +282,10 @@ export default function YouScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss care and directory information" onPress={() => setCareOpen(false)} style={StyleSheet.absoluteFill} />
           <ScrollView accessibilityViewIsModal contentContainerStyle={styles.sheetContent} style={styles.sheet}>
             <SheetHeader title="Care Reminders & Directory Info" onClose={() => setCareOpen(false)} />
+            <Text style={styles.fieldLabel}>Appearance</Text>
+            <View style={styles.appearanceOptions}>
+              {(['system', 'light', 'dark'] as const).map((appearance) => <Pressable key={appearance} accessibilityRole="button" accessibilityState={{ selected: theme.appearance === appearance }} onPress={() => theme.setAppearance(appearance)} style={[styles.appearanceOption, theme.appearance === appearance && styles.appearanceSelected]}><Text style={[styles.appearanceLabel, theme.appearance === appearance && styles.appearanceLabelSelected]}>{appearance === 'system' ? 'System' : appearance === 'light' ? 'Light' : 'Dark'}</Text></Pressable>)}
+            </View>
             <UtilityRow icon="location-outline" title="Discovery area" detail={area} onPress={() => { setCareOpen(false); setPickerVisible(true); }} />
             <UtilityRow icon="notifications-outline" title="Notification permissions" detail={notificationStatus} onPress={() => { void manageNotifications(); }} />
             <UtilityRow icon="information-circle-outline" title="About Pawximity" detail="About, data & verification standards" onPress={() => Alert.alert('About Pawximity', 'Pawximity helps pet owners discover pet care across the Philippines. Browsing is available without an account. Provider verification is shown only when verification data is available; sample listings and emergency directory drafts are not verified contact recommendations.')} />
@@ -290,27 +299,33 @@ export default function YouScreen() {
 }
 
 function UtilityRow({ icon, title, detail, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; detail: string; onPress: () => void }) {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = createStyles(theme);
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <Ionicons accessible={false} name={icon} size={22} color={colors.primary} />
+      <Ionicons accessible={false} name={icon} size={22} color={colors.accentPrimary} />
       <View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.rowDetail}>{detail}</Text></View>
-      <Ionicons accessible={false} name="chevron-forward" size={18} color={colors.textTertiary} />
+      <Ionicons accessible={false} name="chevron-forward" size={18} color={colors.textSecondary} />
     </Pressable>
   );
 }
 
 function SheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
+  const theme = useAppTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.sheetHeader}>
       <Text accessibilityRole="header" style={styles.sheetTitle}>{title}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} onPress={onClose} style={styles.closeButton}>
-        <Ionicons accessible={false} importantForAccessibility="no" name="close" size={22} color={colors.textPrimary} />
+        <Ionicons accessible={false} importantForAccessibility="no" name="close" size={22} color={theme.colors.textPrimary} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles({ colors, shadows, overlays }: AppTheme) {
+return StyleSheet.create({
   content: { flexGrow: 1, gap: spacing.lg, paddingHorizontal: spacing.lg },
   profileHero: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   screenTitle: { ...typography.h2, color: colors.textPrimary, alignSelf: 'flex-start' },
@@ -344,11 +359,17 @@ const styles = StyleSheet.create({
   backupMetadata: { ...typography.tabular, color: colors.textSecondary, flexShrink: 1 },
   syncStatusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   backupHint: { ...typography.caption, color: colors.textSecondary },
-  backupInput: { minHeight: 52, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, color: colors.textPrimary, ...typography.body },
+  backupInput: { minHeight: 52, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md, color: colors.textPrimary, ...typography.body },
   backupError: { ...typography.bodySmall, color: colors.error },
   row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm },
   rowCopy: { flex: 1, gap: 2 },
   rowTitle: { ...typography.body, color: colors.textPrimary },
   rowDetail: { ...typography.bodySmall, color: colors.textSecondary },
+  appearanceOptions: { flexDirection: 'row', gap: spacing.sm },
+  appearanceOption: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.surface },
+  appearanceSelected: { backgroundColor: colors.primarySoft },
+  appearanceLabel: { ...typography.control, color: colors.textSecondary },
+  appearanceLabelSelected: { color: colors.textPrimary },
   pressed: { opacity: 0.72 },
 });
+}

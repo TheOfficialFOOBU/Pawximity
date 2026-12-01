@@ -9,14 +9,13 @@ import {
 
 import {
   borders,
-  colors,
   iconSizes,
   radii,
   spacing,
-  status,
   touchTarget,
   typography,
 } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type FilterChipProps = {
   label: string;
@@ -33,6 +32,7 @@ export function FilterChip({
   disabled = false,
   style,
 }: FilterChipProps) {
+  const { colors } = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,8 +42,8 @@ export function FilterChip({
       android_ripple={disabled ? undefined : { color: colors.primarySoft }}
       style={({ pressed }) => [
         styles.base,
-        selected ? styles.selected : styles.unselected,
-        disabled && styles.disabled,
+        selected ? { backgroundColor: colors.primarySoft, borderColor: colors.lagoon800 } : { backgroundColor: colors.surface, borderColor: colors.border },
+        disabled && { backgroundColor: colors.background, borderColor: colors.border },
         pressed && !disabled && styles.pressed,
         style,
       ]}
@@ -54,14 +54,13 @@ export function FilterChip({
           importantForAccessibility="no"
           name="checkmark"
           size={iconSizes.sm}
-          color={status.primary.text}
+          color={colors.textPrimary}
         />
       ) : null}
       <Text
         style={[
           styles.label,
-          selected ? styles.selectedLabel : styles.unselectedLabel,
-          disabled && styles.disabledLabel,
+          { color: disabled ? colors.textTertiary : selected ? colors.textPrimary : colors.textSecondary },
         ]}
       >
         {label}
@@ -82,31 +81,10 @@ const styles = StyleSheet.create({
     borderWidth: borders.width,
     overflow: 'hidden',
   },
-  selected: {
-    backgroundColor: status.primary.background,
-    borderColor: status.primary.border,
-  },
-  unselected: {
-    backgroundColor: colors.surface,
-    borderColor: borders.color,
-  },
-  disabled: {
-    backgroundColor: colors.background,
-    borderColor: borders.color,
-  },
   pressed: {
     opacity: 0.86,
   },
   label: {
     ...typography.control,
-  },
-  selectedLabel: {
-    color: status.primary.text,
-  },
-  unselectedLabel: {
-    color: colors.textSecondary,
-  },
-  disabledLabel: {
-    color: colors.textTertiary,
   },
 });

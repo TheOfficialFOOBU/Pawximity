@@ -7,7 +7,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, iconSizes, radii, touchTarget } from '@/shared/theme/tokens';
+import { iconSizes, radii, touchTarget } from '@/shared/theme/tokens';
+import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 type IconButtonProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -24,6 +25,7 @@ export function IconButton({
   disabled = false,
   style,
 }: IconButtonProps) {
+  const { colors } = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,8 +37,8 @@ export function IconButton({
       android_ripple={disabled ? undefined : { color: colors.primarySoft, borderless: true }}
       style={({ pressed }) => [
         styles.base,
+        pressed && !disabled && { backgroundColor: colors.primarySoft },
         disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
         style,
       ]}
     >
@@ -56,9 +58,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    backgroundColor: colors.primarySoft,
   },
   disabled: {
     opacity: 0.5,
