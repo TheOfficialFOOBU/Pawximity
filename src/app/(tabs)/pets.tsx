@@ -19,9 +19,8 @@ import {
 
 import { completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, setCareReminderNotificationId, updateCareReminder, updatePet, type CareReminder, type CareReminderInput, type PetProfile, type PetProfileInput, type PetSpecies, type ReminderCategory } from '@/features/pets/store';
 import { cancelCareReminderNotification, scheduleCareReminder } from '@/features/pets/notifications';
-import { getOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
 import { getBackupUser } from '@/features/sync/backup';
-import { borders, colors, fonts, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
+import { borders, colors, fonts, overlays, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -56,7 +55,6 @@ function formatReminderDate(value: string) {
 export default function PetsScreen() {
   const insets = useSafeAreaInsets();
   const [pets, setPets] = useState<PetProfile[]>([]);
-  const [ownerProfile, setOwnerProfile] = useState<OwnerProfile>({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [careReminders, setCareReminders] = useState<CareReminder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,10 +74,9 @@ export default function PetsScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      const [nextPets, nextReminders, nextOwnerProfile] = await Promise.all([listPets(), listCareReminders(), getOwnerProfile()]);
+      const [nextPets, nextReminders] = await Promise.all([listPets(), listCareReminders()]);
       setPets(nextPets);
       setCareReminders(nextReminders);
-      setOwnerProfile(nextOwnerProfile);
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load pet profiles.');
@@ -90,12 +87,11 @@ export default function PetsScreen() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listPets(), listCareReminders(), getOwnerProfile()])
-      .then(([items, reminders, ownerProfile]) => {
+    Promise.all([listPets(), listCareReminders()])
+      .then(([items, reminders]) => {
         if (active) {
           setPets(items);
           setCareReminders(reminders);
-          setOwnerProfile(ownerProfile);
           setError(null);
         }
       })
@@ -239,16 +235,6 @@ export default function PetsScreen() {
           <ScreenHeader title="Pets" description="A little home for all their care details." style={styles.headerText} />
           {!loading && pets.length > 0 ? <Button label="+ Add pet" onPress={() => openForm()} style={styles.headerButton} /> : null}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Edit owner profile" onPress={() => router.navigate('/you')} style={styles.ownerCard}>
-          <View style={styles.ownerAvatar}>
-            {ownerProfile.photoUri ? <Image accessibilityLabel="Owner profile photo" source={{ uri: ownerProfile.photoUri }} style={styles.petAvatarImage} /> : ownerProfile.displayName.trim() ? <Text style={styles.petAvatarFallback}>{ownerProfile.displayName.trim().split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</Text> : <Ionicons accessible={false} name="person-outline" size={28} color={colors.leaf800} />}
-          </View>
-          <View style={styles.ownerCopy}>
-            <Text style={styles.ownerName}>{ownerProfile.displayName || 'Add your name'}</Text>
-            <Text style={styles.detailText}>{ownerProfile.homeArea}</Text>
-          </View>
-          <Ionicons accessible={false} name="chevron-forward" size={20} color={colors.textSecondary} />
-        </Pressable>
         {signedIn === false ? (
           <Pressable accessibilityRole="button" onPress={() => router.navigate('/you')} style={styles.backupPrompt}>
             <Ionicons accessible={false} name="cloud-outline" size={18} color={colors.leaf800} />
@@ -274,24 +260,23 @@ export default function PetsScreen() {
         {!loading && !error ? pets.map((pet) => {
           const petReminders = careReminders.filter((reminder) => reminder.petId === pet.id && !reminder.completedAt);
           return (
-          <View key={pet.id} style={styles.card}>
-            <View style={styles.petHeading}>
+          <View key={pet.id} style={styles.cardShadow}>
+          <View style={styles.card}>
+            <View style={styles.passportBand}>
               <View style={styles.petAvatar}>
-                {pet.photoUri ? <Image accessibilityLabel={`${pet.name} photo`} source={{ uri: pet.photoUri }} style={styles.petAvatarImage} /> : <Text accessibilityLabel={`Species: ${pet.species}`} style={styles.petAvatarFallback}>{pet.species}</Text>}
+                {pet.photoUri ? <Image accessibilityLabel={`${pet.name} photo`} source={{ uri: pet.photoUri }} style={styles.petAvatarImage} /> : <Ionicons accessible={false} importantForAccessibility="no" name="paw" size={30} color={colors.clayInk900} />}
               </View>
               <View style={styles.petTitleGroup}>
                 <Text accessibilityRole="header" style={styles.petName}>{pet.name}</Text>
-                <View style={styles.speciesPill}>
-                  <Text style={styles.speciesText}>{[pet.species, pet.breed].filter(Boolean).join(' · ')}</Text>
-                </View>
               </View>
             </View>
-            {pet.ageLabel || pet.birthDate || pet.weightKg !== null ? (
-              <View style={styles.details}>
-                {pet.ageLabel || pet.birthDate ? <Text style={styles.petMetadata}>{pet.ageLabel || `Born ${pet.birthDate}`}</Text> : null}
-                {pet.weightKg !== null ? <Text style={styles.petMetadata}>{pet.weightKg} kg</Text> : null}
-              </View>
-            ) : null}
+            <View style={styles.passportContent}>
+            <View style={styles.details}>
+              <View style={styles.speciesPill}><Text style={styles.speciesText}>{pet.species}</Text></View>
+              {pet.breed ? <View style={styles.speciesPill}><Text style={styles.speciesText}>{pet.breed}</Text></View> : null}
+              {pet.ageLabel ? <View style={styles.speciesPill}><Text style={styles.speciesText}>{pet.ageLabel}</Text></View> : pet.birthDate ? <View style={styles.speciesPill}><Text style={styles.speciesText}>Born {pet.birthDate}</Text></View> : null}
+              {pet.weightKg !== null ? <View style={styles.speciesPill}><Text style={styles.speciesText}>{pet.weightKg} kg</Text></View> : null}
+            </View>
             {pet.careNotes ? (
               <View style={styles.notes}>
                 <Text style={styles.notesLabel}>CARE NOTES</Text>
@@ -300,15 +285,14 @@ export default function PetsScreen() {
             ) : null}
             <View style={styles.reminderSection}>
               <View style={styles.reminderHeader}>
-                <Text accessibilityRole="header" style={styles.reminderHeading}>Upcoming care</Text>
+                <Text accessibilityRole="header" style={styles.reminderHeading}>Next Care</Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Add care reminder for ${pet.name}`}
                   onPress={() => openReminderForm(pet)}
                   style={({ pressed }) => [styles.addReminderButton, pressed && styles.pressed]}
                 >
-                  <Ionicons accessible={false} importantForAccessibility="no" name="add" size={20} color={colors.primary} />
-                  <Text style={styles.addReminderLabel}>Add reminder</Text>
+                  <Text style={styles.addReminderLabel}>+ Add reminder</Text>
                 </Pressable>
               </View>
               {petReminders.length ? petReminders.map((reminder) => {
@@ -334,12 +318,16 @@ export default function PetsScreen() {
               <Button label="Edit" variant="secondary" onPress={() => openForm(pet)} style={styles.actionButton} />
               <Button label="Remove" variant="secondary" onPress={() => confirmRemove(pet)} style={[styles.actionButton, styles.removeButton]} />
             </View>
+            </View>
+          </View>
           </View>
         ); }) : null}
       </ScrollView>
-      <Modal visible={formOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFormOpen(false)}>
-        <KeyboardAvoidingView style={styles.modal} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
+      <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss pet form" onPress={() => setFormOpen(false)} style={StyleSheet.absoluteFill} />
+          <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled" style={styles.sheet}>
             <View style={styles.modalHeader}>
               <Text accessibilityRole="header" style={styles.modalTitle}>{editing ? 'Edit pet' : 'Add a pet'}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close pet form" onPress={() => setFormOpen(false)} style={styles.closeButton}>
@@ -348,7 +336,7 @@ export default function PetsScreen() {
             </View>
             <OptionalPhotoControl
               uri={form.photoUri ?? null}
-              initials={form.name}
+              initials=""
               fallbackIcon="paw"
               label="pet photo"
               onChange={(photoUri) => setForm((current) => ({ ...current, photoUri }))}
@@ -378,11 +366,14 @@ export default function PetsScreen() {
             {formError ? <Text accessibilityRole="alert" style={styles.formError}>{formError}</Text> : null}
             <Button label={saving ? 'Saving…' : editing ? 'Save changes' : 'Add pet'} onPress={() => { void save(); }} disabled={saving} />
           </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
-      <Modal visible={reminderOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setReminderOpen(false)}>
-        <KeyboardAvoidingView style={styles.modal} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
+      <Modal visible={reminderOpen} animationType="slide" transparent onRequestClose={() => setReminderOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss reminder form" onPress={() => setReminderOpen(false)} style={StyleSheet.absoluteFill} />
+          <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled" style={styles.sheet}>
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleGroup}>
                 <Text accessibilityRole="header" style={styles.modalTitle}>{editingReminder ? 'Edit reminder' : 'Add a reminder'}</Text>
@@ -464,7 +455,8 @@ export default function PetsScreen() {
             {reminderError ? <Text accessibilityRole="alert" style={styles.formError}>{reminderError}</Text> : null}
             <Button label={saving ? 'Saving…' : editingReminder ? 'Save reminder' : 'Add reminder'} onPress={() => { void saveReminder(); }} disabled={saving} />
           </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
     </Screen>
   );
@@ -476,36 +468,33 @@ const styles = StyleSheet.create({
   headerText: { flex: 1 },
   headerButton: { paddingHorizontal: spacing.md },
   empty: { flex: 1, justifyContent: 'center', paddingVertical: spacing.xl },
-  card: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
-  petHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  petAvatar: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.lagoon100 },
+  cardShadow: { borderRadius: radii.lg, ...shadows.card },
+  card: { overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.lg },
+  passportBand: { minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.clay800 },
+  passportContent: { padding: spacing.md, gap: spacing.md },
+  petAvatar: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.clay100 },
   petAvatarImage: { width: '100%', height: '100%' },
-  petAvatarFallback: { ...typography.h2, color: colors.leaf800, fontFamily: fonts.semibold },
-  petTitleGroup: { flex: 1, alignItems: 'flex-start', gap: spacing.sm },
-  petName: { ...typography.h1, color: colors.textPrimary },
-  speciesPill: { backgroundColor: colors.primarySoft, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  speciesText: { ...typography.caption, color: colors.textPrimary },
-  details: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  petTitleGroup: { flex: 1, alignItems: 'flex-start' },
+  petName: { ...typography.h1, color: colors.clayInk900 },
+  speciesPill: { minHeight: 32, justifyContent: 'center', backgroundColor: colors.clay100, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  speciesText: { ...typography.caption, color: colors.clayInk900 },
+  details: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   detailText: { ...typography.bodySmall, color: colors.textSecondary },
   petMetadata: { ...typography.tabular, color: colors.textSecondary },
   reminderMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   backupPrompt: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
   backupPromptText: { ...typography.bodySmall, color: colors.textSecondary, flex: 1 },
   backupPromptAction: { ...typography.caption, color: colors.lagoon800 },
-  ownerCard: { minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: borders.width, borderColor: colors.border },
-  ownerAvatar: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.lagoon100 },
-  ownerCopy: { flex: 1, gap: spacing.xs },
-  ownerName: { ...typography.h3, color: colors.textPrimary },
   notes: { gap: spacing.xs },
   notesLabel: { ...typography.caption, color: colors.textSecondary, letterSpacing: 0.5 },
   notesText: { ...typography.bodySmall, color: colors.textPrimary },
-  reminderSection: { gap: spacing.md, paddingTop: spacing.md, borderTopWidth: borders.width, borderTopColor: borders.color },
+  reminderSection: { gap: spacing.md, paddingTop: spacing.md },
   reminderHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   reminderHeading: { ...typography.h3, color: colors.textPrimary },
   addReminderButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.md },
   addReminderLabel: { ...typography.bodySmall, color: colors.primary, fontFamily: fonts.semibold },
-  reminderItem: { paddingTop: spacing.sm, borderTopWidth: borders.width, borderTopColor: colors.border },
-  reminderInfo: { gap: spacing.xs },
+  reminderItem: { padding: spacing.md, backgroundColor: colors.clay100, borderRadius: radii.md },
+  reminderInfo: { gap: spacing.sm },
   reminderTitleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
   reminderTitle: { ...typography.body, color: colors.textPrimary, fontFamily: fonts.semibold, flex: 1 },
   reminderActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
@@ -514,7 +503,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm },
   actionButton: { minHeight: 48, flex: 1 },
   removeButton: { borderColor: colors.border },
-  modal: { flex: 1, backgroundColor: colors.background },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: overlays.scrim },
+  keyboardAvoiding: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { maxHeight: '92%', backgroundColor: overlays.sheet.backgroundColor, borderColor: overlays.sheet.borderColor, borderTopWidth: overlays.sheet.borderWidth, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
   formContent: { gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.xl },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   modalTitle: { ...typography.h1, color: colors.textPrimary },

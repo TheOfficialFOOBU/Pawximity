@@ -2,17 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { IosAuthorizationStatus } from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSelectedArea, saveSelectedArea } from '@/features/discovery/area-store';
 import { getBackupUser, getLastSyncedAt, saveLastSyncedAt, sendSignInCode, signOutBackup, syncBackup, verifySignInCode } from '@/features/sync/backup';
 import { getOwnerProfile, saveOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
-import { colors, fonts, radii, spacing, typography } from '@/shared/theme/tokens';
+import { colors, fonts, overlays, radii, shadows, spacing, typography } from '@/shared/theme/tokens';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
-import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 
 export default function YouScreen() {
@@ -24,6 +23,9 @@ export default function YouScreen() {
   const [notificationStatus, setNotificationStatus] = useState('Checking');
   const [pickerVisible, setPickerVisible] = useState(false);
   const [profilePickerVisible, setProfilePickerVisible] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [careOpen, setCareOpen] = useState(false);
   const [backupEmail, setBackupEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -79,6 +81,7 @@ export default function YouScreen() {
       const saved = await saveOwnerProfile(profile);
       setProfile(saved);
       setProfileMessage('Profile saved on this device.');
+      setProfileOpen(false);
     } catch {
       setProfileMessage('Profile could not be saved. Try again.');
     } finally {
@@ -175,110 +178,111 @@ export default function YouScreen() {
     }
   }
 
+  const synced = Boolean(backupUserEmail && lastSynced);
+
   return (
     <Screen>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]} keyboardShouldPersistTaps="handled">
-        <ScreenHeader title="You" description="Your Pawximity, kept close." />
-
-        <View style={styles.profileCard}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Your profile</Text>
-          <OptionalPhotoControl
-            uri={profile.photoUri}
-            initials={profile.displayName}
-            label="profile photo"
-            onChange={(photoUri) => setProfile((current) => ({ ...current, photoUri }))}
-          />
-          <Text style={styles.fieldLabel}>Your name</Text>
-          <TextInput
-            accessibilityLabel="Your name, optional"
-            autoCapitalize="words"
-            onChangeText={(displayName) => setProfile((current) => ({ ...current, displayName }))}
-            placeholder="Name to show on your profile"
-            placeholderTextColor={colors.textTertiary}
-            style={styles.backupInput}
-            value={profile.displayName}
-          />
-          <Text style={styles.fieldLabel}>Home city or area</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Home area: ${profile.homeArea}. Change home area`} onPress={() => setProfilePickerVisible(true)} style={styles.areaButton}>
-            <Ionicons accessible={false} name="location-outline" size={20} color={colors.primary} />
-            <Text style={styles.areaName}>{profile.homeArea}</Text>
-            <Ionicons accessible={false} name="chevron-down" size={18} color={colors.textSecondary} />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]} showsVerticalScrollIndicator={false}>
+        <View style={styles.profileHero}>
+          <Text accessibilityRole="header" style={styles.screenTitle}>You</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit profile and photo" onPress={() => setProfileOpen(true)} style={styles.avatarButton}>
+            <View style={styles.avatar}>
+              {profile.photoUri ? <Image accessibilityLabel="Owner profile photo" source={{ uri: profile.photoUri }} style={styles.avatarImage} /> : <Ionicons accessible={false} importantForAccessibility="no" name="person-outline" size={42} color={colors.primary} />}
+            </View>
+            <View style={styles.cameraBadge}><Ionicons accessible={false} importantForAccessibility="no" name="camera" size={16} color={colors.surface} /></View>
           </Pressable>
-          <Text style={styles.backupHint}>Photo is optional and stays on this device.</Text>
-          {profileMessage ? <Text accessibilityLiveRegion="polite" style={profileMessage.startsWith('Profile could') ? styles.backupError : styles.backupStatus}>{profileMessage}</Text> : null}
-          <Button label={profileSaving ? 'Saving…' : 'Save profile'} onPress={() => { void saveProfile(); }} disabled={profileSaving} />
+          <Text style={styles.displayName}>{profile.displayName.trim() || 'Your profile'}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Home area: ${profile.homeArea}. Edit profile`} onPress={() => setProfileOpen(true)} style={styles.homeAreaChip}>
+            <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={16} color={colors.primary} />
+            <Text style={styles.homeAreaLabel}>{profile.homeArea}</Text>
+          </Pressable>
+          <View accessible accessibilityLabel={synced ? `Synced, last synced ${lastSynced}` : 'Local only'} style={[styles.syncBadge, synced ? styles.syncBadgeSynced : styles.syncBadgeLocal]}>
+            <Ionicons accessible={false} importantForAccessibility="no" name={synced ? 'cloud-done-outline' : 'phone-portrait-outline'} size={16} color={colors.primary} />
+            <Text style={styles.syncBadgeLabel}>{synced ? 'Synced' : 'Local only'}</Text>
+          </View>
+          {profileMessage ? <Text accessibilityLiveRegion="polite" style={styles.profileMessage}>{profileMessage}</Text> : null}
         </View>
 
-        <View style={styles.backupCard}>
-          <View style={styles.backupHeading}>
-            <View style={styles.backupIcon}><Ionicons accessible={false} name="cloud-outline" size={22} color={colors.primary} /></View>
-            <View style={styles.backupCopy}>
-              <Text accessibilityRole="header" style={styles.backupTitle}>Account &amp; cloud backup</Text>
-              <Text style={styles.backupDescription}>Create an account or sign in to back up your profile, pets, reminders, and saved places.</Text>
-            </View>
-          </View>
-          <Text style={styles.backupHint}>Back up your profile, pets, reminders, and saved places across devices.</Text>
-          {backupUserEmail ? (
-            <>
-              <Text style={styles.backupStatus}>Signed in as {backupUserEmail}</Text>
-              <View style={styles.syncStatusRow}><Text style={styles.backupStatus}>Last synced: </Text><Text style={styles.backupMetadata}>{lastSynced ?? 'Not synced yet'}</Text></View>
-              <View style={styles.backupActions}>
+        <View style={styles.actionGroup}>
+          <UtilityRow icon="person-outline" title="Edit Profile & Photo" detail="Name, home area, and optional photo" onPress={() => setProfileOpen(true)} />
+          <View style={styles.separator} />
+          <UtilityRow icon="cloud-outline" title="Cloud Backup & Account" detail={backupUserEmail ?? 'Sign in or create an account'} onPress={() => setBackupOpen(true)} />
+          <View style={styles.separator} />
+          <UtilityRow icon="notifications-outline" title="Care Reminders & Directory Info" detail="Notifications, discovery area, and Pawximity info" onPress={() => setCareOpen(true)} />
+        </View>
+      </ScrollView>
+
+      <Modal visible={profileOpen} animationType="slide" transparent onRequestClose={() => setProfileOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss profile editor" onPress={() => setProfileOpen(false)} style={StyleSheet.absoluteFill} />
+          <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" style={styles.sheet}>
+            <SheetHeader title="Edit Profile & Photo" onClose={() => setProfileOpen(false)} />
+            <OptionalPhotoControl uri={profile.photoUri} initials="" label="profile photo" onChange={(photoUri) => setProfile((current) => ({ ...current, photoUri }))} />
+            <Text style={styles.fieldLabel}>Your name <Text style={styles.optional}>(optional)</Text></Text>
+            <TextInput accessibilityLabel="Your name, optional" autoCapitalize="words" onChangeText={(displayName) => { setProfileMessage(''); setProfile((current) => ({ ...current, displayName })); }} placeholder="Name to show on your profile" placeholderTextColor={colors.textSecondary} style={styles.backupInput} value={profile.displayName} />
+            <Text style={styles.fieldLabel}>Home city or area</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Home area: ${profile.homeArea}. Change home area`} onPress={() => setProfilePickerVisible(true)} style={styles.areaButton}>
+              <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={20} color={colors.primary} />
+              <Text style={styles.areaName}>{profile.homeArea}</Text>
+              <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={18} color={colors.textSecondary} />
+            </Pressable>
+            <Text style={styles.backupHint}>Photo is optional and stays on this device.</Text>
+            {profileMessage ? <Text accessibilityLiveRegion="polite" style={profileMessage.startsWith('Profile could') ? styles.backupError : styles.backupStatus}>{profileMessage}</Text> : null}
+            <Button label={profileSaving ? 'Saving…' : 'Save profile'} onPress={() => { void saveProfile(); }} disabled={profileSaving} />
+          </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
+
+      <Modal visible={backupOpen} animationType="slide" transparent onRequestClose={() => setBackupOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss cloud backup" onPress={() => setBackupOpen(false)} style={StyleSheet.absoluteFill} />
+          <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" style={styles.sheet}>
+            <SheetHeader title="Cloud Backup & Account" onClose={() => setBackupOpen(false)} />
+            <Text style={styles.backupDescription}>Your pets, reminders, saved providers, and profile stay on this device until you choose to sync.</Text>
+            {backupUserEmail ? (
+              <>
+                <Text style={styles.backupStatus}>Signed in as {backupUserEmail}</Text>
+                <View style={styles.syncStatusRow}><Text style={styles.backupStatus}>Last synced: </Text><Text style={styles.backupMetadata}>{lastSynced ?? 'Not synced yet'}</Text></View>
                 <Button label={backupBusy ? 'Syncing…' : 'Sync now'} onPress={() => { void runBackupSync(); }} disabled={backupBusy} />
                 <Button label="Sign out" variant="secondary" onPress={() => { void leaveBackup(); }} disabled={backupBusy} />
-              </View>
-            </>
-          ) : codeSent ? (
-            <>
-              <Text style={styles.backupStatus}>Enter the 6-digit code sent to {backupEmail.trim()}.</Text>
-              <Text style={styles.backupHint}>If your code expired, request a new one below.</Text>
-              <TextInput
-                accessibilityLabel="6-digit email sign-in code"
-                accessibilityHint="Enter the 6-digit code from your email."
-                autoComplete="one-time-code"
-                keyboardType="number-pad"
-                maxLength={6}
-                onChangeText={setOtp}
-                placeholder="000000"
-                placeholderTextColor={colors.textTertiary}
-                style={styles.backupInput}
-                value={otp}
-              />
-              <View style={styles.backupActions}>
+              </>
+            ) : codeSent ? (
+              <>
+                <Text style={styles.backupStatus}>Enter the 6-digit code sent to {backupEmail.trim()}.</Text>
+                <Text style={styles.backupHint}>If your code expires, request a new one below.</Text>
+                <TextInput accessibilityLabel="6-digit email sign-in code" accessibilityHint="Enter the 6-digit code from your email." autoComplete="one-time-code" keyboardType="number-pad" maxLength={6} onChangeText={setOtp} placeholder="000000" placeholderTextColor={colors.textSecondary} style={styles.backupInput} value={otp} />
                 <Button label={backupBusy ? 'Verifying…' : 'Verify code'} onPress={() => { void confirmCode(); }} disabled={backupBusy || otp.trim().length !== 6} />
                 <Button label={backupBusy ? 'Sending…' : 'Resend code'} variant="secondary" onPress={() => { void requestCode(); }} disabled={backupBusy} />
                 <Button label="Use another email" variant="secondary" onPress={() => { setCodeSent(false); setOtp(''); }} disabled={backupBusy} />
-              </View>
-            </>
-          ) : (
-            <>
-              <TextInput
-                accessibilityLabel="Email address for cloud backup"
-                accessibilityHint="Enter your email to receive a one-time sign-in code."
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
-                onChangeText={setBackupEmail}
-                placeholder="you@example.com"
-                placeholderTextColor={colors.textTertiary}
-                style={styles.backupInput}
-                textContentType="emailAddress"
-                value={backupEmail}
-              />
-              <Text style={styles.backupHint}>New to Pawximity? We’ll create your account after you verify your email. Returning? The same code signs you in. Your data stays here until you choose to sync.</Text>
-              <Button label={backupBusy ? 'Sending code…' : 'Create account or sign in'} onPress={() => { void requestCode(); }} disabled={backupBusy || !backupEmail.trim().includes('@')} />
-            </>
-          )}
-          {backupError ? <Text accessibilityRole="alert" style={styles.backupError}>{backupError}</Text> : null}
+              </>
+            ) : (
+              <>
+                <Text style={styles.fieldLabel}>Email address</Text>
+                <TextInput accessibilityLabel="Email address for cloud backup" accessibilityHint="Enter your email to receive a one-time sign-in code." autoCapitalize="none" autoComplete="email" keyboardType="email-address" onChangeText={setBackupEmail} placeholder="you@example.com" placeholderTextColor={colors.textSecondary} style={styles.backupInput} textContentType="emailAddress" value={backupEmail} />
+                <Text style={styles.backupHint}>We’ll send a one-time code. New accounts are created after email verification.</Text>
+                <Button label={backupBusy ? 'Sending code…' : 'Create account or sign in'} onPress={() => { void requestCode(); }} disabled={backupBusy || !backupEmail.trim().includes('@')} />
+              </>
+            )}
+            {backupError ? <Text accessibilityRole="alert" style={styles.backupError}>{backupError}</Text> : null}
+          </ScrollView>
+          </KeyboardAvoidingView>
         </View>
+      </Modal>
 
-        <Text accessibilityRole="header" style={styles.sectionTitle}>Your settings</Text>
-        <UtilityRow icon="location-outline" title="Discovery area" detail={area} onPress={() => setPickerVisible(true)} />
-        <UtilityRow icon="notifications-outline" title="Notification permissions" detail={notificationStatus} onPress={() => { void manageNotifications(); }} />
-        <UtilityRow icon="information-circle-outline" title="About Pawximity" detail="About, data & verification standards" onPress={() => Alert.alert(
-          'About Pawximity',
-          'Pawximity helps pet owners discover pet care across the Philippines. Browsing is available without an account. Provider verification is shown only when verification data is available; sample listings and emergency directory drafts are not verified contact recommendations.',
-        )} />
-      </ScrollView>
+      <Modal visible={careOpen} animationType="slide" transparent onRequestClose={() => setCareOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss care and directory information" onPress={() => setCareOpen(false)} style={StyleSheet.absoluteFill} />
+          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.sheetContent} style={styles.sheet}>
+            <SheetHeader title="Care Reminders & Directory Info" onClose={() => setCareOpen(false)} />
+            <UtilityRow icon="location-outline" title="Discovery area" detail={area} onPress={() => { setCareOpen(false); setPickerVisible(true); }} />
+            <UtilityRow icon="notifications-outline" title="Notification permissions" detail={notificationStatus} onPress={() => { void manageNotifications(); }} />
+            <UtilityRow icon="information-circle-outline" title="About Pawximity" detail="About, data & verification standards" onPress={() => Alert.alert('About Pawximity', 'Pawximity helps pet owners discover pet care across the Philippines. Browsing is available without an account. Provider verification is shown only when verification data is available; sample listings and emergency directory drafts are not verified contact recommendations.')} />
+          </ScrollView>
+        </View>
+      </Modal>
       <AreaPicker visible={pickerVisible} selectedArea={area} onClose={() => setPickerVisible(false)} onSelect={(selectedArea) => { void chooseArea(selectedArea); }} />
       <AreaPicker visible={profilePickerVisible} selectedArea={profile.homeArea} onClose={() => setProfilePickerVisible(false)} onSelect={(homeArea) => { setProfile((current) => ({ ...current, homeArea })); setProfilePickerVisible(false); }} />
     </Screen>
@@ -295,27 +299,54 @@ function UtilityRow({ icon, title, detail, onPress }: { icon: React.ComponentPro
   );
 }
 
+function SheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <View style={styles.sheetHeader}>
+      <Text accessibilityRole="header" style={styles.sheetTitle}>{title}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} onPress={onClose} style={styles.closeButton}>
+        <Ionicons accessible={false} importantForAccessibility="no" name="close" size={22} color={colors.textPrimary} />
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { gap: spacing.md },
-  profileCard: { gap: spacing.sm, marginTop: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border },
-  areaButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.background },
-  areaName: { ...typography.h3, color: colors.textPrimary, flex: 1 },
-  backupCard: { gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border },
-  backupHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  backupIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
-  backupCopy: { flex: 1, gap: spacing.xs },
-  backupTitle: { ...typography.h3, color: colors.textPrimary },
+  content: { flexGrow: 1, gap: spacing.lg, paddingHorizontal: spacing.lg },
+  profileHero: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
+  screenTitle: { ...typography.h2, color: colors.textPrimary, alignSelf: 'flex-start' },
+  avatarButton: { width: 104, height: 104, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  avatarImage: { width: '100%', height: '100%' },
+  cameraBadge: { position: 'absolute', right: 0, bottom: 0, width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primary },
+  displayName: { ...typography.display, color: colors.textPrimary, textAlign: 'center', letterSpacing: -0.5 },
+  homeAreaChip: { minHeight: 48, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.clay100, borderRadius: radii.pill },
+  homeAreaLabel: { ...typography.bodySmall, color: colors.primary, flexShrink: 1 },
+  syncBadge: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill },
+  syncBadgeSynced: { backgroundColor: colors.primarySoft },
+  syncBadgeLocal: { backgroundColor: colors.surface, ...shadows.card },
+  syncBadgeLabel: { ...typography.caption, color: colors.textPrimary },
+  profileMessage: { ...typography.caption, color: colors.textSecondary },
+  actionGroup: { backgroundColor: colors.surface, borderRadius: radii.lg, paddingHorizontal: spacing.md, ...shadows.card },
+  separator: { height: 1, backgroundColor: colors.background, marginLeft: 44 },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: overlays.scrim },
+  keyboardAvoiding: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { maxHeight: '92%', backgroundColor: overlays.sheet.backgroundColor, borderColor: overlays.sheet.borderColor, borderTopWidth: overlays.sheet.borderWidth, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
+  sheetContent: { gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.xl },
+  sheetHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  sheetTitle: { ...typography.h2, color: colors.textPrimary, flex: 1 },
+  closeButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  areaButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface },
+  areaName: { ...typography.body, color: colors.textPrimary, flex: 1 },
+  fieldLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textPrimary, marginTop: spacing.xs },
+  optional: { fontFamily: fonts.regular, color: colors.textSecondary },
   backupDescription: { ...typography.bodySmall, color: colors.textSecondary },
   backupStatus: { ...typography.bodySmall, color: colors.textSecondary },
   backupMetadata: { ...typography.tabular, color: colors.textSecondary, flexShrink: 1 },
   syncStatusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  fieldLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textPrimary, marginTop: spacing.xs },
   backupHint: { ...typography.caption, color: colors.textSecondary },
   backupInput: { minHeight: 52, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, color: colors.textPrimary, ...typography.body },
-  backupActions: { gap: spacing.sm },
   backupError: { ...typography.bodySmall, color: colors.error },
-  sectionTitle: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.md, marginBottom: -spacing.xs },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm },
   rowCopy: { flex: 1, gap: 2 },
   rowTitle: { ...typography.body, color: colors.textPrimary },
   rowDetail: { ...typography.bodySmall, color: colors.textSecondary },

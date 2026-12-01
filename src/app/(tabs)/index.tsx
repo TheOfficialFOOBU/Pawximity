@@ -65,7 +65,6 @@ export default function DiscoverScreen() {
         <AreaPicker visible={areaOpen} selectedArea={area} onClose={() => setAreaOpen(false)} onSelect={(nextArea) => { void selectArea(nextArea); setAreaOpen(false); }} />
 
         <View style={styles.searchSection}>
-          <Text style={styles.searchLabel}>Search</Text>
           <SearchField accessibilityLabel="Search vets, grooming, and more" onChangeText={setQuery} onSubmitEditing={() => openResults({ query: query.trim(), location: area })} placeholder="Search vets, grooming, and more" showLeadingIcon elevated value={query} />
         </View>
 
@@ -94,10 +93,11 @@ export default function DiscoverScreen() {
                   .filter((value, index, all) => value && all.indexOf(value) === index).join(', ') || provider.metro_manila_area || 'Philippines';
                 return (
                   <View key={provider.id} style={styles.featuredCard}>
-                    <View style={[styles.featuredBand, { backgroundColor: tint[0] }]} />
-                    <View style={styles.featuredBody}>
-                      <View style={[styles.featuredIcon, { backgroundColor: tint[0] }]}><Ionicons accessible={false} importantForAccessibility="no" name={(category?.icon ?? 'paw-outline') as IconName} size={22} color={tint[1]} /></View>
+                    <View style={[styles.featuredBand, { backgroundColor: tint[0] }]}>
+                      <View style={styles.featuredIcon}><Ionicons accessible={false} importantForAccessibility="no" name={(category?.icon ?? 'paw-outline') as IconName} size={22} color={tint[1]} /></View>
                       <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />
+                    </View>
+                    <View style={styles.featuredBody}>
                       <Pressable accessibilityRole="button" accessibilityLabel={`View ${provider.name}, ${category?.name ?? 'Pet care'}, ${location}`} onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} style={({ pressed }) => [styles.featureInfo, pressed && styles.pressed]}>
                         <Text numberOfLines={2} style={styles.providerName}>{provider.name}</Text>
                         <Text numberOfLines={2} style={styles.providerLocation}>{location}</Text>
@@ -144,7 +144,6 @@ const styles = StyleSheet.create({
   mapBeacon: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radii.pill },
   mapLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary },
   searchSection: { paddingHorizontal: spacing.lg, gap: spacing.xs },
-  searchLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary, marginLeft: spacing.xs },
   categoryDock: { paddingHorizontal: spacing.lg, gap: spacing.md },
   categoryItem: { width: 76, alignItems: 'center', gap: spacing.xs },
   categoryCircle: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
@@ -153,16 +152,16 @@ const styles = StyleSheet.create({
   sectionTitle: { ...typography.h2, color: colors.textPrimary, marginHorizontal: spacing.lg },
   featuredRail: { paddingHorizontal: spacing.lg, gap: spacing.md },
   featuredCard: { width: 248, minHeight: 204, overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
-  featuredBand: { height: 44 },
-  featuredBody: { flex: 1, padding: spacing.md, paddingTop: spacing.sm, gap: spacing.xs },
-  featuredIcon: { position: 'absolute', top: -26, left: spacing.md, width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
-  featureInfo: { flex: 1, paddingTop: spacing.lg },
+  featuredBand: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm },
+  featuredBody: { flex: 1, padding: spacing.md, gap: spacing.xs },
+  featuredIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
+  featureInfo: { flex: 1, minHeight: 48, justifyContent: 'center' },
   providerName: { ...typography.h3, color: colors.textPrimary },
   providerLocation: { ...typography.bodySmall, color: colors.textSecondary },
   providerCategory: { ...typography.caption, color: colors.textPrimary },
   urgentSection: { gap: spacing.md },
   urgentRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  urgentTile: { minHeight: 160, justifyContent: 'flex-end', gap: spacing.xs, padding: spacing.md, borderRadius: radii.lg },
+  urgentTile: { minHeight: 160, justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: 14, borderRadius: radii.lg },
   vetAction: { flex: 3 },
   rescueAction: { flex: 2 },
   vetTile: { backgroundColor: colors.emergency },
