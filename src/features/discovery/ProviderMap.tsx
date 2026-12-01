@@ -1,7 +1,7 @@
-import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { BlurView } from 'expo-blur';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getServiceCategory } from '@/constants/service-categories';
@@ -13,6 +13,7 @@ import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
 type ProviderMapProps = {
   providers: MappedProvider[];
+  area: string;
   bottomInset: number;
   hasMore: boolean;
   loadingMore: boolean;
@@ -20,14 +21,34 @@ type ProviderMapProps = {
   onOpenProvider: (provider: MappedProvider) => void;
 };
 
-export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLoadMore, onOpenProvider }: ProviderMapProps) {
+export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore, onLoadMore, onOpenProvider }: ProviderMapProps) {
   const theme = useAppTheme();
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [selectedProvider, setSelectedProvider] = useState<MappedProvider | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
+  const [mapLoadCount, setMapLoadCount] = useState(0);
+  const camera = useRef<CameraRef>(null);
+  const providerKey = providers.map(({ id, latitude, longitude }) => `${id}:${latitude}:${longitude}`).join('|');
+  // A stable signature avoids camera refits when callers recreate a filtered array during rerenders.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const providerBounds = useMemo(() => getProviderBounds(providers), [providerKey]);
   const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
   const fallbackReason = getMapFallbackReason(mapTilerKey, providers);
+
+  useEffect(() => {
+    if (!mapLoadCount || !providerBounds) return;
+    const [west, south, east, north] = providerBounds;
+    if (west === east && south === north) {
+      camera.current?.easeTo({ center: [west, south], zoom: 11, duration: 700, easing: 'ease' });
+    } else {
+      camera.current?.fitBounds([west, south, east, north], {
+        padding: { top: 32, right: 32, bottom: 32, left: 32 },
+        duration: 700,
+        easing: 'ease',
+      });
+    }
+  }, [area, mapLoadCount, providerBounds]);
 
   if (fallbackReason || mapFailed) {
     const title = mapFailed
@@ -68,13 +89,14 @@ export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLo
       <Map
         accessibilityLabel="Provider locations map"
         mapStyle={mapStyle}
+        onDidFinishLoadingMap={() => setMapLoadCount((count) => count + 1)}
         onDidFailLoadingMap={() => setMapFailed(true)}
         logoPosition={{ top: spacing.sm, left: spacing.sm }}
         attributionPosition={{ bottom: spacing.sm, right: spacing.sm }}
         style={styles.map}
         tintColor={colors.primary}
       >
-        <Camera initialViewState={initialViewState} />
+        <Camera ref={camera} initialViewState={initialViewState} />
         {providers.map((provider) => (
           <Marker
             key={provider.id}
@@ -126,14 +148,16 @@ export function ProviderMap({ providers, bottomInset, hasMore, loadingMore, onLo
 }
 
 function getInitialViewState(providers: MappedProvider[]) {
-  const longitudes = providers.map(({ longitude }) => longitude);
-  const latitudes = providers.map(({ latitude }) => latitude);
-  const west = Math.min(...longitudes);
-  const east = Math.max(...longitudes);
-  const south = Math.min(...latitudes);
-  const north = Math.max(...latitudes);
+  const [west, south, east, north] = getProviderBounds(providers)!;
   if (west === east && south === north) return { center: [west, south] as [number, number], zoom: 11 };
   return { bounds: [west, south, east, north] as [number, number, number, number], padding: { top: 32, right: 32, bottom: 32, left: 32 } };
+}
+
+function getProviderBounds(providers: MappedProvider[]): [number, number, number, number] | null {
+  if (!providers.length) return null;
+  const longitudes = providers.map(({ longitude }) => longitude);
+  const latitudes = providers.map(({ latitude }) => latitude);
+  return [Math.min(...longitudes), Math.min(...latitudes), Math.max(...longitudes), Math.max(...latitudes)];
 }
 
 function getPinColor(categoryId: string, palette = colors) {

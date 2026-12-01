@@ -17,7 +17,7 @@ type ListPublishedProvidersParams = {
   page?: number;
 };
 
-export const PROVIDER_PAGE_SIZE = 20;
+export const PROVIDER_PAGE_SIZE = 60;
 
 export async function listPublicVeterinaryEmergencies(): Promise<ApiResult<PublicEmergencyEntry[]>> {
   const { data, error } = await supabase
