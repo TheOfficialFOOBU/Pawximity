@@ -59,6 +59,7 @@ Use spacing `4, 8, 12, 16, 24, 32, 40, 48`; page gutters 20 on compact phones an
 - Keep one primary vertical scroll. Fixed bars reserve scroll clearance. Preserve search, selected area, filters, list/map mode, and scroll position on return.
 - Show immediate press feedback without moving layout. Motion is interruptible and respects OS reduced-motion settings.
 - Keep normal text contrast at or above **4.5:1**. Verify composed glass and non-text icon/control contrast on actual surfaces. Color never carries meaning alone.
+- Category duotone marks and the decorative sunlit header wash must preserve accessible icon/text contrast; effects never sit behind text in a way that weakens a verified pairing.
 - Long provider and place names wrap fully, including at 320pt compact width. Reflow controls and content for larger text, landscape, and tablets.
 - Loading, empty, offline, and error states preserve entered context; errors offer retry or correction. Never fabricate inventory or present stale data as live.
 
@@ -68,11 +69,11 @@ The following floor plans match [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) and define 
 
 ### Discover — Live Spatial Hub
 
-1. Header: **Find care** and nationwide **All Philippines**/selected-area picker pill on the left; circular dark-teal **Map** quick-launch button on the right with accessible name/state.
+1. Header uses a subtle sunlit topographic/gradient wash. Group the 34px Bricolage Grotesque **Find care** title and nationwide **All Philippines**/selected-area picker pill on the left; place a circular dark-teal **Live Map** beacon button on the right with accessible name/state. Keep the wash decorative and the beacon static.
 2. Borderless elevated search pill labeled **Search**, hint **Search vets, grooming, and more**.
-3. Four-category circular icon dock: Veterinary, Grooming, Pet Pharmacy, Boarding & Daycare. Visible labels and at least 48pt/48dp targets; Training remains post-V1.
-4. Live **Featured in Your Area** horizontal provider spotlight carousel with real published local providers only, category-tinted header/icon badge, real name and location, quick bookmark, no fake/stock photos, and no auto-rotation.
-5. Asymmetric 60/40 **Urgent Care** bento row: coral **24/7 Vet Emergency** and deep lagoon-teal **Animal Rescue**. Use **Veterinary Emergency** when 24/7 status is not supported by fresh evidence; keep descriptions and destinations distinct.
+3. Horizontal four-category circular duotone icon dock: **Veterinary**, **Grooming**, **Pet Pharmacy**, **Boarding & Daycare**. Pair every mark with a visible label and accessible contrast; targets are at least 48pt/48dp. Training remains post-V1.
+4. Live **Featured nearby** horizontal provider spotlight carousel with real published providers for the selected area only, category-tinted top band and duotone category icon badge, real provider name and location, and quick bookmark. No fake stock photos or auto-rotation.
+5. Asymmetric 60/40 **Urgent care** bento row: coral **24/7 Vet Emergency** and deep lagoon-teal **Animal Rescue**. Use **Veterinary Emergency** when 24/7 status is not supported by fresh evidence; keep descriptions and destinations distinct.
 6. Hide empty featured sections and fake counts. Discover remains useful without local spotlight inventory.
 
 ### Results & Map
@@ -87,11 +88,11 @@ Use a compact category-tinted header/identity surface when there is no real appr
 
 ### Pets — Collectible Pet Passports
 
-Cards use an optional pet photo or clean paw silhouette fallback when unnamed/unphotographed. Show available name, species/breed/weight pills, care notes, and interactive reminder chips with explicit date and state. The collectible passport is a visual framing only; it adds no scores, game mechanics, or unsupported health claims. Photos are optional. Signed-out content explains the account requirement and preserves the intended destination through sign-in.
+Collectible **Pet Passport** cards use a warm marigold/category top header band and circular pet photo portrait, or a clean paw silhouette fallback when unnamed/unphotographed. Show available name, species/breed/age/weight pills, care notes, and an interactive **Next Care** reminder chip with explicit date and due/completed state. The collectible passport is visual framing only; it adds no scores, game mechanics, or unsupported health claims. Photos are optional. Signed-out content explains the account requirement and preserves the intended destination through sign-in.
 
 ### You — Consumer Profile Hub
 
-Center an optional circular avatar with camera badge and a clean user silhouette when unnamed/unphotographed. Show bold display name, home-area chip, then **Pets · Saved · Synced** pill bar using actual state only. Follow with clean grouped action rows. Profile editing and six-digit Email OTP cloud backup open dismissible bottom-sheet modals; do not put raw input walls on the main screen. Label code fields, support paste/autofill, and provide edit-destination, resend/expiry, and recovery states consistent with the configured service. Signed-out users can still browse publicly.
+Center the Consumer Profile Hub with an optional circular owner avatar and camera badge, or a clean user silhouette fallback. Show bold display name, home-area chip, and a cloud sync status badge based on actual state only. Follow with clean grouped action rows. Editing profile details/photo and six-digit Email OTP cloud backup open dismissible bottom-sheet modals; do not expose raw `<TextInput>` form walls on the main screen. Label fields, support paste/autofill where appropriate, and provide edit-destination, resend/expiry, and recovery states consistent with the configured service. Signed-out users can still browse publicly.
 
 ### Saved and emergency directories
 
@@ -110,9 +111,9 @@ Saved requires an account, reuses Results cards, and has a direct Discover actio
 ## Acceptance criteria
 
 - Docs use the exact same visual tokens, contrast pairings, design rules, and floor plans as [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
-- Discover includes the nationwide area picker, Map quick-launch, search, four V1 category dock, real featured-provider carousel, and separate emergency bento paths.
+- Discover includes the sunlit header wash, 34px title, nationwide area picker, Live Map beacon, search, four-category duotone dock, real Featured nearby carousel, and separate 60/40 urgent-care bento paths.
 - Results share query/filter/result scope between list and map; provider names, trust, and locality remain clear; map attribution, safe areas, and list alternative stay available.
 - Provider Profile omits unsupported facts and exposes only valid external Call/Directions actions.
-- Pets and You use the specified passport/profile compositions, optional-photo fallbacks, reminder chips, and modal editing/Email OTP flows.
+- Pets and You use the specified Pet Passport/Profile Hub compositions, optional-photo fallbacks, Next Care chip, cloud sync badge, and profile/photo plus Email OTP bottom-sheet flows.
 - All targets meet 48pt/48dp minimum; contrast pairs meet 4.5:1; both iOS and Android safe areas, navigation, and text scaling are supported.
 - This pass changes documentation only; it does not authorize app screens, mocks, production data, or backend behavior.

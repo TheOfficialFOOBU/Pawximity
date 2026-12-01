@@ -66,12 +66,19 @@ Do not put white text on marigold. Verify focus indicators, icon/control boundar
 | Urgent veterinary | `status.veterinaryEmergency` | Distinct from Animal Rescue & Welfare |
 | Floating overlay | Frosted system material | Only bottom navigation, map preview, and bottom sheets |
 | Reminder state | Marigold tint + explicit state text/icon | Due/completed meaning is never color-only |
+| Duotone category mark | Category foreground + accessible pale category tint | Keep glyph, label, and state legible at normal-text contrast; color never stands alone |
+| Sunlit header wash | Low-contrast tonal gradient/topographic wash | Decorative only; title and controls use verified foreground/surface pairings |
+| Live Map beacon | `action.primary` circle with white map glyph | Visible label **Live Map**, 48pt/48dp+ target, accessible name/state; no pulsing animation |
+| Pet portrait | Circular real optional photo or paw silhouette | Photo is optional; silhouette is used when unnamed/unphotographed |
+| Cloud sync badge | Semantic status text/icon on verified surface pairing | Show synced/syncing/needs attention only from actual sync state |
+| Bottom-sheet form | Frosted sheet boundary + legible opaque form surface | Labeled fields, 48pt/48dp+ controls, close/cancel path, focus remains visible |
 
 ## Typography
 
 | Role | Family | Reference size / line height | Use |
 |---|---|---|---|
-| Display headline | Bricolage Grotesque | 32–36 / 38–42 | Screen headline and selected editorial moments; tight tracking between -0.02em and -0.03em |
+| Discover title | Bricolage Grotesque | 34 / 40 | **Find care**; tight tracking between -0.02em and -0.03em |
+| Other display headline | Bricolage Grotesque | 32–36 / 38–42 | Screen headline and selected editorial moments; tight tracking between -0.02em and -0.03em |
 | UI and body | Manrope | 16 / 24 body; 14 / 21 supporting | Navigation, labels, provider details, forms, reading copy |
 | Tabular metadata | IBM Plex Mono | 13 / 18 | Dates, prices, coordinates, weights, and other aligned values |
 
@@ -92,11 +99,11 @@ These floor plans define the shared V1 direction across Discover, Results & Map,
 
 ### Discover — Live Spatial Hub
 
-1. Compact header: **Find care** and a nationwide **All Philippines**/selected-area picker pill on the left; circular dark-teal **Map** quick-launch button on the right. The map control has a visible accessible name and state.
+1. A subtle sunlit topographic/gradient wash grounds the header. Group the 34px Bricolage Grotesque **Find care** title and nationwide **All Philippines**/selected-area picker pill on the left; place a circular dark-teal **Live Map** beacon button on the right. The wash is decorative and never reduces text/control contrast. The map control has a visible accessible name and state; keep the beacon static.
 2. Full-width, borderless elevated search pill labeled **Search** with hint **Search vets, grooming, and more**.
-3. Four-category circular icon dock: Veterinary, Grooming, Pet Pharmacy, Boarding & Daycare. Pair every mark with a readable label. Training is post-V1.
-4. Live **Featured in Your Area** horizontal provider spotlight carousel. Show only real published providers for the selected area; use a category-tinted header/icon badge, real provider name and location, and quick bookmark. Never use placeholder or stock provider photos. The user controls horizontal movement; do not auto-rotate.
-5. Asymmetric 60/40 **Urgent Care** bento row: coral **24/7 Vet Emergency** and deep lagoon-teal **Animal Rescue**. A 24/7 claim appears only when verified and fresh; otherwise use **Veterinary Emergency**. Explain the two pathways distinctly.
+3. Horizontal four-category circular duotone icon dock: **Veterinary**, **Grooming**, **Pet Pharmacy**, **Boarding & Daycare**. Pair each category-tinted mark with a readable label and accessible contrast. Training is post-V1.
+4. Live **Featured nearby** horizontal provider spotlight carousel. Show only real published providers for the selected area; use a category-tinted top band and duotone category icon badge, real provider name and location, and quick bookmark. Never use placeholder or stock provider photos. The user controls horizontal movement; do not auto-rotate.
+5. Asymmetric 60/40 **Urgent care** bento row: coral **24/7 Vet Emergency** and deep lagoon-teal **Animal Rescue**. A 24/7 claim appears only when verified and fresh; otherwise use **Veterinary Emergency**. Explain the two pathways distinctly.
 6. Do not render empty featured inventory or fake counts. The rest of Discover remains useful when no local spotlight is available.
 
 ### Results & Map
@@ -111,11 +118,11 @@ Use a compact category-tinted header/identity surface when there is no real appr
 
 ### Pets — Collectible Pet Passports
 
-Pet Passport cards use an optional owner photo or a clean paw silhouette fallback when a pet is unnamed/unphotographed. Show name when available, species/breed/weight pills, care notes, and interactive reminder chips with explicit text and state. Keep photo optional and the visual metaphor collectible without adding game mechanics, scores, or health claims. Signed-out content explains account need and preserves the intended destination through sign-in.
+Collectible **Pet Passport** cards use a warm marigold/category top header band and a circular pet photo portrait, or a clean paw silhouette fallback when unnamed/unphotographed. Show name when available; species, breed, age, and weight pills; care notes; and an interactive **Next Care** reminder chip with explicit reminder/date and due/completed state. Keep photo optional and the visual metaphor collectible without adding game mechanics, scores, or health claims. Signed-out content explains account need and preserves the intended destination through sign-in.
 
 ### You — Consumer Profile Hub
 
-Center an optional circular avatar with camera badge and a clean user silhouette when unnamed/unphotographed; show a bold display name and home-area chip. Follow with a **Pets · Saved · Synced** pill bar whose values reflect actual state, then clean grouped action rows. Profile editing and six-digit Email OTP cloud backup open dismissible bottom-sheet modals, not raw form walls on the main screen. Email code entry is labeled and supports paste/autofill, edit destination, resend/expiry and recovery feedback consistent with the configured service. Signed-out users retain public discovery access.
+Center the Consumer Profile Hub with an optional circular owner avatar and camera badge, or a clean user silhouette fallback; show a bold display name, home-area chip, and cloud sync status badge based only on actual state. Follow with clean grouped action rows. Editing profile details/photo and six-digit Email OTP cloud backup open dismissible bottom-sheet modals; do not expose raw `<TextInput>` form walls on the main screen. Fields inside sheets have visible labels and support paste/autofill where appropriate; Email OTP includes edit destination, resend/expiry and recovery feedback consistent with the configured service. Signed-out users retain public discovery access.
 
 ### Saved and emergency directories
 
