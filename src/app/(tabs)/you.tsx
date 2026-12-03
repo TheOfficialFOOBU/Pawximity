@@ -16,6 +16,7 @@ import { Screen } from '@/shared/ui/Screen';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 import { OwnerPortrait } from '@/shared/ui/IllustratedPlaceholders';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
+import { successHaptic } from '@/shared/utils/haptics';
 
 const privacySections = [
   ['Data we handle', 'An account is optional. If you create one, Pawximity uses your email for one-time sign-in codes. Your owner profile, pets, care reminders, and saved provider IDs stay in local SQLite until you choose Cloud Backup & Account sync. Sync stores pet and reminder details, saved provider IDs, and owner name and home area in Supabase. Photos are optional, stay on this device, and are not uploaded.'],
@@ -97,6 +98,7 @@ export default function YouScreen() {
     setProfileMessage('');
     try {
       const saved = await saveOwnerProfile(profile);
+      void successHaptic();
       setProfile(saved);
       setProfileMessage('Profile saved on this device.');
       setProfileOpen(false);
@@ -173,6 +175,7 @@ export default function YouScreen() {
         await saveLastSyncedAt(syncedAt);
         setProfile(await getOwnerProfile());
         setLastSynced(new Date(syncedAt).toLocaleString());
+        void successHaptic();
       }
     } catch (error) {
       setBackupError(error instanceof Error ? error.message : 'Sync could not finish. Check your connection and try again.');

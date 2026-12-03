@@ -24,8 +24,7 @@ import {
   typography,
 } from '@/shared/theme/tokens';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { LoadingState } from '@/shared/ui/LoadingState';
-import { ProviderRow } from '@/shared/ui/ProviderRow';
+import { ProviderRow, ProviderRowSkeleton } from '@/shared/ui/ProviderRow';
 import { Screen } from '@/shared/ui/Screen';
 import { SearchField } from '@/shared/ui/SearchField';
 import {
@@ -40,6 +39,7 @@ import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination';
 import { useSelectedArea } from '@/features/discovery/useSelectedArea';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
+import { lightImpact } from '@/shared/utils/haptics';
 import { getSafePhoneUrl } from '@/shared/utils/external-links';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
@@ -204,7 +204,7 @@ export default function ResultsRoute() {
   }
 
   // Client-side text search over the returned provider data.
-  const filteredProviders = providers.filter((provider) => {
+  const filteredProviders = useMemo(() => providers.filter((provider) => {
     const categoryName = getServiceCategory(provider.category_id)?.name;
     return matchesProviderSearch(
       provider,
@@ -212,8 +212,9 @@ export default function ResultsRoute() {
       providerServices[provider.id] ?? [],
       query,
     );
-  });
-  const mappedProviders = getResultsForMode('map', filteredProviders);
+  }), [providers, providerServices, query]);
+  const mappedProviders = useMemo(() => getResultsForMode('map', filteredProviders), [filteredProviders]);
+  const listProviders = useMemo(() => getResultsForMode('list', filteredProviders), [filteredProviders]);
 
   const emergencyRows = pathway ? emergencyEntries : [];
 
@@ -259,7 +260,7 @@ export default function ResultsRoute() {
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Change area. Current area: ${activeArea}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaButton, pressed && styles.pressed]}>
           <Ionicons accessible={false} name="location-outline" size={iconSizes.sm} color={colors.primary} />
-          <Text numberOfLines={1} style={styles.areaLabel}>{activeArea}</Text>
+          <Text style={styles.areaLabel}>{activeArea}</Text>
           <Ionicons accessible={false} name="chevron-down" size={iconSizes.sm} color={colors.primary} />
         </Pressable>
       </View>
@@ -296,6 +297,7 @@ export default function ResultsRoute() {
                   accessibilityState={{ selected: viewMode === mode }}
                   onPress={() => {
                     Keyboard.dismiss();
+                    if (viewMode !== mode) void lightImpact();
                     setViewMode(mode);
                   }}
                   style={({ pressed }) => [styles.viewToggleButton, viewMode === mode && styles.viewToggleButtonActive, pressed && styles.pressed]}
@@ -341,7 +343,9 @@ export default function ResultsRoute() {
   if (loading) {
     return (
       <Screen contentStyle={styles.screenContent}>
-        <LoadingState message="Loading providers..." />
+        <View style={styles.skeletonList} accessibilityLabel="Loading providers">
+          {[0, 1, 2, 3].map((key) => <ProviderRowSkeleton key={key} />)}
+        </View>
       </Screen>
     );
   }
@@ -381,7 +385,7 @@ export default function ResultsRoute() {
   return (
     <Screen contentStyle={styles.screenContent}>
       <FlatList
-        data={pathway ? emergencyRows : getResultsForMode('list', filteredProviders)}
+        data={pathway ? emergencyRows : listProviders}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
@@ -391,6 +395,10 @@ export default function ResultsRoute() {
         showsVerticalScrollIndicator={false}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews
       />
     </Screen>
   );
@@ -469,6 +477,7 @@ return StyleSheet.create({
     paddingBottom: 110,
     gap: spacing.md,
   },
+  skeletonList: { flex: 1, padding: spacing.lg, gap: spacing.md },
   listHeader: {
     gap: spacing.md,
     paddingBottom: spacing.sm,
@@ -616,6 +625,7 @@ return StyleSheet.create({
   directionsButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
   pressed: {
     opacity: 0.72,
+    transform: [{ scale: 0.98 }],
   },
 });
 }

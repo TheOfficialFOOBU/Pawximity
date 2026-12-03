@@ -353,7 +353,7 @@ export default function ProviderProfileRoute() {
           </View>
           <View style={styles.heroBadges}>
             <View style={styles.categoryPill}>
-              <Text numberOfLines={1} style={styles.categoryLabel}>{categoryInfo?.name ?? 'Pet care'}</Text>
+              <Text style={styles.categoryLabel}>{categoryInfo?.name ?? 'Pet care'}</Text>
             </View>
             <View style={[styles.verifiedBadge, provider.verification_status !== 'verified' && styles.communityBadge]}>
                 <Ionicons

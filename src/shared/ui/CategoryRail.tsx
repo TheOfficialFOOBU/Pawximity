@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { colors, fonts, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
+import { lightImpact } from '@/shared/utils/haptics';
 
 type CategoryRailItemProps = {
   category: { id: string; name: string; icon: ComponentProps<typeof Ionicons>['name']; subtitle: string };
@@ -74,7 +75,7 @@ export function CategoryRail({
           key={category.id}
           category={category}
           selected={selectedId === category.id}
-          onPress={() => onPress(category.id)}
+          onPress={() => { void lightImpact(); onPress(category.id); }}
         />
       ))}
     </View>
@@ -102,6 +103,7 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.primarySoft },
   pressed: {
     opacity: 0.86,
+    transform: [{ scale: 0.96 }],
   },
   iconWrapper: {
     width: 40,

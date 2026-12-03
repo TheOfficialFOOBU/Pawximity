@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native
 import { fonts, radii, spacing, touchTarget } from '@/shared/theme/tokens';
 import { TabBlurTargetContext } from '@/shared/ui/Screen';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
+import { lightImpact } from '@/shared/utils/haptics';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type FloatingTabBarProps = BottomTabBarProps & { blurTargetRef: RefObject<ComponentRef<typeof View> | null> };
@@ -20,37 +21,42 @@ function TabBarIcon({ color, name, size }: { color: ColorValue; name: IconName; 
 function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetRef }: FloatingTabBarProps) {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  return (
+  const tabs = state.routes.map((route, index) => {
+    const focused = state.index === index;
+    const { options } = descriptors[route.key];
+    const label = typeof options.tabBarLabel === 'string'
+      ? options.tabBarLabel
+      : options.title ?? route.name;
+    const color = focused ? theme.colors.onPrimary : theme.colors.textSecondary;
+    const icon = options.tabBarIcon?.({ focused, color, size: 20 });
+
+    return (
+      <Pressable
+        key={route.key}
+        accessibilityRole="tab"
+        accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+        accessibilityState={{ selected: focused }}
+        onPress={() => { if (!focused) void lightImpact(); navigateToTab(route.key); }}
+        style={({ pressed }) => [styles.tab, focused && styles.activeTab, pressed && styles.tabPressed]}
+      >
+        {icon}
+        <Text numberOfLines={1} style={[styles.tabLabel, focused && styles.activeTabLabel]}>{label}</Text>
+      </Pressable>
+    );
+  });
+  const style = [styles.tabBar, theme.scheme === 'dark' && styles.darkTabBar, { bottom: insets.bottom + 12 }];
+
+  return theme.scheme === 'dark' ? (
+    <View style={style}>{tabs}</View>
+  ) : (
     <BlurView
       blurTarget={blurTargetRef}
       blurMethod="dimezisBlurViewSdk31Plus"
       intensity={50}
-      style={[styles.tabBar, theme.scheme === 'dark' && { backgroundColor: 'rgba(19, 36, 33, 0.90)', borderColor: 'rgba(255, 255, 255, 0.10)' }, { bottom: insets.bottom + 12 }]}
-      tint={theme.scheme === 'dark' ? 'dark' : 'light'}
+      style={style}
+      tint="light"
     >
-      {state.routes.map((route, index) => {
-        const focused = state.index === index;
-        const { options } = descriptors[route.key];
-        const label = typeof options.tabBarLabel === 'string'
-          ? options.tabBarLabel
-          : options.title ?? route.name;
-        const color = focused ? theme.colors.onPrimary : theme.colors.textSecondary;
-        const icon = options.tabBarIcon?.({ focused, color, size: 20 });
-
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
-            accessibilityState={{ selected: focused }}
-            onPress={() => navigateToTab(route.key)}
-            style={[styles.tab, focused && styles.activeTab]}
-          >
-            {icon}
-            <Text numberOfLines={1} style={[styles.tabLabel, focused && styles.activeTabLabel]}>{label}</Text>
-          </Pressable>
-        );
-      })}
+      {tabs}
     </BlurView>
   );
 }
@@ -125,6 +131,7 @@ return StyleSheet.create({
     overflow: 'hidden',
     ...shadows.overlay,
   },
+  darkTabBar: { backgroundColor: colors.surface, borderColor: 'rgba(165, 181, 178, 0.22)' },
   tab: {
     flex: 1,
     minHeight: touchTarget.min,
@@ -133,6 +140,7 @@ return StyleSheet.create({
     gap: 2,
     borderRadius: radii.lg,
   },
+  tabPressed: { opacity: 0.82, transform: [{ scale: 0.97 }] },
   activeTab: {
     backgroundColor: colors.lagoon800,
   },

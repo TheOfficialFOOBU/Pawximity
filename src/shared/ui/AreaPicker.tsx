@@ -6,6 +6,7 @@ import { areaGroups } from '@/constants/areas';
 import { radii, spacing, typography } from '@/shared/theme/tokens';
 import { SearchField } from './SearchField';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
+import { selectionHaptic } from '@/shared/utils/haptics';
 import type { ThemeColors } from '@/shared/theme/tokens';
 
 type AreaPickerProps = {
@@ -37,6 +38,7 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
   }
 
   function choose(area: string) {
+    void selectionHaptic();
     Keyboard.dismiss();
     setSearch('');
     onSelect(area);

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Fragment, type ComponentProps, type ReactNode } from 'react';
+import { Fragment, memo, type ComponentProps, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -22,6 +22,7 @@ import {
 } from '@/shared/theme/tokens';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
+import { SkeletonPulse } from '@/shared/ui/SkeletonPulse';
 
 type ProviderAvailability = {
   label: string;
@@ -59,15 +60,15 @@ type MetaItem = {
 
 export function getProviderCategoryTint(serviceLabel?: string, palette: ThemeColors = colors) {
   return serviceLabel === 'Grooming'
-    ? [palette.clay100, palette.clay800]
+    ? [palette.clay100, palette.textPrimary]
     : serviceLabel === 'Pet Pharmacy'
       ? [palette.cobalt100, palette.cobalt800]
       : serviceLabel === 'Boarding & Daycare'
-        ? [palette.emergency50, palette.emergency]
+        ? [palette.emergency50, palette.textPrimary]
         : [palette.lagoon100, palette.lagoon700];
 }
 
-export function ProviderRow({
+export const ProviderRow = memo(function ProviderRow({
   name,
   serviceLabel,
   categoryIcon = 'paw-outline',
@@ -209,16 +210,17 @@ export function ProviderRow({
       </View>
     </View>
   );
-}
+});
 
 export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors, shadows } = useAppTheme();
   const styles = createStyles(colors, shadows.card);
   return (
+    <SkeletonPulse style={[styles.cardShadow, style]}>
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.cardShadow, style]}
+      style={styles.cardShadow}
     >
       <View style={styles.card}>
         <View style={styles.content}>
@@ -235,6 +237,7 @@ export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> })
         </View>
       </View>
     </View>
+    </SkeletonPulse>
   );
 }
 
@@ -259,6 +262,7 @@ return StyleSheet.create({
   },
   pressed: {
     opacity: 0.86,
+    transform: [{ scale: 0.99 }],
   },
   content: {
     flexDirection: 'row',

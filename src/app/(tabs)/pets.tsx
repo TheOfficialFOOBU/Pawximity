@@ -31,6 +31,7 @@ import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 import { PetPortrait } from '@/shared/ui/IllustratedPlaceholders';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
+import { successHaptic } from '@/shared/utils/haptics';
 
 const speciesOptions: PetSpecies[] = ['Dog', 'Cat', 'Other'];
 const reminderCategories: ReminderCategory[] = ['Vaccine', 'Deworming', 'Tick & Flea', 'Grooming', 'Checkup'];
@@ -146,6 +147,7 @@ export default function PetsScreen() {
       };
       if (editing) await updatePet(editing.id, clean);
       else await createPet(clean);
+      void successHaptic();
       setFormOpen(false);
       await refresh();
     } catch (cause) {
@@ -207,6 +209,7 @@ export default function PetsScreen() {
   async function markReminderDone(reminder: CareReminder) {
     try {
       const nextReminder = await completeCareReminder(reminder.id);
+      void successHaptic();
       void cancelCareReminderNotification(reminder.notificationId);
       await refresh();
       if (nextReminder) {

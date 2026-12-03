@@ -11,6 +11,7 @@ import {
 
 import { borders, iconSizes, radii, spacing, typography, type ThemeColors } from '@/shared/theme/tokens';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
+import { mediumImpact } from '@/shared/utils/haptics';
 
 type EmergencyActionProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -35,7 +36,7 @@ export function EmergencyAction({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${description}`}
-      onPress={onPress}
+      onPress={() => { void mediumImpact(); onPress(); }}
       android_ripple={{ color: tone === 'emergency' ? colors.emergency : colors.lagoon800 }}
       style={({ pressed }) => [
         styles.base,
@@ -98,6 +99,7 @@ return StyleSheet.create({
   supportIconBadge: { backgroundColor: colors.lagoon800 },
   pressed: {
     opacity: 0.82,
+    transform: [{ scale: 0.99 }],
   },
   label: {
     ...typography.h3,

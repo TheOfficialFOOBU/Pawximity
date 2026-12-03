@@ -17,6 +17,8 @@ import { Screen } from '@/shared/ui/Screen';
 import { SearchField } from '@/shared/ui/SearchField';
 import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
 import { ProviderArtwork } from '@/shared/ui/IllustratedPlaceholders';
+import { SkeletonPulse } from '@/shared/ui/SkeletonPulse';
+import { lightImpact, mediumImpact } from '@/shared/utils/haptics';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -27,7 +29,9 @@ export default function DiscoverScreen() {
   const [query, setQuery] = useState('');
   const [areaOpen, setAreaOpen] = useState(false);
   const [featured, setFeatured] = useState<PublishedProvider[]>([]);
+  const [featuredArea, setFeaturedArea] = useState<string | null>(null);
   const { area, selectArea } = useSelectedArea();
+  const featuredLoading = featuredArea !== area;
   const { isSaved, toggle } = useSavedProviders();
 
   function openResults(params: Record<string, string>) {
@@ -38,8 +42,8 @@ export default function DiscoverScreen() {
   useEffect(() => {
     let cancelled = false;
     void listPublishedProviders({ area, page: 0 }).then(({ data }) => {
-      if (!cancelled) setFeatured(data ?? []);
-    }).catch(() => { if (!cancelled) setFeatured([]); });
+      if (!cancelled) { setFeatured(data ?? []); setFeaturedArea(area); }
+    }).catch(() => { if (!cancelled) { setFeatured([]); setFeaturedArea(area); } });
     return () => { cancelled = true; };
   }, [area]);
 
@@ -57,7 +61,7 @@ export default function DiscoverScreen() {
               <Text accessibilityRole="header" style={styles.title}>Find care</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={`Choose area. Current area: ${area}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaPill, pressed && styles.pressed]}>
                 <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
-                <Text numberOfLines={1} style={styles.areaLabel}>{area}</Text>
+                <Text style={styles.areaLabel}>{area}</Text>
                 <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.textSecondary} />
               </Pressable>
             </View>
@@ -77,7 +81,7 @@ export default function DiscoverScreen() {
           {serviceCategories.map((category) => {
             const tint = getProviderCategoryTint(category.name, colors);
             return (
-              <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={`${category.name}. Opens category results`} onPress={() => openResults({ category: category.name, location: area })} style={({ pressed }) => [styles.categoryItem, pressed && styles.pressed]}>
+              <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={`${category.name}. Opens category results`} onPress={() => { void lightImpact(); openResults({ category: category.name, location: area }); }} style={({ pressed }) => [styles.categoryItem, pressed && styles.pressed]}>
                 <View style={[styles.categoryCircle, { backgroundColor: tint[0] }]}>
                   <Ionicons accessible={false} importantForAccessibility="no" name={category.icon as IconName} size={25} color={tint[1]} />
                 </View>
@@ -87,10 +91,11 @@ export default function DiscoverScreen() {
           })}
         </ScrollView>
 
-        {featured.length ? (
+        {featured.length || featuredLoading ? (
           <View style={styles.featuredSection}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>Featured nearby</Text>
             <ScrollView horizontal contentContainerStyle={styles.featuredRail} showsHorizontalScrollIndicator={false}>
+              {featuredLoading ? [0, 1].map((item) => <View key={item} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><SkeletonPulse style={styles.featuredSkeleton}><View style={styles.featuredSkeletonBand} /><View style={styles.featuredSkeletonLine} /><View style={[styles.featuredSkeletonLine, styles.featuredSkeletonShort]} /></SkeletonPulse></View>) : null}
               {featured.map((provider) => {
                 const category = getServiceCategory(provider.category_id);
                 const tint = getProviderCategoryTint(category?.name, colors);
@@ -105,8 +110,8 @@ export default function DiscoverScreen() {
                     </View>
                     <View style={styles.featuredBody}>
                       <Pressable accessibilityRole="button" accessibilityLabel={`View ${provider.name}, ${category?.name ?? 'Pet care'}, ${location}`} onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} style={({ pressed }) => [styles.featureInfo, pressed && styles.pressed]}>
-                        <Text numberOfLines={2} style={styles.providerName}>{provider.name}</Text>
-                        <Text numberOfLines={2} style={styles.providerLocation}>{location}</Text>
+                        <Text style={styles.providerName}>{provider.name}</Text>
+                        <Text style={styles.providerLocation}>{location}</Text>
                         {category ? <Text style={styles.providerCategory}>{category.name}</Text> : null}
                       </Pressable>
                     </View>
@@ -120,12 +125,12 @@ export default function DiscoverScreen() {
         <View style={styles.urgentSection}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Urgent care</Text>
           <View style={styles.urgentRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Veterinary Emergency. Find urgent veterinary care" onPress={() => openResults({ pathway: 'Veterinary Emergency', location: area })} style={({ pressed }) => [styles.urgentTile, styles.vetAction, styles.vetTile, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Veterinary Emergency. Find urgent veterinary care" onPress={() => { void mediumImpact(); openResults({ pathway: 'Veterinary Emergency', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.vetAction, styles.vetTile, pressed && styles.pressed]}>
               <Ionicons accessible={false} importantForAccessibility="no" name="medkit-outline" size={iconSizes.md} color={colors.surface} />
               <Text style={styles.urgentLabel}>Veterinary Emergency</Text>
               <Text style={styles.urgentDescription}>Urgent veterinary care</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Animal Rescue. Rescue and welfare support" onPress={() => openResults({ pathway: 'Rescue & Welfare', location: area })} style={({ pressed }) => [styles.urgentTile, styles.rescueAction, styles.rescueTile, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Animal Rescue. Rescue and welfare support" onPress={() => { void mediumImpact(); openResults({ pathway: 'Rescue & Welfare', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.rescueAction, styles.rescueTile, pressed && styles.pressed]}>
               <Ionicons accessible={false} importantForAccessibility="no" name="heart-outline" size={iconSizes.md} color={colors.surface} />
               <Text style={styles.urgentLabel}>Animal Rescue</Text>
               <Text style={styles.urgentDescription}>Rescue &amp; welfare</Text>
@@ -152,13 +157,17 @@ return StyleSheet.create({
   mapLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary },
   searchSection: { paddingHorizontal: spacing.lg, gap: spacing.xs },
   categoryDock: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  categoryItem: { width: 76, alignItems: 'center', gap: spacing.xs },
+  categoryItem: { width: 96, alignItems: 'center', gap: spacing.xs },
   categoryCircle: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
   categoryLabel: { ...typography.caption, color: colors.textPrimary, textAlign: 'center' },
   featuredSection: { gap: spacing.md },
   sectionTitle: { ...typography.h2, color: colors.textPrimary, marginHorizontal: spacing.lg },
   featuredRail: { paddingHorizontal: spacing.lg, gap: spacing.md },
   featuredCard: { width: 248, minHeight: 204, overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
+  featuredSkeleton: { width: 248, height: 204, gap: spacing.md, paddingBottom: spacing.md, overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
+  featuredSkeletonBand: { height: 72, backgroundColor: colors.primarySoft },
+  featuredSkeletonLine: { height: 12, marginHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.border },
+  featuredSkeletonShort: { width: '54%' },
   featuredBand: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm },
   featuredBody: { flex: 1, padding: spacing.md, gap: spacing.xs },
   featuredIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
@@ -175,6 +184,6 @@ return StyleSheet.create({
   rescueTile: { backgroundColor: colors.primary },
   urgentLabel: { ...typography.h3, color: colors.surface },
   urgentDescription: { ...typography.caption, color: colors.surface },
-  pressed: { opacity: 0.78 },
+  pressed: { opacity: 0.78, transform: [{ scale: 0.98 }] },
 });
 }

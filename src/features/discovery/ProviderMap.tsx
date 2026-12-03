@@ -10,6 +10,7 @@ import { getMapFallbackReason } from '@/features/discovery/map';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
 import { colors, fonts, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
+import { lightImpact } from '@/shared/utils/haptics';
 
 type ProviderMapProps = {
   providers: MappedProvider[];
@@ -29,12 +30,13 @@ export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore
   const [mapFailed, setMapFailed] = useState(false);
   const [mapLoadCount, setMapLoadCount] = useState(0);
   const camera = useRef<CameraRef>(null);
-  const providerKey = providers.map(({ id, latitude, longitude }) => `${id}:${latitude}:${longitude}`).join('|');
+  const providerKey = useMemo(() => providers.map(({ id, latitude, longitude }) => `${id}:${latitude}:${longitude}`).join('|'), [providers]);
   // A stable signature avoids camera refits when callers recreate a filtered array during rerenders.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const providerBounds = useMemo(() => getProviderBounds(providers), [providerKey]);
   const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
-  const fallbackReason = getMapFallbackReason(mapTilerKey, providers);
+  const fallbackReason = useMemo(() => getMapFallbackReason(mapTilerKey, providers), [mapTilerKey, providers]);
+  const initialViewState = useMemo(() => getInitialViewState(providers), [providers]);
 
   useEffect(() => {
     if (!mapLoadCount || !providerBounds) return;
@@ -81,7 +83,6 @@ export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore
   }
 
   const mapStyle = `https://api.maptiler.com/maps/${theme.scheme === 'dark' ? 'streets-v4-dark' : 'streets-v4'}/style.json?key=${encodeURIComponent(mapTilerKey!)}`;
-  const initialViewState = getInitialViewState(providers);
   const selectedArea = selectedProvider ? getProviderLocationLabel(selectedProvider) : null;
 
   return (
@@ -105,7 +106,7 @@ export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore
             accessible
             id={provider.id}
             lngLat={[provider.longitude, provider.latitude]}
-            onPress={() => setSelectedProvider(provider)}
+            onPress={() => { void lightImpact(); setSelectedProvider(provider); }}
           >
             <View style={[styles.pin, { backgroundColor: getPinColor(provider.category_id, colors) }, selectedProvider?.id === provider.id && styles.selectedPin]}>
               <Ionicons accessible={false} name={getServiceCategory(provider.category_id)?.icon ?? 'paw-outline'} size={iconSizes.sm} color={getPinForeground(provider.category_id, colors, theme.scheme)} />

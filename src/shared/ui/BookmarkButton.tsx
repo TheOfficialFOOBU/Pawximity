@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet } from 'react-native';
 
 import { iconSizes, radii } from '@/shared/theme/tokens';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
+import { mediumImpact } from '@/shared/utils/haptics';
 
 type BookmarkButtonProps = {
   providerName: string;
@@ -15,6 +16,7 @@ export function BookmarkButton({ providerName, saved, onPress }: BookmarkButtonP
   async function toggle() {
     try {
       await onPress();
+      if (!saved) void mediumImpact();
     } catch {
       Alert.alert('Unable to update saved providers', 'Please try again.');
     }
@@ -51,5 +53,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
+    transform: [{ scale: 0.96 }],
   },
 });
