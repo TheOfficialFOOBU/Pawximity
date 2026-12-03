@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals';
-import { colors, contrastPairs, fonts, radii, spacing, touchTarget, typography } from './tokens.ts';
+import { colors, contrastPairs, darkColors, fonts, radii, spacing, touchTarget, typography } from './tokens.ts';
 
 function luminance(hex) {
   const channels = hex.match(/[A-Fa-f0-9]{2}/g).map((channel) => parseInt(channel, 16) / 255);
@@ -14,6 +14,15 @@ test('approved text pairs meet WCAG AA contrast for normal text', () => {
     expect((light + 0.05) / (dark + 0.05)).toBeCloseTo(ratio, 2);
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+test('action foregrounds meet WCAG AA in light and dark themes', () => {
+  expect(contrastPairs.whiteOnLightPrimary.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(contrastPairs.darkOnDarkPrimary.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(contrastPairs.whiteOnLightEmergency.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(contrastPairs.darkOnDarkEmergency.ratio).toBeGreaterThanOrEqual(4.5);
+  expect(darkColors.onPrimary).toBe('#0B1715');
+  expect(darkColors.onEmergency).toBe('#0B1715');
 });
 
 test('shared controls use the approved 48-unit touch target floor', () => {

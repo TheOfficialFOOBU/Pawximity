@@ -5,6 +5,7 @@ import type { PublishedProvider } from '@/features/discovery/api/types';
 import { supabase } from '@/lib/supabase';
 import { openDatabaseAsync } from 'expo-sqlite';
 import { getOwnerProfile, saveOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
+import { cancelCareReminderNotification } from '@/features/pets/notifications';
 
 const LAST_SYNC_KEY = 'last_synced_at';
 
@@ -79,6 +80,33 @@ export async function verifySignInCode(email: string, token: string) {
 export async function signOutBackup() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
+}
+
+export async function deleteBackupAccount() {
+  if (!await getBackupUser()) throw new Error('Sign in before deleting your account.');
+  const { error } = await supabase.rpc('delete_own_account');
+  if (error) throw error;
+
+  let localCleanupError: unknown;
+  try {
+    const reminders = await listCareReminders();
+    await Promise.all(reminders.map(({ notificationId }) => cancelCareReminderNotification(notificationId)));
+    const database = await openDatabaseAsync('pawximity.db');
+    await database.execAsync('CREATE TABLE IF NOT EXISTS saved_providers (id TEXT PRIMARY KEY NOT NULL, provider_json TEXT NOT NULL); CREATE TABLE IF NOT EXISTS owner_profile (id INTEGER PRIMARY KEY CHECK (id = 1), display_name TEXT NOT NULL, home_area TEXT NOT NULL, photo_uri TEXT, updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sync_status (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)');
+    await database.withExclusiveTransactionAsync(async (transaction) => {
+      await transaction.runAsync('DELETE FROM care_reminders');
+      await transaction.runAsync('DELETE FROM pets');
+      await transaction.runAsync('DELETE FROM saved_providers');
+      await transaction.runAsync('DELETE FROM owner_profile');
+      await transaction.runAsync('DELETE FROM sync_status');
+    });
+  } catch (cause) {
+    localCleanupError = cause;
+  }
+
+  const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+  if (localCleanupError) throw new Error('Your cloud account was deleted, but local data could not be fully removed from this device. Contact the developer using the contact details on the Pawximity Google Play listing.');
+  if (signOutError) throw signOutError;
 }
 
 export async function syncBackup(): Promise<'signed-out' | 'synced'> {

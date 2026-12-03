@@ -50,7 +50,7 @@ export function EmergencyAction({
           importantForAccessibility="no"
           name={icon}
           size={iconSizes.md}
-          color={colors.surface}
+          color={colors.onEmergency}
         />
       </View>
       <View style={styles.copy}>

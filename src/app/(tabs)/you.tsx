@@ -6,8 +6,9 @@ import { Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSelectedArea, saveSelectedArea } from '@/features/discovery/area-store';
-import { getBackupUser, getLastSyncedAt, saveLastSyncedAt, sendSignInCode, signOutBackup, syncBackup, verifySignInCode } from '@/features/sync/backup';
+import { deleteBackupAccount, getBackupUser, getLastSyncedAt, saveLastSyncedAt, sendSignInCode, signOutBackup, syncBackup, verifySignInCode } from '@/features/sync/backup';
 import { getOwnerProfile, saveOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
+import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { fonts, radii, spacing, typography } from '@/shared/theme/tokens';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import { Button } from '@/shared/ui/Button';
@@ -16,11 +17,22 @@ import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 import { OwnerPortrait } from '@/shared/ui/IllustratedPlaceholders';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
+const privacySections = [
+  ['Data we handle', 'An account is optional. If you create one, Pawximity uses your email for one-time sign-in codes. Your owner profile, pets, care reminders, and saved provider IDs stay in local SQLite until you choose Cloud Backup & Account sync. Sync stores pet and reminder details, saved provider IDs, and owner name and home area in Supabase. Photos are optional, stay on this device, and are not uploaded.'],
+  ['Discovery and maps', 'The area you select is used to filter directory results; Pawximity does not request precise device location. Map views load map styles and tiles from MapTiler. Those requests include normal network metadata such as your IP address and the requested map tiles. Calls, directions, websites, and booking links open external apps or services that have their own privacy practices.'],
+  ['Ads and tracking', 'Pawximity does not include advertising or advertising tracking.'],
+  ['How we protect information', 'Pawximity sends account and cloud-backup requests to Supabase over HTTPS. Row-level security restricts synced pet, reminder, and saved-provider records to their signed-in owner. Authentication sessions are stored using the platform’s secure storage.'],
+  ['Retention and deletion', 'Local profile, pet, reminder, and saved-provider data remains on your device until you remove it, delete the app, or use the in-app account deletion action. Synced account data remains in Supabase until account deletion.'],
+  ['Delete your account in Pawximity', 'Open You → Cloud Backup & Account → Delete Account & Cloud Data. Confirm the request twice. Pawximity deletes the signed-in account and its synced pets, reminders, saved providers, and profile metadata, clears the local SQLite records, and signs you out. Photos in your device photo library are not deleted.'],
+  ['Request deletion outside the app', 'If you cannot access the app, email the developer contact shown on the Pawximity Google Play listing from your account email and request account and associated data deletion. Public directory browsing does not require an account.'],
+];
+
 export default function YouScreen() {
   const theme = useAppTheme();
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
+  const { refresh: refreshSavedProviders } = useSavedProviders();
   const [area, setArea] = useState('All Philippines');
   const [profile, setProfile] = useState<OwnerProfile>({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
   const [profileSaving, setProfileSaving] = useState(false);
@@ -31,6 +43,7 @@ export default function YouScreen() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [backupEmail, setBackupEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -183,6 +196,36 @@ export default function YouScreen() {
     }
   }
 
+  function confirmAccountDeletion() {
+    Alert.alert('Delete Account & Cloud Data?', 'This permanently deletes your account and synced information, then clears Pawximity data stored on this device.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Continue', onPress: () => Alert.alert('Confirm permanent deletion', 'This action cannot be undone. Delete your Pawximity account and cloud data?', [
+        { text: 'Keep account', style: 'cancel' },
+        { text: 'Delete account', style: 'destructive', onPress: () => { void deleteAccount(); } },
+      ]) },
+    ]);
+  }
+
+  async function deleteAccount() {
+    setBackupBusy(true);
+    setBackupError('');
+    try {
+      await deleteBackupAccount();
+      setBackupUserEmail(null);
+      setLastSynced(null);
+      setProfile({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
+      await refreshSavedProviders();
+      setBackupOpen(false);
+      Alert.alert('Account deleted', 'Your Pawximity account and cloud data were deleted, local app data was cleared, and you were signed out.');
+    } catch (error) {
+      const user = await getBackupUser().catch(() => null);
+      setBackupUserEmail(user?.email ?? null);
+      setBackupError(error instanceof Error ? error.message : 'Account deletion could not finish. Check your connection and try again.');
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
   const synced = Boolean(backupUserEmail && lastSynced);
 
   return (
@@ -221,7 +264,7 @@ export default function YouScreen() {
         <View style={styles.modalBackdrop}>
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss profile editor" onPress={() => setProfileOpen(false)} style={StyleSheet.absoluteFill} />
           <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" style={styles.sheet}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} keyboardShouldPersistTaps="handled" style={styles.sheet}>
             <SheetHeader title="Edit Profile & Photo" onClose={() => setProfileOpen(false)} />
             <OptionalPhotoControl uri={profile.photoUri} initials="" label="profile photo" onChange={(photoUri) => setProfile((current) => ({ ...current, photoUri }))} />
             <Text style={styles.fieldLabel}>Your name <Text style={styles.optional}>(optional)</Text></Text>
@@ -244,15 +287,16 @@ export default function YouScreen() {
         <View style={styles.modalBackdrop}>
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss cloud backup" onPress={() => setBackupOpen(false)} style={StyleSheet.absoluteFill} />
           <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" style={styles.sheet}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} keyboardShouldPersistTaps="handled" style={styles.sheet}>
             <SheetHeader title="Cloud Backup & Account" onClose={() => setBackupOpen(false)} />
             <Text style={styles.backupDescription}>Your pets, reminders, saved providers, and profile stay on this device until you choose to sync.</Text>
             {backupUserEmail ? (
               <>
                 <Text style={styles.backupStatus}>Signed in as {backupUserEmail}</Text>
                 <View style={styles.syncStatusRow}><Text style={styles.backupStatus}>Last synced: </Text><Text style={styles.backupMetadata}>{lastSynced ?? 'Not synced yet'}</Text></View>
-                <Button label={backupBusy ? 'Syncing…' : 'Sync now'} onPress={() => { void runBackupSync(); }} disabled={backupBusy} />
+                <Button label={backupBusy ? 'Working…' : 'Sync now'} onPress={() => { void runBackupSync(); }} disabled={backupBusy} />
                 <Button label="Sign out" variant="secondary" onPress={() => { void leaveBackup(); }} disabled={backupBusy} />
+                <Button label={backupBusy ? 'Deleting…' : 'Delete Account & Cloud Data'} variant="secondary" onPress={confirmAccountDeletion} disabled={backupBusy} />
               </>
             ) : codeSent ? (
               <>
@@ -280,7 +324,7 @@ export default function YouScreen() {
       <Modal visible={careOpen} animationType="slide" transparent onRequestClose={() => setCareOpen(false)}>
         <View style={styles.modalBackdrop}>
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss care and directory information" onPress={() => setCareOpen(false)} style={StyleSheet.absoluteFill} />
-          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.sheetContent} style={styles.sheet}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} style={styles.sheet}>
             <SheetHeader title="Care Reminders & Directory Info" onClose={() => setCareOpen(false)} />
             <Text style={styles.fieldLabel}>Appearance</Text>
             <View style={styles.appearanceOptions}>
@@ -289,6 +333,17 @@ export default function YouScreen() {
             <UtilityRow icon="location-outline" title="Discovery area" detail={area} onPress={() => { setCareOpen(false); setPickerVisible(true); }} />
             <UtilityRow icon="notifications-outline" title="Notification permissions" detail={notificationStatus} onPress={() => { void manageNotifications(); }} />
             <UtilityRow icon="information-circle-outline" title="About Pawximity" detail="About, data & verification standards" onPress={() => Alert.alert('About Pawximity', 'Pawximity helps pet owners discover pet care across the Philippines. Browsing is available without an account. Provider verification is shown only when verification data is available; sample listings and emergency directory drafts are not verified contact recommendations.')} />
+            <UtilityRow icon="shield-checkmark-outline" title="Privacy Policy & Data Deletion" detail="Data use, account and deletion choices" onPress={() => { setCareOpen(false); setPrivacyOpen(true); }} />
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={privacyOpen} animationType="slide" transparent onRequestClose={() => setPrivacyOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss privacy policy" onPress={() => setPrivacyOpen(false)} style={StyleSheet.absoluteFill} />
+          <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} style={styles.sheet}>
+            <SheetHeader title="Privacy Policy & Data Deletion" onClose={() => setPrivacyOpen(false)} />
+            <Text style={styles.backupHint}>Last updated December 4, 2026</Text>
+            {privacySections.map(([heading, body]) => <View key={heading} style={styles.privacySection}><Text style={styles.fieldLabel}>{heading}</Text><Text style={styles.backupDescription}>{body}</Text></View>)}
           </ScrollView>
         </View>
       </Modal>
@@ -355,6 +410,7 @@ return StyleSheet.create({
   fieldLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textPrimary, marginTop: spacing.xs },
   optional: { fontFamily: fonts.regular, color: colors.textSecondary },
   backupDescription: { ...typography.bodySmall, color: colors.textSecondary },
+  privacySection: { gap: spacing.xs },
   backupStatus: { ...typography.bodySmall, color: colors.textSecondary },
   backupMetadata: { ...typography.tabular, color: colors.textSecondary, flexShrink: 1 },
   syncStatusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },

@@ -1,12 +1,15 @@
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 export type PhotoPickResult =
   | { status: 'selected'; uri: string }
   | { status: 'cancelled' | 'denied' };
 
 export async function pickOptionalPhoto(): Promise<PhotoPickResult> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return { status: 'denied' };
+  if (Platform.OS === 'ios') {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return { status: 'denied' };
+  }
 
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],

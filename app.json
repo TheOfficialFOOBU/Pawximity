@@ -10,21 +10,39 @@
       "ios"
     ],
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F3F8F6",
+    "backgroundColor": "#F7F6F2",
     "icon": "./assets/icon.png",
     "ios": {
+      "bundleIdentifier": "com.pawximity.app",
       "supportsTablet": false
     },
     "android": {
       "predictiveBackGestureEnabled": true,
-      "package": "com.anonymous.pawximity"
+      "package": "com.pawximity.app",
+      "versionCode": 1,
+      "usesCleartextTraffic": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B342E"
+      },
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F3F8F6"
+          "backgroundColor": "#F7F6F2",
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain"
         }
       ],
       "expo-sqlite",
@@ -32,10 +50,12 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Pawximity uses your photo library so you can add optional owner and pet photos."
+          "photosPermission": "Pawximity uses your photo library so you can add optional owner and pet photos.",
+          "microphonePermission": false
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

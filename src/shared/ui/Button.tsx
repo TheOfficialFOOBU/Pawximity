@@ -47,7 +47,7 @@ export function Button({
       <Text
         style={[
           styles.label,
-          { color: disabled ? themeColors.textTertiary : isPrimary ? themeColors.surface : themeColors.lagoon800 },
+          { color: disabled ? themeColors.textTertiary : isPrimary ? themeColors.onPrimary : themeColors.lagoon800 },
         ]}
       >
         {label}

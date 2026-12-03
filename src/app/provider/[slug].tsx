@@ -24,6 +24,7 @@ import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
+import { getSafeHttpsUrl, getSafePhoneUrl } from '@/shared/utils/external-links';
 import { ProviderArtwork } from '@/shared/ui/IllustratedPlaceholders';
 import { supabase } from '@/lib/supabase';
 import {
@@ -46,11 +47,6 @@ function hasValidOpeningHours(hours: Json | null): boolean {
   if (hours === null || hours === undefined) return false;
   if (typeof hours !== 'object' || Array.isArray(hours)) return false;
   return Object.keys(hours as Record<string, unknown>).length > 0;
-}
-
-function formatWebsite(url: string): string {
-  if (/^https?:\/\//i.test(url)) return url;
-  return `https://${url}`;
 }
 
 function buildAddress(provider: PublishedProvider): string {
@@ -261,9 +257,9 @@ export default function ProviderProfileRoute() {
 
   type Action = { label: string; onPress: () => void; icon: string };
 
-  const bookingUrl = provider.external_booking_url;
-  const phone = provider.phone;
-  const website = provider.website;
+  const bookingUrl = getSafeHttpsUrl(provider.external_booking_url);
+  const phoneUrl = getSafePhoneUrl(provider.phone);
+  const websiteUrl = getSafeHttpsUrl(provider.website, true);
   const showDirectoryDetails = provider.verification_status !== 'verified'
     && !servicesLoading && !servicesError && services.length === 0 && !hasValidHours;
 
@@ -272,21 +268,21 @@ export default function ProviderProfileRoute() {
   if (bookingUrl) {
     actions.push({
       label: 'Book',
-      onPress: () => Linking.openURL(bookingUrl),
+      onPress: () => { void Linking.openURL(bookingUrl).catch(() => undefined); },
       icon: 'calendar-outline',
     });
   }
-  if (phone) {
+  if (phoneUrl) {
     actions.push({
       label: 'Call',
-      onPress: () => Linking.openURL(`tel:${phone}`),
+      onPress: () => { void Linking.openURL(phoneUrl).catch(() => undefined); },
       icon: 'call-outline',
     });
   }
-  if (website) {
+  if (websiteUrl) {
     actions.push({
       label: 'Website',
-      onPress: () => Linking.openURL(formatWebsite(website)),
+      onPress: () => { void Linking.openURL(websiteUrl).catch(() => undefined); },
       icon: 'globe-outline',
     });
   }
@@ -295,7 +291,7 @@ export default function ProviderProfileRoute() {
       label: 'Directions',
       onPress: () => {
         const url = `https://www.google.com/maps/search/?api=1&query=${provider.latitude},${provider.longitude}`;
-        Linking.openURL(url);
+        void Linking.openURL(url).catch(() => undefined);
       },
       icon: 'navigate-outline',
     });

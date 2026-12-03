@@ -1,6 +1,6 @@
 begin;
 
-select plan(27);
+select plan(37);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -59,6 +59,21 @@ with removed as (delete from user_pet_reminders where id = '30000000-0000-4000-8
 select is((select count(*) from removed), 0::bigint, 'User A cannot delete User B reminder');
 with removed as (delete from user_saved_providers where id = '40000000-0000-4000-8000-0000000000b1' returning 1)
 select is((select count(*) from removed), 0::bigint, 'User A cannot delete User B saved provider');
+
+select ok(has_function_privilege('authenticated', 'public.delete_own_account()', 'EXECUTE'), 'authenticated can execute own-account deletion');
+select ok(not has_function_privilege('anon', 'public.delete_own_account()', 'EXECUTE'), 'anon and public cannot execute own-account deletion');
+select public.delete_own_account();
+
+reset role;
+
+select is((select count(*) from auth.users where id = '00000000-0000-4000-8000-0000000000a1'), 0::bigint, 'Account deletion removes User A');
+select is((select count(*) from auth.users where id = '00000000-0000-4000-8000-0000000000b1'), 1::bigint, 'Account deletion preserves User B');
+select is((select count(*) from user_pets where user_id = '00000000-0000-4000-8000-0000000000a1'), 0::bigint, 'Account deletion removes User A pets');
+select is((select count(*) from user_pet_reminders where user_id = '00000000-0000-4000-8000-0000000000a1'), 0::bigint, 'Account deletion removes User A reminders');
+select is((select count(*) from user_saved_providers where user_id = '00000000-0000-4000-8000-0000000000a1'), 0::bigint, 'Account deletion removes User A saved providers');
+select is((select count(*) from user_pets where user_id = '00000000-0000-4000-8000-0000000000b1'), 1::bigint, 'Account deletion preserves User B pets');
+select is((select count(*) from user_pet_reminders where user_id = '00000000-0000-4000-8000-0000000000b1'), 1::bigint, 'Account deletion preserves User B reminders');
+select is((select count(*) from user_saved_providers where user_id = '00000000-0000-4000-8000-0000000000b1'), 1::bigint, 'Account deletion preserves User B saved providers');
 
 select * from finish();
 rollback;

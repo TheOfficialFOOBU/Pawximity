@@ -40,6 +40,7 @@ import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination';
 import { useSelectedArea } from '@/features/discovery/useSelectedArea';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
+import { getSafePhoneUrl } from '@/shared/utils/external-links';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 
@@ -299,7 +300,7 @@ export default function ResultsRoute() {
                   }}
                   style={({ pressed }) => [styles.viewToggleButton, viewMode === mode && styles.viewToggleButtonActive, pressed && styles.pressed]}
                 >
-                  <Text style={[styles.viewToggleLabel, viewMode === mode && styles.viewToggleLabelActive]}>{mode === 'list' ? 'List' : 'Map'}</Text>
+                  <Text style={[styles.viewToggleLabel, viewMode === mode && { color: colors.onPrimary }]}>{mode === 'list' ? 'List' : 'Map'}</Text>
                 </Pressable>
               ))}
             </View>
@@ -408,6 +409,7 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
   const directionsUrl = address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
     : null;
+  const phoneUrl = getSafePhoneUrl(item.phone);
 
   return (
     <View style={styles.emergencyCard}>
@@ -429,15 +431,15 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
       {item.description ? <Text style={styles.emergencyDescription}>{item.description}</Text> : null}
       {area ? <Text style={styles.emergencyArea}>{area}</Text> : null}
       <View style={styles.emergencyCardActions}>
-        {item.phone ? (
+        {phoneUrl ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Call ${item.name}`}
-            onPress={() => { void Linking.openURL(`tel:${item.phone}`).catch(() => undefined); }}
+            onPress={() => { void Linking.openURL(phoneUrl).catch(() => undefined); }}
             style={({ pressed }) => [styles.emergencyButton, styles.callButton, pressed && styles.pressed]}
           >
-            <Ionicons accessible={false} importantForAccessibility="no" name="call-outline" size={iconSizes.sm} color={colors.surface} />
-            <Text style={styles.callButtonLabel}>Call</Text>
+            <Ionicons accessible={false} importantForAccessibility="no" name="call-outline" size={iconSizes.sm} color={colors.onEmergency} />
+            <Text style={[styles.callButtonLabel, { color: colors.onEmergency }]}>Call</Text>
           </Pressable>
         ) : null}
         {directionsUrl ? (
@@ -476,7 +478,6 @@ return StyleSheet.create({
   viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
   viewToggleButtonActive: { backgroundColor: colors.accentPrimary },
   viewToggleLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textSecondary },
-  viewToggleLabelActive: { color: colors.surface },
   header: {
     minHeight: 48,
     flexDirection: 'row',
@@ -610,7 +611,7 @@ return StyleSheet.create({
     borderRadius: radii.md,
   },
   callButton: { backgroundColor: colors.emergency },
-  callButtonLabel: { ...typography.bodySmall, color: colors.surface },
+  callButtonLabel: { ...typography.bodySmall },
   directionsButton: { backgroundColor: colors.emergencySoft, borderWidth: borders.width, borderColor: colors.emergency },
   directionsButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
   pressed: {

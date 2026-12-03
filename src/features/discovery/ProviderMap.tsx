@@ -169,7 +169,7 @@ function getPinColor(categoryId: string, palette = colors) {
 }
 
 function getPinForeground(categoryId: string, palette: AppTheme['colors'], scheme: 'light' | 'dark') {
-  if (scheme === 'dark') return palette.surface;
+  if (scheme === 'dark') return palette.background;
   return getServiceCategory(categoryId)?.id === 'boarding-daycare' ? palette.clayInk900 : palette.white;
 }
 

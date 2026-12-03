@@ -31,4 +31,5 @@ yarn-debug.*
 yarn-error.*
 .DS_Store
 
-.env*
+# Supabase CLI runtime state and generated secrets
+/supabase/.temp/

@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import { openDatabaseAsync } from 'expo-sqlite';
 import { AppState, Platform } from 'react-native';
 import 'react-native-url-polyfill/auto';
+import { authStorage } from '@/lib/auth-storage';
+import { getSafeHttpsUrl } from '@/shared/utils/external-links';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -12,22 +13,9 @@ if (!supabaseUrl || !supabasePublishableKey) {
   );
 }
 
-const authStorage = {
-  async getItem(key: string) {
-    const database = await openDatabaseAsync('pawximity.db');
-    await database.execAsync('CREATE TABLE IF NOT EXISTS auth_storage (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)');
-    const row = await database.getFirstAsync<{ value: string }>('SELECT value FROM auth_storage WHERE key = ?', key);
-    return row?.value ?? null;
-  },
-  async setItem(key: string, value: string) {
-    const database = await openDatabaseAsync('pawximity.db');
-    await database.runAsync('INSERT INTO auth_storage (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
-  },
-  async removeItem(key: string) {
-    const database = await openDatabaseAsync('pawximity.db');
-    await database.runAsync('DELETE FROM auth_storage WHERE key = ?', key);
-  },
-};
+if (!__DEV__ && !getSafeHttpsUrl(supabaseUrl)) {
+  throw new Error('The Supabase URL must use HTTPS in release builds.');
+}
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {

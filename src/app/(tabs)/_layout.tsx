@@ -34,7 +34,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetR
         const label = typeof options.tabBarLabel === 'string'
           ? options.tabBarLabel
           : options.title ?? route.name;
-        const color = focused ? theme.colors.surface : theme.scheme === 'dark' ? '#A8BAB6' : theme.colors.textSecondary;
+        const color = focused ? theme.colors.onPrimary : theme.colors.textSecondary;
         const icon = options.tabBarIcon?.({ focused, color, size: 20 });
 
         return (
@@ -47,7 +47,7 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetR
             style={[styles.tab, focused && styles.activeTab]}
           >
             {icon}
-            <Text numberOfLines={1} style={[styles.tabLabel, !focused && theme.scheme === 'dark' && { color: '#A8BAB6' }, focused && styles.activeTabLabel]}>{label}</Text>
+            <Text numberOfLines={1} style={[styles.tabLabel, focused && styles.activeTabLabel]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -137,7 +137,7 @@ return StyleSheet.create({
     backgroundColor: colors.lagoon800,
   },
   activeTabLabel: {
-    color: colors.surface,
+    color: colors.onPrimary,
   },
   tabLabel: {
     color: colors.textSecondary,

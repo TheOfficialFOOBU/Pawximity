@@ -81,7 +81,7 @@ export function SearchField({
           onPress={onSubmitEditing}
           style={({ pressed }) => [styles.submitButton, { backgroundColor: themeColors.primary }, pressed && styles.submitPressed]}
         >
-          <Ionicons accessible={false} importantForAccessibility="no" name="search" size={iconSizes.md} color={themeColors.surface} />
+          <Ionicons accessible={false} importantForAccessibility="no" name="search" size={iconSizes.md} color={themeColors.onPrimary} />
         </Pressable>
       ) : null}
     </View>

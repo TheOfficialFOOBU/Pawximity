@@ -22,6 +22,8 @@ export const lightColors = {
   focusOuter: '#FFFFFF',
   primary: '#0D3B36',
   accentPrimary: '#0D3B36',
+  onPrimary: '#FFFFFF',
+  onEmergency: '#FFFFFF',
   primarySoft: '#E6F0ED',
   background: '#F7F6F2',
   surface: '#FFFFFF',
@@ -46,6 +48,7 @@ export const darkColors = {
   emergency800: '#FF897D', emergency50: '#3B2421', clayInk900: '#201307', cobaltInk900: '#AFCBFF',
   borderDefault: '#35504B', focusOuter: '#0B1715', primary: '#66D8C6', accentPrimary: '#66D8C6', primarySoft: '#1D3833',
   background: '#0B1715', surface: '#132421', textPrimary: '#F3F6F5', textSecondary: '#A5B5B2',
+  onPrimary: '#0B1715', onEmergency: '#0B1715',
   textTertiary: '#A5B5B2', disabled: '#A5B5B2', border: '#35504B', success: '#66D8C6',
   warning: '#F2B85B', error: '#FF897D', emergency: '#FF897D', emergencySoft: '#3B2421',
 } as const;
@@ -154,6 +157,10 @@ export const contrastPairs = {
   darkMarigoldOnCard: { foreground: '#F2B85B', background: '#132421', ratio: 9.05 },
   darkCobaltOnCard: { foreground: '#8AB4FF', background: '#132421', ratio: 7.72 },
   darkCoralOnCard: { foreground: '#FF897D', background: '#132421', ratio: 7.01 },
+  whiteOnLightPrimary: { foreground: '#FFFFFF', background: '#0D3B36', ratio: 12.38 },
+  darkOnDarkPrimary: { foreground: '#0B1715', background: '#66D8C6', ratio: 10.63 },
+  whiteOnLightEmergency: { foreground: '#FFFFFF', background: '#C93B2B', ratio: 5.07 },
+  darkOnDarkEmergency: { foreground: '#0B1715', background: '#FF897D', ratio: 7.95 },
 } as const;
 
 export const status = {
