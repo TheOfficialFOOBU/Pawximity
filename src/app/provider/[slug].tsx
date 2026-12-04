@@ -1,9 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
-import { Image, Linking, Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
+import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { getServiceCategory } from '@/constants/service-categories';
 import {
@@ -82,6 +85,12 @@ export default function ProviderProfileRoute() {
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
+  const scrollY = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
+  const scrollHandler = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
+  const coverParallaxStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: reduceMotion ? 0 : scrollY.value * 0.18 }],
+  }));
   const { isSaved, toggle } = useSavedProviders();
   const { slug } = useLocalSearchParams<ProviderRouteParams>();
 
@@ -256,10 +265,11 @@ export default function ProviderProfileRoute() {
   const coordinateLabel = hasValidCoordinates ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : null;
   const mapUrl = hasValidCoordinates ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}` : null;
   const googleMapsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`) : null;
+  const directionsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`) : null;
   const hasValidHours = hasValidOpeningHours(provider.opening_hours);
   const categoryTint = getProviderCategoryTint(categoryInfo?.name, colors);
 
-  type Action = { label: string; onPress: () => void; icon: string };
+  type Action = { label: string; onPress: () => void; icon: ComponentProps<typeof Ionicons>['name'] };
 
   const bookingUrl = getSafeHttpsUrl(provider.external_booking_url);
   const phoneUrl = getSafePhoneUrl(provider.phone);
@@ -293,44 +303,27 @@ export default function ProviderProfileRoute() {
   if (hasValidCoordinates) {
     actions.push({
       label: 'Directions',
-      onPress: () => { if (googleMapsUrl) void Linking.openURL(googleMapsUrl).catch(() => undefined); },
+      onPress: () => { if (directionsUrl) void Linking.openURL(directionsUrl).catch(() => undefined); },
       icon: 'navigate-outline',
     });
   }
-  if (googleMapsUrl) actions.push({ label: 'View on Google Maps', onPress: () => { void Linking.openURL(googleMapsUrl).catch(() => undefined); }, icon: 'map-outline' });
+  if (googleMapsUrl) actions.push({ label: 'Google Maps', onPress: () => { void Linking.openURL(googleMapsUrl).catch(() => undefined); }, icon: 'map-outline' });
 
-  const stickyActions = actions.filter(({ label }) => label === 'Call' || label === 'Directions');
-  const contentActions = actions.filter(({ label }) => label !== 'Call' && label !== 'Directions');
+  const stickyActions = actions.filter(({ label }) => ['Call', 'Directions', 'Google Maps'].includes(label));
+  const contentActions = actions.filter(({ label }) => !['Call', 'Directions', 'Google Maps'].includes(label));
 
   return (
     <Screen contentStyle={styles.screenContent}>
-      <ScrollView
+      <Animated.ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <IconButton
-            accessibilityLabel="Back to results"
-            icon="chevron-back"
-            onPress={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace('/');
-            }}
-            style={styles.backButton}
-          />
-        </View>
-
         <View style={styles.profileHero}>
-          <View style={[styles.coverFrame, coverPhoto && styles.coverFramePhoto]}>
-            {coverPhoto ? (
-              <Image
-                alt={`${provider.name} provider photo`}
-                source={{ uri: supabase.storage.from('provider-photos').getPublicUrl(coverPhoto.storage_path).data.publicUrl }}
-                resizeMode="cover"
-                style={styles.coverPhoto}
-              />
-            ) : !photosLoading && !photosError && hasValidCoordinates && mapTilerKey ? (
+          <Animated.View style={[styles.coverFrame, coverPhoto && styles.coverFramePhoto, coverParallaxStyle]}>
+            {!photosLoading && !photosError && hasValidCoordinates && mapTilerKey ? (
               <Map
                 key={provider.id}
                 accessibilityLabel={`${provider.name} location map`}
@@ -350,10 +343,18 @@ export default function ProviderProfileRoute() {
                 <Camera initialViewState={{ center: [longitude, latitude], zoom: 16, pitch: 0 }} />
                 <Images images={{ veterinary: require('../../../assets/map/veterinary.png'), grooming: require('../../../assets/map/grooming.png'), pharmacy: require('../../../assets/map/pharmacy.png'), boarding: require('../../../assets/map/boarding.png') }} />
                 <GeoJSONSource id="provider-profile-pin" data={{ type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] }, properties: { categoryId: categoryInfo?.id ?? 'veterinary' } }}>
+                  <Layer type="circle" id="provider-profile-glow" style={{ circleRadius: 24, circleColor: colors.primary, circleOpacity: 0.18 }} />
                   <Layer type="circle" id="provider-profile-circle" style={{ circleRadius: 15, circleColor: categoryInfo?.id === 'grooming' ? '#C27803' : categoryInfo?.id === 'pet-pharmacy' ? '#2563EB' : categoryInfo?.id === 'boarding-daycare' ? '#0D9488' : '#0F766E', circleStrokeWidth: 2, circleStrokeColor: colors.surface }} />
                   <Layer type="symbol" id="provider-profile-category" style={{ iconImage: ['match', ['get', 'categoryId'], 'grooming', 'grooming', 'pet-pharmacy', 'pharmacy', 'boarding-daycare', 'boarding', 'veterinary'], iconAllowOverlap: true, iconIgnorePlacement: true, iconSize: 0.42 }} />
                 </GeoJSONSource>
               </Map>
+            ) : coverPhoto ? (
+              <Image
+                alt={`${provider.name} provider photo`}
+                source={{ uri: supabase.storage.from('provider-photos').getPublicUrl(coverPhoto.storage_path).data.publicUrl }}
+                resizeMode="cover"
+                style={styles.coverPhoto}
+              />
             ) : (
               <View style={[styles.coverFallback, { backgroundColor: categoryTint[0] }]}>
                 <ProviderArtwork color={categoryTint[1]} />
@@ -363,7 +364,15 @@ export default function ProviderProfileRoute() {
                 <Text style={[styles.coverFallbackLabel, { color: categoryTint[1] }]}>{categoryInfo?.name ?? 'Pet care'}</Text>
               </View>
             )}
-          </View>
+            <View style={[styles.mapPills, { top: insets.top + spacing.sm }]}>
+              <BlurView intensity={45} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.mapPill, { backgroundColor: theme.scheme === 'dark' ? 'rgba(19,36,33,0.94)' : 'rgba(255,255,255,0.94)' }]}>
+                <IconButton accessibilityLabel="Back to results" icon="chevron-back" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }} />
+              </BlurView>
+              <BlurView intensity={45} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.mapPill, { backgroundColor: theme.scheme === 'dark' ? 'rgba(19,36,33,0.94)' : 'rgba(255,255,255,0.94)' }]}>
+                <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />
+              </BlurView>
+            </View>
+          </Animated.View>
           <View style={styles.profileTitleRow}>
             <View style={styles.profileNameColumn}>
               <Text style={styles.name}>{provider.name}</Text>
@@ -371,11 +380,6 @@ export default function ProviderProfileRoute() {
                 <Text style={styles.tradeName}>{provider.trade_name}</Text>
               ) : null}
             </View>
-            <BookmarkButton
-              providerName={provider.name}
-              saved={isSaved(provider.id)}
-              onPress={() => toggle(provider)}
-            />
           </View>
           <View style={styles.heroBadges}>
             <View style={styles.categoryPill}>
@@ -545,10 +549,10 @@ export default function ProviderProfileRoute() {
           <View style={styles.sectionError}>
             <Text style={styles.sectionErrorText}>Unable to load photos</Text>
           </View>
-        ) : photos.some((photo) => photo.id !== coverPhoto?.id) ? (
+        ) : photos.length > 0 ? (
           <View style={styles.photosSection}>
             <Text style={styles.sectionTitle}>Photos</Text>
-            {photos.filter((photo) => photo.id !== coverPhoto?.id).map((photo) => (
+            {photos.map((photo) => (
               <Image
                 key={photo.id}
                 alt={`${photo.is_cover ? 'Cover photo' : 'Photo'} of ${provider?.name ?? 'provider'}`}
@@ -585,9 +589,9 @@ export default function ProviderProfileRoute() {
           </View>
         ) : null}
 
-      </ScrollView>
+      </Animated.ScrollView>
       {stickyActions.length > 0 ? (
-        <View style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <BlurView intensity={48} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
           {stickyActions.map((action) => (
             <Pressable
               key={action.label}
@@ -596,17 +600,17 @@ export default function ProviderProfileRoute() {
               onPress={action.onPress}
               style={({ pressed }) => [styles.stickyAction, action.label === 'Call' ? styles.stickyPrimary : styles.stickySecondary, pressed && styles.actionPressed]}
             >
-              <Ionicons accessible={false} name={action.label === 'Call' ? 'call-outline' : 'navigate-outline'} size={iconSizes.md} color={action.label === 'Call' ? colors.surface : colors.primary} />
+              <Ionicons accessible={false} name={action.icon} size={iconSizes.md} color={action.label === 'Call' ? colors.onPrimary : colors.primary} />
               <Text style={action.label === 'Call' ? styles.stickyPrimaryLabel : styles.stickySecondaryLabel}>{action.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </BlurView>
       ) : null}
     </Screen>
   );
 }
 
-function createStyles({ colors, shadows }: AppTheme) {
+function createStyles({ colors, shadows, overlays }: AppTheme) {
 return StyleSheet.create({
   screenContent: {
     paddingTop: spacing.lg,
@@ -614,16 +618,8 @@ return StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: 120,
+    paddingBottom: 164,
     gap: spacing.lg,
-  },
-  header: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  backButton: {
-    marginLeft: -spacing.sm,
   },
   name: {
     ...typography.display,
@@ -641,10 +637,12 @@ return StyleSheet.create({
     borderRadius: radii.lg,
     ...shadows.card,
   },
-  coverFrame: { width: '100%', overflow: 'hidden', borderRadius: radii.lg },
+  coverFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: radii.spatial, position: 'relative' },
   coverFramePhoto: { aspectRatio: 16 / 9, backgroundColor: colors.lagoon100 },
   coverPhoto: { width: '100%', height: '100%' },
   mapHeader: { width: '100%', aspectRatio: 16 / 9 },
+  mapPills: { position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md, flexDirection: 'row', justifyContent: 'space-between' },
+  mapPill: { overflow: 'hidden', borderRadius: radii.pill, borderWidth: overlays.floating.borderWidth, borderColor: overlays.floating.borderColor },
   coverFallback: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },
   coverFallbackIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.surface },
   coverFallbackLabel: { ...typography.h3 },
@@ -839,12 +837,12 @@ return StyleSheet.create({
   primaryButton: {
     marginBottom: spacing.sm,
   },
-  stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: colors.surface, borderTopWidth: borders.width, borderTopColor: colors.border },
-  stickyAction: { minHeight: 48, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radii.md },
+  stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: overlays.floating.backgroundColor, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, borderColor: overlays.floating.borderColor, borderWidth: overlays.floating.borderWidth },
+  stickyAction: { minHeight: 64, flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radii.md },
   stickyPrimary: { backgroundColor: colors.primary },
-  stickySecondary: { backgroundColor: colors.surface, borderWidth: borders.width, borderColor: colors.border },
-  stickyPrimaryLabel: { ...typography.body, fontFamily: fonts.semibold, color: colors.surface },
-  stickySecondaryLabel: { ...typography.body, fontFamily: fonts.semibold, color: colors.primary },
+  stickySecondary: { backgroundColor: colors.primarySoft },
+  stickyPrimaryLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.onPrimary },
+  stickySecondaryLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.primary },
   actionPressed: { opacity: 0.82 },
 });
 }

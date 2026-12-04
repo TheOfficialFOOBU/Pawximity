@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BlurView } from 'expo-blur';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -6,6 +7,7 @@ import {
   Keyboard,
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -394,13 +396,13 @@ export default function ResultsRoute() {
 
   if (!pathway && viewMode === 'map') {
     return (
-      <Screen contentStyle={styles.screenContent}>
-        <View style={[styles.mapResults, { paddingBottom: spacing.md }]}>
-          {listHeader}
+      <Screen edges={[]} contentStyle={styles.mapScreenContent}>
+        <View style={styles.mapResults}>
           <ProviderMap
             providers={mappedProviders}
             area={location ?? savedArea}
             bottomInset={insets.bottom}
+            topInset={insets.top}
             hasMore={hasMore}
             loadingMore={loadingMore}
             onLoadMore={() => { void loadMore(); }}
@@ -408,6 +410,44 @@ export default function ResultsRoute() {
             onNearMe={() => { void requestNearMe(); }}
             onOpenProvider={(provider) => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })}
           />
+          <View pointerEvents="box-none" style={[styles.mapOverlay, { paddingTop: insets.top + spacing.sm }]}>
+            <BlurView intensity={48} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={styles.mapTopBar}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Back to Discover" onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace('/');
+              }} style={({ pressed }) => [styles.mapBack, pressed && styles.pressed]}>
+                <Ionicons accessible={false} name="chevron-back" size={iconSizes.md} color={colors.textPrimary} />
+              </Pressable>
+              <SearchField accessibilityLabel="Search providers" style={styles.mapSearch} onChangeText={setQuery} onSubmitEditing={submitSearch} placeholder="Search..." value={query} />
+              <View style={styles.mapViewToggle}>
+                {(['list', 'map'] as const).map((mode) => (
+                  <Pressable key={mode} accessibilityRole="button" accessibilityLabel={`${mode === 'list' ? 'List' : 'Map'} view`} accessibilityState={{ selected: viewMode === mode }} onPress={() => {
+                    if (mode === 'list') setViewMode('list');
+                  }} style={[styles.mapViewToggleButton, mode === 'map' && styles.mapViewToggleActive]}>
+                    <Text style={[styles.mapViewToggleLabel, mode === 'map' && { color: colors.onPrimary }]}>{mode === 'list' ? 'List' : 'Map'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </BlurView>
+            <View style={styles.mapFilterRow}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mapFilterViewport} contentContainerStyle={styles.mapFilterScroll}>
+                {[
+                  ['All', undefined], ['Vet', 'Veterinary'], ['Grooming', 'Grooming'], ['Pharmacy', 'Pet Pharmacy'], ['Boarding', 'Boarding & Daycare'],
+                ].map(([label, value]) => {
+                const selected = (category ?? '') === (value ?? '');
+                return <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label} category`} accessibilityState={{ selected }} onPress={() => router.setParams({ category: value || undefined })} style={[styles.mapCategoryChip, selected && styles.mapCategorySelected]}>
+                  <Text style={[styles.mapCategoryLabel, selected && styles.mapCategorySelectedLabel]}>{label}</Text>
+                </Pressable>;
+                })}
+                <Pressable accessibilityRole="button" accessibilityLabel={`Change area. Current area: ${activeArea}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={styles.mapAreaButton}>
+                  <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
+                  <Text numberOfLines={1} style={styles.mapAreaLabel}>{activeArea}</Text>
+                  <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.primary} />
+                </Pressable>
+              </ScrollView>
+            </View>
+            <AreaPicker visible={areaOpen} selectedArea={activeArea} onClose={() => setAreaOpen(false)} onSelect={changeArea} onNearMe={() => { void requestNearMe(); }} />
+          </View>
         </View>
       </Screen>
     );
@@ -508,7 +548,7 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
   );
 }
 
-function createStyles({ colors, shadows }: AppTheme) {
+function createStyles({ colors, shadows, overlays }: AppTheme) {
 return StyleSheet.create({
   screenContent: {
     paddingTop: spacing.md,
@@ -525,7 +565,25 @@ return StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.sm,
   },
-  mapResults: { flex: 1, gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  mapResults: { flex: 1, padding: 0 },
+  mapScreenContent: { paddingTop: 0, paddingHorizontal: 0 },
+  mapOverlay: { position: 'absolute', top: 0, left: 0, right: 0, gap: spacing.sm, paddingHorizontal: spacing.md },
+  mapTopBar: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.xs, overflow: 'hidden', borderRadius: radii.xl, borderWidth: borders.width, borderColor: overlays.floating.borderColor, backgroundColor: overlays.floating.backgroundColor, ...shadows.overlay },
+  mapBack: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  mapSearch: { flex: 1, minWidth: 0, minHeight: 48, backgroundColor: 'transparent', borderColor: 'transparent', elevation: 0, shadowOpacity: 0 },
+  mapViewToggle: { height: 48, flexDirection: 'row', padding: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  mapViewToggleButton: { minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill },
+  mapViewToggleActive: { backgroundColor: colors.primary },
+  mapViewToggleLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textSecondary },
+  mapFilterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  mapFilterViewport: { flex: 1 },
+  mapFilterScroll: { gap: spacing.sm, paddingRight: spacing.md },
+  mapCategoryChip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
+  mapCategorySelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  mapCategoryLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary },
+  mapCategorySelectedLabel: { color: colors.onPrimary },
+  mapAreaButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, borderWidth: borders.width, borderColor: overlays.floating.borderColor, backgroundColor: overlays.floating.backgroundColor },
+  mapAreaLabel: { ...typography.caption, color: colors.textPrimary, flexShrink: 0 },
   viewToggle: { height: 56, width: 136, flexDirection: 'row', gap: spacing.xs, padding: spacing.xs, borderRadius: radii.md, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
   viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
   viewToggleButtonActive: { backgroundColor: colors.accentPrimary },

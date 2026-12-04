@@ -1,11 +1,11 @@
 import { Camera, GeoJSONSource, Layer, Map, Images, type CameraRef, type GeoJSONSourceRef, type PressEventWithFeatures } from '@maplibre/maplibre-react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getServiceCategory } from '@/constants/service-categories';
 import type { MappedProvider } from '@/features/discovery/map';
-import { getMapFallbackReason } from '@/features/discovery/map';
+import { getMapFallbackReason, getProviderBounds } from '@/features/discovery/map';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
 import { fonts, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
@@ -16,6 +16,7 @@ type ProviderMapProps = {
   providers: MappedProvider[];
   area: string;
   bottomInset: number;
+  topInset: number;
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
@@ -24,11 +25,16 @@ type ProviderMapProps = {
   onNearMe: () => void;
 };
 
-export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore, onLoadMore, onOpenProvider, userLocation, onNearMe }: ProviderMapProps) {
+const deckCardWidth = Dimensions.get('window').width - spacing.xxl - spacing.smMd;
+const deckItemInterval = deckCardWidth + spacing.smMd;
+
+export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, loadingMore, onLoadMore, onOpenProvider, userLocation, onNearMe }: ProviderMapProps) {
   const theme = useAppTheme();
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [selectedProvider, setSelectedProvider] = useState<MappedProvider | null>(null);
+  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
+  const selectedProvider = providers.find(({ id }) => id === selectedProviderId) ?? providers[0] ?? null;
+  const deck = useRef<FlatList<MappedProvider>>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const [mapLoadCount, setMapLoadCount] = useState(0);
   const camera = useRef<CameraRef>(null);
@@ -63,7 +69,12 @@ export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore
       return;
     }
     const provider = providers.find(({ id }) => id === feature.properties?.providerId);
-    if (provider) { void lightImpact(); setSelectedProvider(provider); }
+    if (provider) {
+      void lightImpact();
+      setSelectedProviderId(provider.id);
+      const index = providers.findIndex(({ id }) => id === provider.id);
+      if (index >= 0) deck.current?.scrollToIndex({ index, animated: true });
+    }
   }
 
   useEffect(() => {
@@ -83,6 +94,10 @@ export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore
   useEffect(() => {
     if (userLocation) camera.current?.easeTo({ center: [userLocation.longitude, userLocation.latitude], zoom: 13, duration: 700, easing: 'ease' });
   }, [userLocation]);
+
+  useEffect(() => {
+    if (selectedProvider) camera.current?.easeTo({ center: [selectedProvider.longitude, selectedProvider.latitude], zoom: 14, duration: 500, easing: 'ease' });
+  }, [selectedProvider]);
 
   if (fallbackReason || mapFailed) {
     const title = mapFailed
@@ -115,8 +130,6 @@ export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore
   }
 
   const mapStyle = `https://api.maptiler.com/maps/${theme.scheme === 'dark' ? 'streets-v4-dark' : 'streets-v4'}/style.json?key=${encodeURIComponent(mapTilerKey!)}`;
-  const selectedArea = selectedProvider ? getProviderLocationLabel(selectedProvider) : null;
-
   return (
     <View style={styles.mapFrame}>
       <Map
@@ -124,53 +137,76 @@ export function ProviderMap({ providers, area, bottomInset, hasMore, loadingMore
         mapStyle={mapStyle}
         onDidFinishLoadingMap={() => setMapLoadCount((count) => count + 1)}
         onDidFailLoadingMap={() => setMapFailed(true)}
-        logoPosition={{ top: spacing.sm, left: spacing.sm }}
-        attributionPosition={{ bottom: spacing.sm, right: spacing.sm }}
+        logoPosition={{ top: topInset + 136, left: spacing.sm }}
+        attributionPosition={{ bottom: bottomInset + spacing.sm, right: spacing.sm }}
         style={styles.map}
         tintColor={colors.primary}
       >
         <Camera ref={camera} initialViewState={initialViewState} />
         <Images images={{ veterinary: require('../../../assets/map/veterinary.png'), grooming: require('../../../assets/map/grooming.png'), pharmacy: require('../../../assets/map/pharmacy.png'), boarding: require('../../../assets/map/boarding.png') }} />
         <GeoJSONSource ref={source} id="providers" data={featureCollection} cluster clusterRadius={44} clusterMaxZoom={14} onPress={(event) => { void onFeaturePress(event); }}>
-          <Layer type="circle" id="selected-halo" filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'selected'], true]]} style={{ circleRadius: 17, circleColor: colors.primary, circleOpacity: 0.25, circleStrokeWidth: 2, circleStrokeColor: colors.surface }} />
-          <Layer type="circle" id="provider-pins" filter={['!', ['has', 'point_count']]} style={{ circleRadius: 15, circleColor: ['match', ['get', 'categoryId'], 'grooming', '#C27803', 'pet-pharmacy', '#2563EB', 'boarding-daycare', '#0D9488', '#0F766E'], circleStrokeWidth: 2, circleStrokeColor: theme.scheme === 'dark' ? '#0B1715' : '#FFFFFF' }} />
-          <Layer type="symbol" id="provider-category-icons" filter={['!', ['has', 'point_count']]} style={{ iconImage: ['match', ['get', 'categoryId'], 'grooming', 'grooming', 'pet-pharmacy', 'pharmacy', 'boarding-daycare', 'boarding', 'veterinary'], iconAllowOverlap: true, iconIgnorePlacement: true, iconSize: 0.42 }} />
+          <Layer type="circle" id="selected-halo" filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'selected'], true]]} style={{ circleRadius: 25, circleColor: colors.primary, circleOpacity: 0.12, circleStrokeWidth: 3, circleStrokeColor: colors.surface }} />
+          <Layer type="circle" id="provider-pins" filter={['!', ['has', 'point_count']]} style={{ circleRadius: 16, circleColor: ['match', ['get', 'categoryId'], 'grooming', '#C27803', 'pet-pharmacy', '#2563EB', 'boarding-daycare', '#0D9488', '#0F766E'], circleStrokeWidth: 2, circleStrokeColor: theme.scheme === 'dark' ? '#0B1715' : '#FFFFFF' }} />
+          <Layer type="symbol" id="provider-category-icons" filter={['!', ['has', 'point_count']]} style={{ iconImage: ['match', ['get', 'categoryId'], 'grooming', 'grooming', 'pet-pharmacy', 'pharmacy', 'boarding-daycare', 'boarding', 'veterinary'], iconAllowOverlap: true, iconIgnorePlacement: true, iconSize: 0.72 }} />
           <Layer type="circle" id="provider-clusters" filter={['has', 'point_count']} style={{ circleRadius: ['interpolate', ['linear'], ['get', 'point_count'], 2, 18, 50, 25], circleColor: theme.scheme === 'dark' ? '#2DD4BF' : '#0D6E64', circleStrokeWidth: 2, circleStrokeColor: colors.surface }} />
           <Layer type="symbol" id="provider-cluster-count" filter={['has', 'point_count']} style={{ textField: ['get', 'point_count_abbreviated'], textSize: 13, textFont: ['Noto Sans Bold'], textColor: theme.scheme === 'dark' ? '#0B1715' : '#FFFFFF', textAllowOverlap: true }} />
         </GeoJSONSource>
         {locationFeature ? <GeoJSONSource id="user-location" data={locationFeature}><Layer type="circle" id="user-location-dot" style={{ circleRadius: 7, circleColor: '#38BDF8', circleStrokeWidth: 3, circleStrokeColor: colors.surface }} /></GeoJSONSource> : null}
       </Map>
-      <Pressable accessibilityRole="button" accessibilityLabel="Use current location (Near me)" onPress={() => { void lightImpact(); onNearMe(); }} style={({ pressed }) => [styles.nearMeButton, pressed && styles.previewPressed]}>
-        <Ionicons accessible={false} name="navigate" size={iconSizes.sm} color={colors.primary} />
-        <Text style={styles.moreButtonLabel}>Near me</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Use current location (Near me)" onPress={() => { void lightImpact(); onNearMe(); }} style={({ pressed }) => [styles.nearMeButton, { bottom: bottomInset + 88 + 144 + spacing.smMd }, pressed && styles.previewPressed]}>
+        <Ionicons accessible={false} name="navigate" size={iconSizes.md} color={colors.primary} />
       </Pressable>
       {hasMore ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: loadingMore }} disabled={loadingMore} onPress={onLoadMore} style={({ pressed }) => [styles.moreButton, styles.mapMoreButton, pressed && styles.previewPressed]}>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: loadingMore }} disabled={loadingMore} onPress={onLoadMore} style={({ pressed }) => [styles.moreButton, styles.mapMoreButton, { top: topInset + 128 }, pressed && styles.previewPressed]}>
           <Text style={styles.moreButtonLabel}>{loadingMore ? 'Loading…' : 'Load more'}</Text>
         </Pressable>
       ) : null}
-      {selectedProvider ? (
-        <View style={[styles.preview, { bottom: bottomInset + 88 }]}>
-          <View style={styles.previewIcon}>
-            <Ionicons accessible={false} name={getServiceCategory(selectedProvider.category_id)?.icon ?? 'paw-outline'} size={24} color={colors.primary} />
-          </View>
-          <View style={styles.previewCopy}>
-            <Text numberOfLines={1} style={styles.previewName}>{selectedProvider.name}</Text>
-            <View style={styles.previewBadges}>
-              <Text style={styles.previewCategory}>{getServiceCategory(selectedProvider.category_id)?.name || 'Pet care'}</Text>
-              <Text style={[styles.previewVerified, selectedProvider.verification_status !== 'verified' && styles.previewCommunity]}>{selectedProvider.verification_status === 'verified' ? 'Verified' : 'Community-listed'}</Text>
+      {providers.length ? (
+        <FlatList
+          ref={deck}
+          data={providers}
+          horizontal
+          pagingEnabled
+          snapToInterval={deckItemInterval}
+          decelerationRate="fast"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.deckContent}
+          ItemSeparatorComponent={() => <View style={styles.deckGap} />}
+          keyExtractor={(provider) => provider.id}
+          style={[styles.deck, { bottom: bottomInset + 88 }]}
+          onMomentumScrollEnd={(event) => {
+            const provider = providers[Math.round(event.nativeEvent.contentOffset.x / deckItemInterval)];
+            if (provider) setSelectedProviderId(provider.id);
+          }}
+          getItemLayout={(_, index) => {
+            return { length: deckItemInterval, offset: deckItemInterval * index, index };
+          }}
+          renderItem={({ item }) => (
+            <View style={styles.deckCard}>
+              <View style={styles.previewDetails}>
+                <View style={styles.previewIcon}>
+                  <Ionicons accessible={false} name={getServiceCategory(item.category_id)?.icon ?? 'paw-outline'} size={24} color={colors.primary} />
+                </View>
+                <View style={styles.previewCopy}>
+                  <Text numberOfLines={1} style={styles.previewName}>{item.name}</Text>
+                  <View style={styles.previewBadges}>
+                    <Text style={styles.previewCategory}>{getServiceCategory(item.category_id)?.name || 'Pet care'}</Text>
+                    <Text style={[styles.previewVerified, item.verification_status !== 'verified' && styles.previewCommunity]}>{item.verification_status === 'verified' ? 'Verified' : 'Community-listed'}</Text>
+                  </View>
+                  <View style={styles.previewMeta}>
+                    <Ionicons accessible={false} name="location-outline" size={14} color={colors.textSecondary} />
+                    <Text style={styles.previewMetaText}>{getProviderLocationLabel(item)}</Text>
+                  </View>
+                  {userLocation ? <Text style={styles.previewMetaText}>{formatDistanceKm(getDistanceKm(userLocation, item))}</Text> : null}
+                </View>
+              </View>
+              <View style={styles.previewActions}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`View ${item.name} profile`} onPress={() => onOpenProvider(item)} style={[styles.profileAction, styles.previewAction]}><Text style={styles.profileActionText}>Profile</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Directions to ${item.name}`} onPress={() => { const address = [item.address_line, item.barangay, item.city_municipality].filter(Boolean).join(', ') || `${item.latitude},${item.longitude}`; void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`).catch(() => undefined); }} style={[styles.directionsAction, styles.previewAction]}><Ionicons accessible={false} importantForAccessibility="no" name="navigate-outline" size={iconSizes.sm} color={colors.primary} /><Text style={styles.directionsActionText}>Directions</Text></Pressable>
+              </View>
             </View>
-            <View style={styles.previewMeta}>
-              <Ionicons accessible={false} name="location-outline" size={14} color={colors.textSecondary} />
-              <Text style={styles.previewMetaText}>{selectedArea}</Text>
-            </View>
-            {userLocation ? <Text style={styles.previewMetaText}>{formatDistanceKm(getDistanceKm(userLocation, selectedProvider))}</Text> : null}
-          </View>
-          <View style={styles.previewActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`View ${selectedProvider.name} profile`} onPress={() => onOpenProvider(selectedProvider)} style={styles.profileAction}><Text style={styles.profileActionText}>View Profile</Text></Pressable>
-            {selectedProvider.address_line || selectedProvider.city_municipality ? <Pressable accessibilityRole="button" accessibilityLabel={`Directions to ${selectedProvider.name}`} onPress={() => { const address = [selectedProvider.address_line, selectedProvider.barangay, selectedProvider.city_municipality].filter(Boolean).join(', '); void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`).catch(() => undefined); }} style={styles.directionsAction}><Text style={styles.directionsActionText}>Directions</Text></Pressable> : null}
-          </View>
-        </View>
+          )}
+        />
       ) : null}
     </View>
   );
@@ -182,18 +218,15 @@ function getInitialViewState(providers: MappedProvider[]) {
   return { bounds: [west, south, east, north] as [number, number, number, number], padding: { top: 32, right: 32, bottom: 32, left: 32 } };
 }
 
-function getProviderBounds(providers: MappedProvider[]): [number, number, number, number] | null {
-  if (!providers.length) return null;
-  const longitudes = providers.map(({ longitude }) => longitude);
-  const latitudes = providers.map(({ latitude }) => latitude);
-  return [Math.min(...longitudes), Math.min(...latitudes), Math.max(...longitudes), Math.max(...latitudes)];
-}
-
 function createStyles({ colors, shadows, overlays }: AppTheme) {
 return StyleSheet.create({
-  mapFrame: { flex: 1, minHeight: 300, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.primarySoft },
+  mapFrame: { flex: 1, minHeight: 300, overflow: 'hidden', backgroundColor: colors.primarySoft },
   map: { flex: 1 },
-  preview: { position: 'absolute', right: spacing.md, bottom: 88, left: spacing.md, minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, overflow: 'hidden', borderRadius: radii.lg, ...overlays.floating, backgroundColor: colors.surface, ...shadows.overlay },
+  deck: { position: 'absolute', left: spacing.lg, right: 0, height: 144 },
+  deckContent: { paddingRight: spacing.lg },
+  deckGap: { width: spacing.smMd },
+  deckCard: { width: deckCardWidth, minHeight: 144, justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, overflow: 'hidden', borderRadius: radii.spatial, borderCurve: 'continuous', ...overlays.floating, ...shadows.overlay },
+  previewDetails: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 0 },
   previewIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
   previewCopy: { flex: 1, gap: spacing.xs },
   previewName: { ...typography.h3, color: colors.textPrimary },
@@ -201,17 +234,18 @@ return StyleSheet.create({
   previewCategory: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm, backgroundColor: colors.primarySoft },
   previewMeta: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   previewMetaText: { ...typography.caption, color: colors.textSecondary, flex: 1, flexShrink: 1 },
-  previewActions: { gap: spacing.xs },
-  profileAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radii.md, backgroundColor: colors.primary },
+  previewActions: { flexDirection: 'row', gap: spacing.sm },
+  previewAction: { flex: 1 },
+  profileAction: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.primary },
   profileActionText: { ...typography.caption, fontFamily: fonts.semibold, color: colors.onPrimary },
-  directionsAction: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  directionsActionText: { ...typography.caption, color: colors.textPrimary },
+  directionsAction: { minHeight: 48, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  directionsActionText: { ...typography.caption, color: colors.primary },
   previewVerified: { ...typography.caption, color: colors.success, backgroundColor: colors.surface, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm },
   previewCommunity: { color: colors.textSecondary, backgroundColor: colors.background },
   previewPressed: { opacity: 0.78 },
-  moreButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  mapMoreButton: { position: 'absolute', top: spacing.md + 56, right: spacing.md },
-  nearMeButton: { position: 'absolute', top: spacing.md, right: spacing.md, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.surface, ...shadows.overlay },
+  moreButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1, borderColor: overlays.floating.borderColor, backgroundColor: overlays.floating.backgroundColor, ...shadows.overlay },
+  mapMoreButton: { position: 'absolute', right: spacing.md },
+  nearMeButton: { position: 'absolute', right: spacing.md, width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: overlays.floating.backgroundColor, borderColor: overlays.floating.borderColor, borderWidth: overlays.floating.borderWidth, ...shadows.overlay },
   moreButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },
   fallback: { flex: 1, minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, borderRadius: radii.lg, backgroundColor: colors.primarySoft },
   fallbackIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.surface },

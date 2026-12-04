@@ -88,7 +88,13 @@ export const radii = {
   md: 12,
   lg: 16,
   xl: 24,
+  spatial: 28,
   pill: 999,
+} as const;
+
+export const luminousSurfaces = {
+  light: { gradient: ['#FFFFFF', '#F7F6F2', '#EDF2EF'], border: 'rgba(13, 59, 54, 0.07)' },
+  dark: { gradient: ['#1C332F', '#132421', '#0E1E1B'], border: 'rgba(255, 255, 255, 0.11)' },
 } as const;
 
 export const { shadows } = getThemeEffects(lightColors);

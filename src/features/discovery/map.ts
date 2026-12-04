@@ -1,4 +1,5 @@
 import type { PublishedProvider } from './api/types';
+import { getDistanceKm, type UserCoordinates } from '@/shared/utils/user-location';
 
 export type MappedProvider = PublishedProvider & { latitude: number; longitude: number };
 
@@ -15,6 +16,17 @@ export function hasValidCoordinates(provider: PublishedProvider): provider is Ma
 
 export function filterMappedProviders(providers: PublishedProvider[]): MappedProvider[] {
   return providers.filter(hasValidCoordinates);
+}
+
+export function getProviderBounds(providers: MappedProvider[]): [number, number, number, number] | null {
+  if (!providers.length) return null;
+  const longitudes = providers.map(({ longitude }) => longitude);
+  const latitudes = providers.map(({ latitude }) => latitude);
+  return [Math.min(...longitudes), Math.min(...latitudes), Math.max(...longitudes), Math.max(...latitudes)];
+}
+
+export function getNearestMappedProviders(providers: PublishedProvider[], origin: UserCoordinates): MappedProvider[] {
+  return filterMappedProviders(providers).sort((a, b) => getDistanceKm(origin, a) - getDistanceKm(origin, b));
 }
 
 export function getMapFallbackReason(mapTilerKey: string | undefined, providers: PublishedProvider[]) {

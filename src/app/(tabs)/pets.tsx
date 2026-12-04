@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Svg, { Circle } from 'react-native-svg';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { ReduceMotion, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -46,6 +48,34 @@ const reminderTitleExamples: Record<ReminderCategory, string> = {
   Checkup: 'e.g. Annual checkup',
 };
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const progressCircumference = 2 * Math.PI * 24;
+const progressStyles = StyleSheet.create({
+  group: { width: 60, height: 60, alignItems: 'center', justifyContent: 'center' },
+  label: { position: 'absolute', ...typography.caption, fontFamily: fonts.semibold },
+});
+
+function CareProgressRing({ progress, completedCount, dueCount, total }: { progress: number; completedCount: number; dueCount: number; total: number }) {
+  const colors = useAppTheme().colors;
+  const percentage = Math.round(progress * 100);
+  const progressValue = useSharedValue(0);
+  const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: progressCircumference * (1 - progressValue.value) }));
+
+  useEffect(() => {
+    progressValue.value = withTiming(progress, { duration: 420, reduceMotion: ReduceMotion.System });
+  }, [progress, progressValue]);
+
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={`Care reminder completion: ${percentage} percent; ${completedCount} of ${total} reminders completed; ${dueCount} due`} accessibilityValue={{ min: 0, max: 100, now: percentage }} style={progressStyles.group}>
+      <Svg width={60} height={60} accessible={false} importantForAccessibility="no">
+        <Circle cx="30" cy="30" r="24" fill="none" stroke={colors.onPrimary} strokeOpacity={0.24} strokeWidth="5" />
+        <AnimatedCircle cx="30" cy="30" r="24" fill="none" stroke={colors.onPrimary} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${progressCircumference}`} rotation="-90" origin="30, 30" animatedProps={animatedProps} />
+      </Svg>
+      <Text accessible={false} style={[progressStyles.label, { color: colors.onPrimary }]}>{percentage}%</Text>
+    </View>
+  );
+}
+
 function todayDate() {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -77,6 +107,7 @@ export default function PetsScreen() {
     petId: '', title: '', category: 'Vaccine', dueDate: todayDate(), repeatIntervalDays: null,
   });
   const [reminderError, setReminderError] = useState<string | null>(null);
+  const [counterPetId, setCounterPetId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -267,6 +298,11 @@ export default function PetsScreen() {
         ) : null}
         {!loading && !error ? pets.map((pet) => {
           const petReminders = careReminders.filter((reminder) => reminder.petId === pet.id && !reminder.completedAt);
+          const completedCount = careReminders.filter((reminder) => reminder.petId === pet.id && reminder.completedAt).length;
+          const dueCount = petReminders.filter((reminder) => reminder.dueDate <= todayDate()).length;
+          const reminderTotal = completedCount + petReminders.length;
+          const progress = reminderTotal ? completedCount / reminderTotal : 0;
+          const counterOpen = counterPetId === pet.id;
           return (
           <View key={pet.id} style={styles.cardShadow}>
           <View style={styles.card}>
@@ -276,9 +312,27 @@ export default function PetsScreen() {
               </View>
               <View style={styles.petTitleGroup}>
                 <Text accessibilityRole="header" style={styles.petName}>{pet.name}</Text>
+                <Text style={styles.passportLabel}>DIGITAL PET ID</Text>
               </View>
+              <CareProgressRing progress={progress} completedCount={completedCount} dueCount={dueCount} total={reminderTotal} />
             </View>
             <View style={styles.passportContent}>
+            <View style={styles.passportMetaRow}>
+              <View style={styles.statusPill}><Ionicons accessible={false} importantForAccessibility="no" name={dueCount ? 'time-outline' : 'checkmark-circle-outline'} size={16} color={colors.textPrimary} /><Text style={styles.statusPillText}>{dueCount ? `${dueCount} due` : petReminders.length ? 'Upcoming care' : 'Care on track'}</Text></View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${counterOpen ? 'Hide' : 'Show'} ${pet.name} vet counter card`} accessibilityState={{ expanded: counterOpen }} onPress={() => setCounterPetId(counterOpen ? null : pet.id)} style={({ pressed }) => [styles.counterToggle, pressed && styles.pressed]}>
+                <Ionicons accessible={false} importantForAccessibility="no" name="medkit-outline" size={16} color={colors.primary} /><Text style={styles.counterToggleLabel}>{counterOpen ? 'Hide Vet Card' : 'Vet Counter Card'}</Text>
+              </Pressable>
+            </View>
+            {counterOpen ? <View accessibilityLabel={`${pet.name} veterinary handoff details`} style={styles.counterCard}>
+              <Text style={styles.counterKicker}>VETERINARY HANDOFF</Text>
+              <Text accessibilityRole="header" style={styles.counterName}>{pet.name}</Text>
+              <Text style={styles.counterDetail}>{[pet.species, pet.breed].filter(Boolean).join(' · ')}</Text>
+              <View style={styles.counterFacts}>
+                {pet.ageLabel ? <Text style={styles.counterFact}>AGE  {pet.ageLabel}</Text> : pet.birthDate ? <Text style={styles.counterFact}>BORN  {pet.birthDate}</Text> : null}
+                {pet.weightKg !== null ? <Text style={styles.counterFact}>WEIGHT  {pet.weightKg} kg</Text> : null}
+              </View>
+              {pet.careNotes ? <Text style={styles.counterNotes}>{pet.careNotes}</Text> : <Text style={styles.counterNotes}>No care notes added.</Text>}
+            </View> : null}
             <View style={styles.details}>
               <View style={styles.speciesPill}><Text style={styles.speciesText}>{pet.species}</Text></View>
               {pet.breed ? <View style={styles.speciesPill}><Text style={styles.speciesText}>{pet.breed}</Text></View> : null}
@@ -479,14 +533,27 @@ return StyleSheet.create({
   headerText: { flex: 1 },
   headerButton: { paddingHorizontal: spacing.md },
   empty: { flex: 1, justifyContent: 'center', paddingVertical: spacing.xl },
-  cardShadow: { borderRadius: radii.lg, ...shadows.card },
-  card: { overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.lg },
-  passportBand: { minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.clay800 },
+  cardShadow: { borderRadius: radii.spatial, borderCurve: 'continuous', ...shadows.card },
+  card: { overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.spatial, borderCurve: 'continuous' },
+  passportBand: { minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.primary },
   passportContent: { padding: spacing.md, gap: spacing.md },
   petAvatar: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.clay100 },
   petAvatarImage: { width: '100%', height: '100%' },
   petTitleGroup: { flex: 1, alignItems: 'flex-start' },
-  petName: { ...typography.h1, color: colors.clayInk900 },
+  petName: { ...typography.h1, color: colors.onPrimary },
+  passportLabel: { ...typography.caption, color: colors.onPrimary, opacity: 0.9, letterSpacing: 0.8 },
+  passportMetaRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  statusPill: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.primarySoft, borderRadius: radii.pill },
+  statusPillText: { ...typography.caption, color: colors.textPrimary, fontFamily: fonts.semibold },
+  counterToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
+  counterToggleLabel: { ...typography.caption, color: colors.primary, fontFamily: fonts.semibold },
+  counterCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.primary, borderRadius: radii.lg },
+  counterKicker: { ...typography.caption, color: colors.onPrimary, letterSpacing: 1 },
+  counterName: { ...typography.display, color: colors.onPrimary },
+  counterDetail: { ...typography.h3, color: colors.onPrimary },
+  counterFacts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  counterFact: { ...typography.body, color: colors.onPrimary, fontFamily: fonts.semibold },
+  counterNotes: { ...typography.body, color: colors.onPrimary },
   speciesPill: { minHeight: 32, justifyContent: 'center', backgroundColor: colors.clay100, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   speciesText: { ...typography.caption, color: colors.textPrimary },
   details: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
