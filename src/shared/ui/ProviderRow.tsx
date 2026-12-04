@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Fragment, memo, type ComponentProps, type ReactNode } from 'react';
+import { Fragment, memo, useMemo, type ComponentProps, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -85,8 +85,8 @@ export const ProviderRow = memo(function ProviderRow({
   onPress,
   style,
 }: ProviderRowProps) {
-  const { colors: themeColors, shadows } = useAppTheme();
-  const styles = createStyles(themeColors, shadows.card);
+  const { colors: themeColors } = useAppTheme();
+  const styles = useMemo(() => createStyles(themeColors), [themeColors]);
   const metaItems: MetaItem[] = [];
   const locationLabel = areaLabel || (hasCoordinates ? 'Philippines · Pinned on map' : 'Location unavailable');
   const categoryTint = getProviderCategoryTint(serviceLabel, themeColors);
@@ -213,8 +213,8 @@ export const ProviderRow = memo(function ProviderRow({
 });
 
 export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { colors, shadows } = useAppTheme();
-  const styles = createStyles(colors, shadows.card);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <SkeletonPulse style={[styles.cardShadow, style]}>
     <View
@@ -241,11 +241,10 @@ export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> })
   );
 }
 
-function createStyles(colors: ThemeColors, cardShadow: object) {
+function createStyles(colors: ThemeColors) {
 return StyleSheet.create({
   cardShadow: {
     borderRadius: radii.lg,
-    ...cardShadow,
   },
   card: {
     flexDirection: 'row',
@@ -254,6 +253,8 @@ return StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
     overflow: 'hidden',
   },
   mainAction: {

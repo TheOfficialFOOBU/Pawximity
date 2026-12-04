@@ -71,7 +71,7 @@ export default function DiscoverScreen() {
             </Pressable>
           </View>
         </View>
-        <AreaPicker visible={areaOpen} selectedArea={area} onClose={() => setAreaOpen(false)} onSelect={(nextArea) => { void selectArea(nextArea); setAreaOpen(false); }} />
+        <AreaPicker visible={areaOpen} selectedArea={area} onClose={() => setAreaOpen(false)} onSelect={(nextArea) => { void selectArea(nextArea); setAreaOpen(false); }} onNearMe={() => openResults({ location: area, view: 'map', nearMe: 'true' })} />
 
         <View style={styles.searchSection}>
           <SearchField accessibilityLabel="Search vets, grooming, and more" onChangeText={setQuery} onSubmitEditing={() => openResults({ query: query.trim(), location: area })} placeholder="Search vets, grooming, and more" showLeadingIcon elevated value={query} />

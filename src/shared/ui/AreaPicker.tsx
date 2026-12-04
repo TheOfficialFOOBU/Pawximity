@@ -14,9 +14,10 @@ type AreaPickerProps = {
   selectedArea: string;
   onClose: () => void;
   onSelect: (area: string) => void;
+  onNearMe?: () => void;
 };
 
-export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPickerProps) {
+export function AreaPicker({ visible, selectedArea, onClose, onSelect, onNearMe }: AreaPickerProps) {
   const { colors, overlays } = useAppTheme();
   const styles = createStyles(colors, overlays);
   const [search, setSearch] = useState('');
@@ -44,6 +45,14 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
     onSelect(area);
   }
 
+  function chooseNearMe() {
+    void selectionHaptic();
+    Keyboard.dismiss();
+    setSearch('');
+    onClose();
+    onNearMe?.();
+  }
+
   return (
     <Modal animationType="slide" onRequestClose={close} transparent visible={visible}>
       <View style={styles.backdrop}>
@@ -67,6 +76,12 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect }: AreaPic
             placeholder="Search or enter an area"
             value={search}
           />
+          {onNearMe ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Use current location (Near me)" onPress={chooseNearMe} style={({ pressed }) => [styles.customOption, pressed && styles.pressed]}>
+              <Ionicons accessible={false} name="navigate-outline" size={20} color={colors.primary} />
+              <Text style={styles.optionLabel}>Use current location (Near me)</Text>
+            </Pressable>
+          ) : null}
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {filteredGroups.map((group) => (
               <View key={group.label} style={styles.group}>

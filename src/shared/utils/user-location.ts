@@ -1,0 +1,35 @@
+import { requireOptionalNativeModule } from 'expo-modules-core';
+
+export type UserCoordinates = { latitude: number; longitude: number };
+type ExpoLocationModule = {
+  requestForegroundPermissionsAsync(): Promise<{ status: string }>;
+  hasServicesEnabledAsync(): Promise<boolean>;
+  getCurrentPositionAsync(options: { accuracy: number }): Promise<{ coords: UserCoordinates }>;
+};
+const balancedAccuracy = 3; // expo-location's Balanced value without importing its eager native wrapper.
+
+export async function requestForegroundLocation(): Promise<UserCoordinates | null> {
+  try {
+    const Location = requireOptionalNativeModule<ExpoLocationModule>('ExpoLocation');
+    if (!Location) return null;
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== 'granted' || !(await Location.hasServicesEnabledAsync())) return null;
+    const { latitude, longitude } = (await Location.getCurrentPositionAsync({ accuracy: balancedAccuracy })).coords;
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getDistanceKm(from: UserCoordinates, to: UserCoordinates) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDelta = radians(to.latitude - from.latitude);
+  const longitudeDelta = radians(to.longitude - from.longitude);
+  const arc = Math.min(1, Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.sin(longitudeDelta / 2) ** 2);
+  return 6371 * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc));
+}
+
+export function formatDistanceKm(distance: number) {
+  return `${distance < 10 ? distance.toFixed(1) : Math.round(distance)} km away`;
+}

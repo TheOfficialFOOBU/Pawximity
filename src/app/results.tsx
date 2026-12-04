@@ -43,6 +43,9 @@ import { lightImpact } from '@/shared/utils/haptics';
 import { getSafePhoneUrl } from '@/shared/utils/external-links';
 import type { PublishedProvider, PublicEmergencyEntry } from '@/features/discovery/api/types';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
+import { formatDistanceKm, getDistanceKm, requestForegroundLocation, type UserCoordinates } from '@/shared/utils/user-location';
+import { CommunityProviderSuggestionSheet } from '@/features/discovery/CommunityProviderSuggestionSheet';
+import { Button } from '@/shared/ui/Button';
 
 export default function ResultsRoute() {
   const theme = useAppTheme();
@@ -51,14 +54,16 @@ export default function ResultsRoute() {
   const insets = useSafeAreaInsets();
   const { isSaved, toggle } = useSavedProviders();
   const { area: savedArea, selectArea } = useSelectedArea();
-  const { query: routeQuery, category, location, pathway, view } = useLocalSearchParams<{
+  const { query: routeQuery, category, location, pathway, view, nearMe } = useLocalSearchParams<{
     query?: string;
     category?: string;
     location?: string;
     pathway?: string;
     view?: string;
+    nearMe?: string;
   }>();
   const [query, setQuery] = useState(routeQuery ?? '');
+  const [debouncedQuery, setDebouncedQuery] = useState(routeQuery ?? '');
   const [areaOpen, setAreaOpen] = useState(false);
   const [providers, setProviders] = useState<PublishedProvider[]>([]);
   const [emergencyEntries, setEmergencyEntries] = useState<PublicEmergencyEntry[]>([]);
@@ -67,11 +72,34 @@ export default function ResultsRoute() {
   const [viewMode, setViewMode] = useState<'list' | 'map'>(view === 'map' ? 'map' : 'list');
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [userLocation, setUserLocation] = useState<UserCoordinates | null>(null);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const nextPage = useRef(1);
   const pageLoading = useRef(false);
   const requestVersion = useRef(0);
+  const nearMeRequested = useRef(false);
+
+  async function requestNearMe() {
+    const coordinates = await requestForegroundLocation();
+    if (coordinates) {
+      setUserLocation(coordinates);
+      setViewMode('map');
+    }
+  }
+
+  useEffect(() => {
+    if (nearMe === 'true' && !nearMeRequested.current) {
+      nearMeRequested.current = true;
+      void requestNearMe();
+    }
+  }, [nearMe]);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebouncedQuery(query), 250);
+    return () => clearTimeout(timeout);
+  }, [query]);
 
   function submitSearch() {
     Keyboard.dismiss();
@@ -210,11 +238,11 @@ export default function ResultsRoute() {
       provider,
       categoryName,
       providerServices[provider.id] ?? [],
-      query,
+      debouncedQuery,
     );
-  }), [providers, providerServices, query]);
-  const mappedProviders = useMemo(() => getResultsForMode('map', filteredProviders), [filteredProviders]);
-  const listProviders = useMemo(() => getResultsForMode('list', filteredProviders), [filteredProviders]);
+  }), [providers, providerServices, debouncedQuery]);
+  const mappedProviders = useMemo(() => sortByDistance(getResultsForMode('map', filteredProviders), userLocation), [filteredProviders, userLocation]);
+  const listProviders = useMemo(() => sortByDistance(getResultsForMode('list', filteredProviders), userLocation), [filteredProviders, userLocation]);
 
   const emergencyRows = pathway ? emergencyEntries : [];
 
@@ -232,6 +260,7 @@ export default function ResultsRoute() {
         serviceLabel={categoryInfo?.name ?? undefined}
         categoryIcon={categoryInfo?.icon}
         hasCoordinates={item.latitude !== null && item.longitude !== null}
+        distanceLabel={userLocation && typeof item.latitude === 'number' && typeof item.longitude === 'number' ? formatDistanceKm(getDistanceKm(userLocation, { latitude: item.latitude, longitude: item.longitude })) : undefined}
         services={providerServices[item.id] ?? []}
         verified={item.verification_status === 'verified'}
         areaLabel={[
@@ -276,7 +305,7 @@ export default function ResultsRoute() {
             <Text style={styles.emergencyFilterLabel}>{pathway}</Text>
           </View>
       </View> : null}
-      <AreaPicker visible={areaOpen} selectedArea={location ?? savedArea} onClose={() => setAreaOpen(false)} onSelect={changeArea} />
+      <AreaPicker visible={areaOpen} selectedArea={location ?? savedArea} onClose={() => setAreaOpen(false)} onSelect={changeArea} onNearMe={() => { void requestNearMe(); }} />
       {!pathway ? (
         <>
           <View style={styles.searchControls}>
@@ -375,6 +404,8 @@ export default function ResultsRoute() {
             hasMore={hasMore}
             loadingMore={loadingMore}
             onLoadMore={() => { void loadMore(); }}
+            userLocation={userLocation}
+            onNearMe={() => { void requestNearMe(); }}
             onOpenProvider={(provider) => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })}
           />
         </View>
@@ -390,18 +421,29 @@ export default function ResultsRoute() {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
+        ListFooterComponent={!pathway ? <View style={styles.suggestionFooter}><Button label="Suggest a Missing Shop" variant="secondary" onPress={() => setSuggestionOpen(true)} /></View> : undefined}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
+        initialNumToRender={12}
+        maxToRenderPerBatch={10}
         windowSize={7}
         removeClippedSubviews
       />
+      <CommunityProviderSuggestionSheet visible={suggestionOpen} onClose={() => setSuggestionOpen(false)} />
     </Screen>
   );
+}
+
+function sortByDistance<T extends PublishedProvider>(rows: T[], userLocation: UserCoordinates | null) {
+  if (!userLocation) return rows;
+  return [...rows].sort((a, b) => {
+    const distance = (provider: PublishedProvider) => typeof provider.latitude === 'number' && typeof provider.longitude === 'number'
+      ? getDistanceKm(userLocation, { latitude: provider.latitude, longitude: provider.longitude }) : Infinity;
+    return distance(a) - distance(b);
+  });
 }
 
 function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: string }) {
@@ -477,6 +519,7 @@ return StyleSheet.create({
     paddingBottom: 110,
     gap: spacing.md,
   },
+  suggestionFooter: { paddingTop: spacing.md, paddingBottom: spacing.xl },
   skeletonList: { flex: 1, padding: spacing.lg, gap: spacing.md },
   listHeader: {
     gap: spacing.md,

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSelectedArea, saveSelectedArea } from '@/features/discovery/area-store';
 import { deleteBackupAccount, getBackupUser, getLastSyncedAt, saveLastSyncedAt, sendSignInCode, signOutBackup, syncBackup, verifySignInCode } from '@/features/sync/backup';
 import { getOwnerProfile, saveOwnerProfile, type OwnerProfile } from '@/features/sync/owner-profile';
+import { CommunityProviderSuggestionSheet } from '@/features/discovery/CommunityProviderSuggestionSheet';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { fonts, radii, spacing, typography } from '@/shared/theme/tokens';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
@@ -19,8 +20,8 @@ import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 import { successHaptic } from '@/shared/utils/haptics';
 
 const privacySections = [
-  ['Data we handle', 'An account is optional. If you create one, Pawximity uses your email for one-time sign-in codes. Your owner profile, pets, care reminders, and saved provider IDs stay in local SQLite until you choose Cloud Backup & Account sync. Sync stores pet and reminder details, saved provider IDs, and owner name and home area in Supabase. Photos are optional, stay on this device, and are not uploaded.'],
-  ['Discovery and maps', 'The area you select is used to filter directory results; Pawximity does not request precise device location. Map views load map styles and tiles from MapTiler. Those requests include normal network metadata such as your IP address and the requested map tiles. Calls, directions, websites, and booking links open external apps or services that have their own privacy practices.'],
+  ['Data we handle', 'An account is optional. If you create one, Pawximity uses your email for one-time sign-in codes. Your owner profile, pets, care reminders, and saved provider IDs stay in local SQLite until you choose Cloud Backup & Account sync. Sync stores pet and reminder details, saved provider IDs, and owner name and home area in Supabase. Photos are optional, stay on this device, and are not uploaded. Shop suggestions are sent to Supabase as unpublished drafts for moderation; a hashed account or network identifier is used for hourly abuse limits.'],
+  ['Discovery and maps', 'The area you select filters directory results. If you choose Near me, Pawximity requests foreground location permission to center the map and sort currently loaded providers by distance. Coordinates stay temporarily in app memory and are never saved or sent to Pawximity servers. You can keep browsing by area without location access. Pawximity does not access location in the background. Map views load styles and tiles from MapTiler, which receives ordinary network metadata such as your IP address and requested tiles. Calls, directions, websites, and booking links open external apps or services with their own privacy practices.'],
   ['Ads and tracking', 'Pawximity does not include advertising or advertising tracking.'],
   ['How we protect information', 'Pawximity sends account and cloud-backup requests to Supabase over HTTPS. Row-level security restricts synced pet, reminder, and saved-provider records to their signed-in owner. Authentication sessions are stored using the platform’s secure storage.'],
   ['Retention and deletion', 'Local profile, pet, reminder, and saved-provider data remains on your device until you remove it, delete the app, or use the in-app account deletion action. Synced account data remains in Supabase until account deletion.'],
@@ -45,6 +46,7 @@ export default function YouScreen() {
   const [backupOpen, setBackupOpen] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [backupEmail, setBackupEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -260,6 +262,8 @@ export default function YouScreen() {
           <UtilityRow icon="cloud-outline" title="Cloud Backup & Account" detail={backupUserEmail ?? 'Sign in or create an account'} onPress={() => setBackupOpen(true)} />
           <View style={styles.separator} />
           <UtilityRow icon="notifications-outline" title="Care Reminders & Directory Info" detail="Notifications, discovery area, and Pawximity info" onPress={() => setCareOpen(true)} />
+          <View style={styles.separator} />
+          <UtilityRow icon="add-circle-outline" title="Suggest a Missing Shop" detail="Add a clinic, groomer, pharmacy, or boarding service" onPress={() => setSuggestionOpen(true)} />
         </View>
       </ScrollView>
 
@@ -350,6 +354,7 @@ export default function YouScreen() {
           </ScrollView>
         </View>
       </Modal>
+      <CommunityProviderSuggestionSheet visible={suggestionOpen} onClose={() => setSuggestionOpen(false)} />
       <AreaPicker visible={pickerVisible} selectedArea={area} onClose={() => setPickerVisible(false)} onSelect={(selectedArea) => { void chooseArea(selectedArea); }} />
       <AreaPicker visible={profilePickerVisible} selectedArea={profile.homeArea} onClose={() => setProfilePickerVisible(false)} onSelect={(homeArea) => { setProfile((current) => ({ ...current, homeArea })); setProfilePickerVisible(false); }} />
     </Screen>

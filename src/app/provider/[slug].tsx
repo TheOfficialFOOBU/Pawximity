@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import { Image, Linking, Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -249,9 +250,12 @@ export default function ProviderProfileRoute() {
   const locationLabel = getProviderLocationLabel(provider);
   const latitude = provider.latitude;
   const longitude = provider.longitude;
-  const hasCoordinates = latitude != null && longitude != null;
-  const coordinateLabel = hasCoordinates ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : null;
-  const mapUrl = hasCoordinates ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}` : null;
+  const hasValidCoordinates = typeof latitude === 'number' && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90
+    && typeof longitude === 'number' && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
+  const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
+  const coordinateLabel = hasValidCoordinates ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : null;
+  const mapUrl = hasValidCoordinates ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}` : null;
+  const googleMapsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`) : null;
   const hasValidHours = hasValidOpeningHours(provider.opening_hours);
   const categoryTint = getProviderCategoryTint(categoryInfo?.name, colors);
 
@@ -286,16 +290,14 @@ export default function ProviderProfileRoute() {
       icon: 'globe-outline',
     });
   }
-  if (hasCoordinates) {
+  if (hasValidCoordinates) {
     actions.push({
       label: 'Directions',
-      onPress: () => {
-        const url = `https://www.google.com/maps/search/?api=1&query=${provider.latitude},${provider.longitude}`;
-        void Linking.openURL(url).catch(() => undefined);
-      },
+      onPress: () => { if (googleMapsUrl) void Linking.openURL(googleMapsUrl).catch(() => undefined); },
       icon: 'navigate-outline',
     });
   }
+  if (googleMapsUrl) actions.push({ label: 'View on Google Maps', onPress: () => { void Linking.openURL(googleMapsUrl).catch(() => undefined); }, icon: 'map-outline' });
 
   const stickyActions = actions.filter(({ label }) => label === 'Call' || label === 'Directions');
   const contentActions = actions.filter(({ label }) => label !== 'Call' && label !== 'Directions');
@@ -328,6 +330,30 @@ export default function ProviderProfileRoute() {
                 resizeMode="cover"
                 style={styles.coverPhoto}
               />
+            ) : !photosLoading && !photosError && hasValidCoordinates && mapTilerKey ? (
+              <Map
+                key={provider.id}
+                accessibilityLabel={`${provider.name} location map`}
+                mapStyle={`https://api.maptiler.com/maps/${theme.scheme === 'dark' ? 'streets-v4-dark' : 'streets-v4'}/style.json?key=${encodeURIComponent(mapTilerKey)}`}
+                attributionPosition={{ bottom: 4, right: 4 }}
+                logoPosition={{ bottom: 4, left: 4 }}
+                dragPan={false}
+                touchZoom={false}
+                doubleTapZoom={false}
+                doubleTapHoldZoom={false}
+                touchRotate={false}
+                touchPitch={false}
+                compass={false}
+                scaleBar={false}
+                style={styles.mapHeader}
+              >
+                <Camera initialViewState={{ center: [longitude, latitude], zoom: 16, pitch: 0 }} />
+                <Images images={{ veterinary: require('../../../assets/map/veterinary.png'), grooming: require('../../../assets/map/grooming.png'), pharmacy: require('../../../assets/map/pharmacy.png'), boarding: require('../../../assets/map/boarding.png') }} />
+                <GeoJSONSource id="provider-profile-pin" data={{ type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] }, properties: { categoryId: categoryInfo?.id ?? 'veterinary' } }}>
+                  <Layer type="circle" id="provider-profile-circle" style={{ circleRadius: 15, circleColor: categoryInfo?.id === 'grooming' ? '#C27803' : categoryInfo?.id === 'pet-pharmacy' ? '#2563EB' : categoryInfo?.id === 'boarding-daycare' ? '#0D9488' : '#0F766E', circleStrokeWidth: 2, circleStrokeColor: colors.surface }} />
+                  <Layer type="symbol" id="provider-profile-category" style={{ iconImage: ['match', ['get', 'categoryId'], 'grooming', 'grooming', 'pet-pharmacy', 'pharmacy', 'boarding-daycare', 'boarding', 'veterinary'], iconAllowOverlap: true, iconIgnorePlacement: true, iconSize: 0.42 }} />
+                </GeoJSONSource>
+              </Map>
             ) : (
               <View style={[styles.coverFallback, { backgroundColor: categoryTint[0] }]}>
                 <ProviderArtwork color={categoryTint[1]} />
@@ -618,6 +644,7 @@ return StyleSheet.create({
   coverFrame: { width: '100%', overflow: 'hidden', borderRadius: radii.lg },
   coverFramePhoto: { aspectRatio: 16 / 9, backgroundColor: colors.lagoon100 },
   coverPhoto: { width: '100%', height: '100%' },
+  mapHeader: { width: '100%', aspectRatio: 16 / 9 },
   coverFallback: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },
   coverFallbackIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.surface },
   coverFallbackLabel: { ...typography.h3 },
