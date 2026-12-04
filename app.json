@@ -23,7 +23,7 @@
       "usesCleartextTraffic": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0B342E"
+        "backgroundColor": "#061412"
       },
       "blockedPermissions": [
         "android.permission.CAMERA",

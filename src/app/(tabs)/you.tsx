@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 import { OwnerPortrait } from '@/shared/ui/IllustratedPlaceholders';
+import { PawximityBrand } from '@/shared/ui/PawximityBrand';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 import { successHaptic } from '@/shared/utils/haptics';
 
@@ -234,7 +235,7 @@ export default function YouScreen() {
   const synced = Boolean(backupUserEmail && lastSynced);
 
   return (
-    <Screen>
+    <Screen contentStyle={styles.screenContent}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.profileHero}>
           <Text accessibilityRole="header" style={styles.screenTitle}>You</Text>
@@ -265,6 +266,7 @@ export default function YouScreen() {
           <View style={styles.separator} />
           <UtilityRow icon="add-circle-outline" title="Suggest a Missing Shop" detail="Add a clinic, groomer, pharmacy, or boarding service" onPress={() => setSuggestionOpen(true)} />
         </View>
+        <View style={styles.brandFooter}><PawximityBrand /></View>
       </ScrollView>
 
       <Modal visible={profileOpen} animationType="slide" transparent onRequestClose={() => setProfileOpen(false)}>
@@ -389,8 +391,10 @@ function SheetHeader({ title, onClose }: { title: string; onClose: () => void })
 
 function createStyles({ colors, shadows, overlays }: AppTheme) {
 return StyleSheet.create({
-  content: { flexGrow: 1, gap: spacing.lg, paddingHorizontal: spacing.lg },
-  profileHero: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
+  screenContent: { paddingTop: 0 },
+  content: { flexGrow: 1, gap: spacing.lg, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  brandFooter: { alignSelf: 'center', marginTop: 'auto', paddingTop: spacing.md, opacity: 0.78 },
+  profileHero: { alignItems: 'center', gap: spacing.md, paddingBottom: spacing.md },
   screenTitle: { ...typography.h2, color: colors.textPrimary, alignSelf: 'flex-start' },
   avatarButton: { width: 104, height: 104, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.primarySoft },

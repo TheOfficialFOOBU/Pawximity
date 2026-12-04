@@ -1,10 +1,11 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
-export type UserCoordinates = { latitude: number; longitude: number };
+export type UserCoordinates = { latitude: number; longitude: number; placeLabel?: string };
 type ExpoLocationModule = {
   requestForegroundPermissionsAsync(): Promise<{ status: string }>;
   hasServicesEnabledAsync(): Promise<boolean>;
   getCurrentPositionAsync(options: { accuracy: number }): Promise<{ coords: UserCoordinates }>;
+  reverseGeocodeAsync(coordinates: { latitude: number; longitude: number }): Promise<{ district?: string | null; subregion?: string | null; city?: string | null; region?: string | null }[]>;
 };
 const balancedAccuracy = 3; // expo-location's Balanced value without importing its eager native wrapper.
 
@@ -15,7 +16,14 @@ export async function requestForegroundLocation(): Promise<UserCoordinates | nul
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted' || !(await Location.hasServicesEnabledAsync())) return null;
     const { latitude, longitude } = (await Location.getCurrentPositionAsync({ accuracy: balancedAccuracy })).coords;
-    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    let placeLabel: string | undefined;
+    try {
+      const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
+      const city = place?.city ?? place?.subregion ?? place?.region;
+      placeLabel = [place?.district, city].filter((value, index, values) => value && values.indexOf(value) === index).join(', ') || undefined;
+    } catch { /* Coordinates remain useful when reverse geocoding is unavailable. */ }
+    return { latitude, longitude, placeLabel };
   } catch {
     return null;
   }

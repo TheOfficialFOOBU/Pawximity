@@ -22,8 +22,8 @@ import { AnimatedEntry } from '@/shared/ui/AnimatedEntry';
 import { LuminousSurface } from '@/shared/ui/LuminousSurface';
 import { SpringPressable } from '@/shared/ui/SpringPressable';
 import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
-import { ProviderArtwork } from '@/shared/ui/IllustratedPlaceholders';
 import { SkeletonPulse } from '@/shared/ui/SkeletonPulse';
+import { PawximityBrand } from '@/shared/ui/PawximityBrand';
 import { mediumImpact } from '@/shared/utils/haptics';
 import { formatDistanceKm, getDistanceKm, requestForegroundLocation, type UserCoordinates } from '@/shared/utils/user-location';
 
@@ -32,6 +32,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 export default function DiscoverScreen() {
   const theme = useAppTheme();
   const colors = theme.colors;
+  const scheme = theme.scheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [query, setQuery] = useState('');
   const [areaOpen, setAreaOpen] = useState(false);
@@ -96,6 +97,7 @@ export default function DiscoverScreen() {
   return (
     <Screen contentStyle={styles.screenContent}>
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={styles.brandHeader}><PawximityBrand /></View>
         <AnimatedEntry>
           <LuminousSurface style={styles.radarFrame}>
             {mapTilerKey && radarInitialViewState && !radarMapFailed ? (
@@ -122,7 +124,8 @@ export default function DiscoverScreen() {
                   <Layer type="circle" id="discover-radar-pins" style={{ circleRadius: 6, circleColor: ['match', ['get', 'categoryId'], 'grooming', '#C27803', 'pet-pharmacy', '#2563EB', 'boarding-daycare', '#0D9488', '#0F766E'], circleStrokeWidth: 2, circleStrokeColor: colors.surface }} />
                 </GeoJSONSource>
                 {userLocation ? <GeoJSONSource id="discover-radar-user" data={{ type: 'Feature', geometry: { type: 'Point', coordinates: [userLocation.longitude, userLocation.latitude] }, properties: {} }}>
-                  <Layer type="circle" id="discover-radar-user-dot" style={{ circleRadius: 7, circleColor: '#2563EB', circleStrokeWidth: 3, circleStrokeColor: colors.surface }} />
+                  <Layer type="circle" id="discover-radar-user-halo" style={{ circleRadius: 22, circleColor: '#38BDF8', circleOpacity: 0.24 }} />
+                  <Layer type="circle" id="discover-radar-user-dot" style={{ circleRadius: 8, circleColor: '#38BDF8', circleStrokeWidth: 2.5, circleStrokeColor: '#FFFFFF' }} />
                 </GeoJSONSource> : null}
               </Map>
             ) : (
@@ -133,13 +136,13 @@ export default function DiscoverScreen() {
             )}
             <ExpoGradient pointerEvents="none" colors={['rgba(11, 23, 21, 0.38)', 'rgba(11, 23, 21, 0.96)']} locations={[0, 1]} style={styles.radarScrim} />
             <View style={styles.radarControls}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Choose area. Current area: ${area}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaPill, pressed && styles.pressed]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Choose area. Current area: ${userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaPill, pressed && styles.pressed]}>
                 <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
-                <Text numberOfLines={1} style={styles.areaLabel}>{area}</Text>
+                <Text numberOfLines={1} style={styles.areaLabel}>{userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}</Text>
                 <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.textSecondary} />
               </Pressable>
               <BlurView intensity={46} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={styles.mapOpenGlass}>
-                <SpringPressable accessibilityRole="button" accessibilityLabel={`Open full map for ${area}`} onPress={() => openResults({ location: area, view: 'map' })} style={styles.mapOpenButton}>
+                <SpringPressable accessibilityRole="button" accessibilityLabel={`Open full map for ${area}`} onPress={() => openResults(userLocation ? { location: area, view: 'map', nearMe: 'true' } : { location: area, view: 'map' })} style={styles.mapOpenButton}>
                   <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={iconSizes.sm} color={colors.primary} />
                   <Text style={styles.mapOpenLabel}>Open Full Map</Text>
                 </SpringPressable>
@@ -216,25 +219,20 @@ export default function DiscoverScreen() {
                 const location = [provider.address_line, provider.barangay, provider.city_municipality, provider.province_or_region]
                   .filter((value, index, all) => value && all.indexOf(value) === index).join(', ') || provider.metro_manila_area || 'Philippines';
                 return (
-                  <View key={provider.id} style={styles.featuredCard}>
-                    <View style={[styles.featuredBand, { backgroundColor: tint[0] }]}>
-                      <ProviderArtwork color={tint[1]} />
-                      <View style={styles.featuredIcon}><Ionicons accessible={false} importantForAccessibility="no" name={(category?.icon ?? 'paw-outline') as IconName} size={22} color={tint[1]} /></View>
+                  <LuminousSurface key={provider.id} style={styles.featuredCard}>
+                    <View style={styles.featuredTopRow}>
+                      <View style={[styles.featuredIcon, { backgroundColor: tint[0] }]}><Ionicons accessible={false} importantForAccessibility="no" name={(category?.icon ?? 'paw-outline') as IconName} size={20} color={tint[1]} /></View>
                       <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />
                     </View>
-                    <View style={styles.featuredBody}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`View ${provider.name}, ${category?.name ?? 'Pet care'}, ${location}`} onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} style={({ pressed }) => [styles.featureInfo, pressed && styles.pressed]}>
-                        <View style={styles.featureInfoRow}>
-                          <View style={styles.featureInfoCopy}>
-                            <Text numberOfLines={1} style={styles.providerName}>{provider.name}</Text>
-                            <Text numberOfLines={2} style={styles.providerLocation}>{location}</Text>
-                            {category ? <Text style={styles.providerCategory}>{category.name}</Text> : null}
-                          </View>
-                          <Ionicons accessible={false} importantForAccessibility="no" name="arrow-forward-circle" size={24} color={colors.primary} />
-                        </View>
-                      </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`View ${provider.name}, ${category?.name ?? 'Pet care'}, ${location}`} onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} style={({ pressed }) => [styles.featureInfo, pressed && styles.pressed]}>
+                      <Text numberOfLines={1} style={styles.providerName}>{provider.name}</Text>
+                      <Text numberOfLines={2} style={styles.providerLocation}>{location}</Text>
+                    </Pressable>
+                    <View style={styles.featuredFooter}>
+                      {category ? <Text numberOfLines={1} style={[styles.providerCategory, { backgroundColor: tint[0], color: tint[1] }]}>{category.name}</Text> : <View />}
+                      <View style={styles.openPill}><Text style={styles.openLabel}>Open</Text><Ionicons accessible={false} importantForAccessibility="no" name="arrow-forward" size={14} color={colors.primary} /></View>
                     </View>
-                  </View>
+                  </LuminousSurface>
                 );
               })}
             </ScrollView>
@@ -244,15 +242,22 @@ export default function DiscoverScreen() {
         <View style={styles.urgentSection}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Urgent care</Text>
           <View style={styles.urgentRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Veterinary Emergency. Find urgent veterinary care" onPress={() => { void mediumImpact(); openResults({ pathway: 'Veterinary Emergency', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.vetAction, styles.vetTile, pressed && styles.pressed]}>
-              <Ionicons accessible={false} importantForAccessibility="no" name="medkit-outline" size={iconSizes.md} color={colors.surface} />
-              <Text style={styles.urgentLabel}>Veterinary Emergency</Text>
-              <Text style={styles.urgentDescription}>Urgent veterinary care</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Veterinary Emergency. Find urgent veterinary care" onPress={() => { void mediumImpact(); openResults({ pathway: 'Veterinary Emergency', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.vetAction, { borderColor: scheme === 'dark' ? '#F87171' : '#DC2626', shadowColor: scheme === 'dark' ? '#F87171' : '#DC2626' }, pressed && styles.pressed]}>
+              <View style={styles.urgentBadgeRow}>
+                <View style={[styles.urgentBadge, { backgroundColor: scheme === 'dark' ? 'rgba(248,113,113,0.16)' : 'rgba(220,38,38,0.10)' }]}><Ionicons accessible={false} importantForAccessibility="no" name="medkit" size={22} color={scheme === 'dark' ? '#F87171' : '#DC2626'} /></View>
+                <Ionicons accessible={false} importantForAccessibility="no" name="chevron-forward" size={20} color={scheme === 'dark' ? '#F87171' : '#DC2626'} />
+              </View>
+              <View style={styles.urgentCopy}><Text style={[styles.urgentTag, { color: scheme === 'dark' ? '#F87171' : '#DC2626' }]}>SOS</Text><Text style={styles.urgentLabel}>Veterinary Emergency</Text><Text style={styles.urgentDescription}>Urgent veterinary care</Text></View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Animal Rescue. Rescue and welfare support" onPress={() => { void mediumImpact(); openResults({ pathway: 'Rescue & Welfare', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.rescueAction, styles.rescueTile, pressed && styles.pressed]}>
-              <Ionicons accessible={false} importantForAccessibility="no" name="heart-outline" size={iconSizes.md} color={colors.surface} />
-              <Text style={styles.urgentLabel}>Animal Rescue</Text>
-              <Text style={styles.urgentDescription}>Rescue &amp; welfare</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Animal Rescue. Rescue and welfare support" onPress={() => { void mediumImpact(); openResults({ pathway: 'Rescue & Welfare', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.rescueAction, { borderColor: scheme === 'dark' ? '#2DD4BF' : '#0F766E', shadowColor: scheme === 'dark' ? '#2DD4BF' : '#0F766E' }, pressed && styles.pressed]}>
+              <View style={styles.urgentBadgeRow}>
+                <View style={[styles.urgentBadge, { backgroundColor: scheme === 'dark' ? 'rgba(45,212,191,0.16)' : 'rgba(15,118,110,0.10)' }]}>
+                  <Ionicons accessible={false} importantForAccessibility="no" name="shield-outline" size={24} color={scheme === 'dark' ? '#2DD4BF' : '#0F766E'} />
+                  <Ionicons accessible={false} importantForAccessibility="no" name="heart" size={10} color={scheme === 'dark' ? '#2DD4BF' : '#0F766E'} style={styles.heartShield} />
+                </View>
+                <Ionicons accessible={false} importantForAccessibility="no" name="chevron-forward" size={20} color={scheme === 'dark' ? '#2DD4BF' : '#0F766E'} />
+              </View>
+              <View style={styles.urgentCopy}><Text style={[styles.urgentTag, { color: scheme === 'dark' ? '#2DD4BF' : '#0F766E' }]}>Directory</Text><Text style={styles.urgentLabel}>Animal Rescue</Text><Text style={styles.urgentDescription}>Rescue &amp; welfare</Text></View>
             </Pressable>
           </View>
         </View>
@@ -265,6 +270,7 @@ function createStyles({ colors, shadows, overlays, scheme }: AppTheme) {
 return StyleSheet.create({
   screenContent: { paddingTop: 0, paddingHorizontal: 0 },
   scrollContent: { paddingBottom: 140, gap: spacing.lg },
+  brandHeader: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   radarFrame: { minHeight: 280, marginHorizontal: spacing.lg, position: 'relative' },
   radarFallback: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xl, backgroundColor: colors.primarySoft },
   radarFallbackText: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center' },
@@ -306,29 +312,32 @@ return StyleSheet.create({
   nearestEmpty: { paddingHorizontal: spacing.lg },
   sectionTitle: { ...typography.h2, color: colors.textPrimary, marginHorizontal: spacing.lg },
   featuredRail: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  featuredCard: { width: 248, minHeight: 204, overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
+  featuredCard: { width: 248, minHeight: 204, justifyContent: 'space-between', padding: spacing.md, ...shadows.card },
   featuredSkeleton: { width: 248, height: 204, gap: spacing.md, paddingBottom: spacing.md, overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
-  featuredSkeletonBand: { height: 72, backgroundColor: colors.primarySoft },
+  featuredSkeletonBand: { height: 48, backgroundColor: colors.primarySoft },
   featuredSkeletonLine: { height: 12, marginHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.border },
   featuredSkeletonShort: { width: '54%' },
-  featuredBand: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm },
-  featuredBody: { flex: 1, padding: spacing.md, gap: spacing.xs },
-  featuredIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
-  featureInfo: { flex: 1, minHeight: 48, justifyContent: 'center' },
-  featureInfoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  featureInfoCopy: { flex: 1, gap: spacing.xs },
+  featuredTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  featuredIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
+  featureInfo: { flex: 1, justifyContent: 'center', gap: spacing.xs },
+  featuredFooter: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
+  openPill: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  openLabel: { ...typography.caption, color: colors.primary, fontFamily: fonts.semibold },
   providerName: { ...typography.h3, color: colors.textPrimary },
   providerLocation: { ...typography.bodySmall, color: colors.textSecondary },
   providerCategory: { alignSelf: 'flex-start', ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   urgentSection: { gap: spacing.md },
   urgentRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  urgentTile: { minHeight: 160, justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: 14, borderRadius: radii.lg },
+  urgentTile: { minHeight: 164, justifyContent: 'space-between', gap: spacing.sm, padding: spacing.md, borderWidth: 1.5, borderRadius: radii.lg, backgroundColor: colors.surface, shadowOffset: { width: 0, height: 4 }, shadowOpacity: scheme === 'dark' ? 0.22 : 0.12, shadowRadius: 16, elevation: 3 },
   vetAction: { flex: 3 },
   rescueAction: { flex: 2 },
-  vetTile: { backgroundColor: colors.emergency },
-  rescueTile: { backgroundColor: colors.primary },
-  urgentLabel: { ...typography.h3, color: colors.surface },
-  urgentDescription: { ...typography.caption, color: colors.surface },
+  urgentBadgeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  urgentBadge: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
+  heartShield: { position: 'absolute', top: 14 },
+  urgentTag: { ...typography.caption, fontFamily: fonts.bold },
+  urgentCopy: { gap: spacing.xs },
+  urgentLabel: { ...typography.h3, color: colors.textPrimary },
+  urgentDescription: { ...typography.caption, color: colors.textSecondary },
   pressed: { opacity: 0.78, transform: [{ scale: 0.98 }] },
 });
 }

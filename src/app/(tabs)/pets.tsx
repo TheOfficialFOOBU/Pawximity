@@ -318,9 +318,9 @@ export default function PetsScreen() {
             </View>
             <View style={styles.passportContent}>
             <View style={styles.passportMetaRow}>
-              <View style={styles.statusPill}><Ionicons accessible={false} importantForAccessibility="no" name={dueCount ? 'time-outline' : 'checkmark-circle-outline'} size={16} color={colors.textPrimary} /><Text style={styles.statusPillText}>{dueCount ? `${dueCount} due` : petReminders.length ? 'Upcoming care' : 'Care on track'}</Text></View>
+              <View style={styles.statusPill}><Ionicons accessible={false} importantForAccessibility="no" name={dueCount ? 'time-outline' : 'checkmark-circle-outline'} size={16} color={colors.textPrimary} /><Text numberOfLines={1} style={styles.statusPillText}>{dueCount ? `${dueCount} due` : petReminders.length ? 'Upcoming care' : 'Care on track'}</Text></View>
               <Pressable accessibilityRole="button" accessibilityLabel={`${counterOpen ? 'Hide' : 'Show'} ${pet.name} vet counter card`} accessibilityState={{ expanded: counterOpen }} onPress={() => setCounterPetId(counterOpen ? null : pet.id)} style={({ pressed }) => [styles.counterToggle, pressed && styles.pressed]}>
-                <Ionicons accessible={false} importantForAccessibility="no" name="medkit-outline" size={16} color={colors.primary} /><Text style={styles.counterToggleLabel}>{counterOpen ? 'Hide Vet Card' : 'Vet Counter Card'}</Text>
+                <Ionicons accessible={false} importantForAccessibility="no" name="medkit-outline" size={16} color={colors.primary} /><Text numberOfLines={1} style={styles.counterToggleLabel}>{counterOpen ? 'Hide Vet Card' : 'Vet Counter Card'}</Text>
               </Pressable>
             </View>
             {counterOpen ? <View accessibilityLabel={`${pet.name} veterinary handoff details`} style={styles.counterCard}>
@@ -542,8 +542,8 @@ return StyleSheet.create({
   petTitleGroup: { flex: 1, alignItems: 'flex-start' },
   petName: { ...typography.h1, color: colors.onPrimary },
   passportLabel: { ...typography.caption, color: colors.onPrimary, opacity: 0.9, letterSpacing: 0.8 },
-  passportMetaRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
-  statusPill: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.primarySoft, borderRadius: radii.pill },
+  passportMetaRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap', gap: spacing.xs },
+  statusPill: { minHeight: 40, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, backgroundColor: colors.primarySoft, borderRadius: radii.pill },
   statusPillText: { ...typography.caption, color: colors.textPrimary, fontFamily: fonts.semibold },
   counterToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
   counterToggleLabel: { ...typography.caption, color: colors.primary, fontFamily: fonts.semibold },

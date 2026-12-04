@@ -278,7 +278,7 @@ export default function ResultsRoute() {
     );
   };
 
-  const activeArea = location ?? savedArea;
+  const activeArea = userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : location ?? savedArea;
   const listHeader = (
     <View style={styles.listHeader}>
       <View style={styles.header}>

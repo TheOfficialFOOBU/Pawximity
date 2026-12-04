@@ -151,7 +151,10 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
           <Layer type="circle" id="provider-clusters" filter={['has', 'point_count']} style={{ circleRadius: ['interpolate', ['linear'], ['get', 'point_count'], 2, 18, 50, 25], circleColor: theme.scheme === 'dark' ? '#2DD4BF' : '#0D6E64', circleStrokeWidth: 2, circleStrokeColor: colors.surface }} />
           <Layer type="symbol" id="provider-cluster-count" filter={['has', 'point_count']} style={{ textField: ['get', 'point_count_abbreviated'], textSize: 13, textFont: ['Noto Sans Bold'], textColor: theme.scheme === 'dark' ? '#0B1715' : '#FFFFFF', textAllowOverlap: true }} />
         </GeoJSONSource>
-        {locationFeature ? <GeoJSONSource id="user-location" data={locationFeature}><Layer type="circle" id="user-location-dot" style={{ circleRadius: 7, circleColor: '#38BDF8', circleStrokeWidth: 3, circleStrokeColor: colors.surface }} /></GeoJSONSource> : null}
+        {locationFeature ? <GeoJSONSource id="user-location" data={locationFeature}>
+          <Layer type="circle" id="user-location-halo" style={{ circleRadius: 22, circleColor: '#38BDF8', circleOpacity: 0.24 }} />
+          <Layer type="circle" id="user-location-dot" style={{ circleRadius: 8, circleColor: '#38BDF8', circleStrokeWidth: 2.5, circleStrokeColor: '#FFFFFF' }} />
+        </GeoJSONSource> : null}
       </Map>
       <Pressable accessibilityRole="button" accessibilityLabel="Use current location (Near me)" onPress={() => { void lightImpact(); onNearMe(); }} style={({ pressed }) => [styles.nearMeButton, { bottom: bottomInset + 88 + 144 + spacing.smMd }, pressed && styles.previewPressed]}>
         <Ionicons accessible={false} name="navigate" size={iconSizes.md} color={colors.primary} />
