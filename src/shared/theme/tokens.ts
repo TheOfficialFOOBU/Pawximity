@@ -1,5 +1,12 @@
 import type { TextStyle } from 'react-native';
 
+export const brandRadar = {
+  emerald: '#34D399',
+  sky: '#0EA5E9',
+  ink: '#020D0B',
+  gradient: ['#34D399', '#0EA5E9'],
+} as const;
+
 /** Borderless Sunlit light palette. */
 export const lightColors = {
   lagoon950: '#0D3B36',

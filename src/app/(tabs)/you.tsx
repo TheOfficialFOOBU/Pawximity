@@ -266,7 +266,7 @@ export default function YouScreen() {
           <View style={styles.separator} />
           <UtilityRow icon="add-circle-outline" title="Suggest a Missing Shop" detail="Add a clinic, groomer, pharmacy, or boarding service" onPress={() => setSuggestionOpen(true)} />
         </View>
-        <View style={styles.brandFooter}><PawximityBrand /></View>
+        <View style={styles.brandFooter}><PawximityBrand compact /></View>
       </ScrollView>
 
       <Modal visible={profileOpen} animationType="slide" transparent onRequestClose={() => setProfileOpen(false)}>
