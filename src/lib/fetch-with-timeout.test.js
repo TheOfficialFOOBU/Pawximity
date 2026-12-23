@@ -19,3 +19,16 @@ test('aborts a request that exceeds the network timeout', async () => {
   expect(requestSignal.aborted).toBe(true);
   void request;
 });
+
+test('passes an already-aborted caller signal to fetch as aborted', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let requestSignal;
+  jest.spyOn(global, 'fetch').mockImplementation((_input, init) => {
+    requestSignal = init.signal;
+    return Promise.resolve(new Response());
+  });
+
+  await fetchWithTimeout('https://example.com', { signal: controller.signal });
+  expect(requestSignal.aborted).toBe(true);
+});

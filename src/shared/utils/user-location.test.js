@@ -4,6 +4,7 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   hasServicesEnabledAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
+  getLastKnownPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(),
   Accuracy: { Balanced: 3 },
 }));
@@ -44,4 +45,14 @@ test('location returns a local label when reverse geocoding succeeds and coordin
   expect(await require('./user-location').requestForegroundLocation()).toEqual({ latitude: 16.156, longitude: 119.981, placeLabel: 'Palamis, Alaminos City' });
   Location.reverseGeocodeAsync.mockRejectedValue(new Error('unavailable'));
   expect(await require('./user-location').requestForegroundLocation()).toEqual({ latitude: 16.156, longitude: 119.981 });
+});
+
+test('location falls back to the last known position when a current fix fails', async () => {
+  NativeModules.requireOptionalNativeModule.mockReturnValue(Location);
+  Location.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' });
+  Location.hasServicesEnabledAsync.mockResolvedValue(true);
+  Location.getCurrentPositionAsync.mockRejectedValue(new Error('unavailable'));
+  Location.getLastKnownPositionAsync.mockResolvedValue({ coords: { latitude: 14.5995, longitude: 120.9842 } });
+  Location.reverseGeocodeAsync.mockRejectedValue(new Error('unavailable'));
+  expect(await require('./user-location').requestForegroundLocation()).toEqual({ latitude: 14.5995, longitude: 120.9842 });
 });

@@ -5,6 +5,7 @@ type ExpoLocationModule = {
   requestForegroundPermissionsAsync(): Promise<{ status: string }>;
   hasServicesEnabledAsync(): Promise<boolean>;
   getCurrentPositionAsync(options: { accuracy: number }): Promise<{ coords: UserCoordinates }>;
+  getLastKnownPositionAsync(): Promise<{ coords: UserCoordinates } | null>;
   reverseGeocodeAsync(coordinates: { latitude: number; longitude: number }): Promise<{ district?: string | null; subregion?: string | null; city?: string | null; region?: string | null }[]>;
 };
 const balancedAccuracy = 3; // expo-location's Balanced value without importing its eager native wrapper.
@@ -15,7 +16,18 @@ export async function requestForegroundLocation(): Promise<UserCoordinates | nul
     if (!Location) return null;
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted' || !(await Location.hasServicesEnabledAsync())) return null;
-    const { latitude, longitude } = (await Location.getCurrentPositionAsync({ accuracy: balancedAccuracy })).coords;
+    const position = await new Promise<{ coords: UserCoordinates } | null>((resolve) => {
+      const timeout = setTimeout(() => resolve(null), 1500);
+      void Location.getCurrentPositionAsync({ accuracy: balancedAccuracy }).then((current) => {
+        clearTimeout(timeout);
+        resolve(current);
+      }, () => {
+        clearTimeout(timeout);
+        resolve(null);
+      });
+    }) ?? await Location.getLastKnownPositionAsync();
+    if (!position) return null;
+    const { latitude, longitude } = position.coords;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     let placeLabel: string | undefined;
     try {

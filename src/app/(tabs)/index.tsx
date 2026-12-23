@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
 import { LinearGradient as ExpoGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +39,7 @@ export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const reduceMotion = useReducedMotion();
+  const isFocused = useIsFocused();
   const sonarProgress = useSharedValue(0);
   const [query, setQuery] = useState('');
   const [areaOpen, setAreaOpen] = useState(false);
@@ -56,9 +57,10 @@ export default function DiscoverScreen() {
   const { isSaved, toggle } = useSavedProviders();
 
   useEffect(() => {
-    if (!reduceMotion) sonarProgress.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), -1);
+    if (isFocused && !reduceMotion) sonarProgress.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), -1);
+    else cancelAnimation(sonarProgress);
     return () => cancelAnimation(sonarProgress);
-  }, [reduceMotion, sonarProgress]);
+  }, [isFocused, reduceMotion, sonarProgress]);
   const sonarStyle = useAnimatedStyle(() => ({
     opacity: reduceMotion ? 0.35 : interpolate(sonarProgress.value, [0, 1], [0.55, 0]),
     transform: [{ scale: reduceMotion ? 1 : interpolate(sonarProgress.value, [0, 1], [0.55, 1.4]) }],
@@ -175,7 +177,7 @@ export default function DiscoverScreen() {
               <Animated.View style={[styles.sonarRing, sonarStyle]} />
               <View style={styles.sonarCore} />
             </View> : null}
-            <ExpoGradient pointerEvents="none" colors={['rgba(11, 23, 21, 0.02)', 'rgba(11, 23, 21, 0.5)', 'rgba(11, 23, 21, 0.94)', colors.background]} locations={[0, 0.42, 0.72, 1]} style={styles.radarScrim} />
+            <ExpoGradient pointerEvents="none" colors={scheme === 'light' ? ['rgba(247,246,242,0)', 'rgba(247,246,242,0.92)', colors.background] : ['rgba(11, 23, 21, 0.02)', 'rgba(11, 23, 21, 0.5)', 'rgba(11, 23, 21, 0.94)', colors.background]} locations={scheme === 'light' ? [0, 0.55, 1] : [0, 0.42, 0.72, 1]} style={[styles.radarScrim, { bottom: -1 }]} />
             <View style={styles.radarControls}>
               <SpringPressable accessibilityRole="button" accessibilityLabel={`Open full map for ${area}`} onPress={() => openResults(userLocation ? { location: area, view: 'map', nearMe: 'true' } : { location: area, view: 'map' })} style={styles.mapOpenHitArea}>
                 <BlurView intensity={48} tint={scheme === 'dark' ? 'dark' : 'light'} style={styles.mapOpenGlass}>
@@ -187,8 +189,8 @@ export default function DiscoverScreen() {
               </SpringPressable>
             </View>
             <View style={styles.radarCaption}>
-              <Text accessibilityRole="header" style={styles.title}>Find care, closer.</Text>
-              <Text style={styles.radarCaptionText}>{mappedFeatured.length ? `${mappedFeatured.length} mapped ${mappedFeatured.length === 1 ? 'provider' : 'providers'} in ${area}` : `Explore care in ${area}`}</Text>
+              <Text accessibilityRole="header" style={[styles.title, scheme === 'light' && styles.lightHeroText]}>Find care, closer.</Text>
+              <Text style={[styles.radarCaptionText, scheme === 'light' && styles.lightHeroText]}>{mappedFeatured.length ? `${mappedFeatured.length} mapped ${mappedFeatured.length === 1 ? 'provider' : 'providers'} in ${area}` : `Explore care in ${area}`}</Text>
             </View>
           </View>
         </AnimatedEntry>
@@ -205,11 +207,11 @@ export default function DiscoverScreen() {
         </View>
 
         <View style={styles.categoryRail}>
-          {serviceCategories.map((category, index) => {
+          {serviceCategories.map((category) => {
             const tint = getProviderCategoryTint(category.name, colors);
             const label = ({ veterinary: 'Vet', grooming: 'Grooming', 'pet-pharmacy': 'Pharmacy', 'boarding-daycare': 'Boarding' } as const)[category.id];
             return (
-              <AnimatedEntry key={category.id} delay={index * 40} style={styles.categoryEntry}>
+              <AnimatedEntry key={category.id} style={styles.categoryEntry}>
                 <SpringPressable accessibilityRole="button" accessibilityLabel={`${category.name}. Opens category results`} onPress={() => openResults({ category: category.name, location: area })} style={[styles.categoryTile, { backgroundColor: colors.surface }]}>
                   <View style={[styles.categoryIcon, { backgroundColor: tint[0] }]}><Ionicons accessible={false} importantForAccessibility="no" name={category.icon as IconName} size={20} color={tint[1]} /></View>
                   <Text style={styles.categoryLabel}>{label}</Text>
@@ -264,14 +266,14 @@ export default function DiscoverScreen() {
         <View style={styles.urgentSection}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Urgent care</Text>
           <View style={styles.urgentRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Veterinary Emergency. Find urgent veterinary care" onPress={() => { void mediumImpact(); openResults({ pathway: 'Veterinary Emergency', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.vetAction, { borderColor: scheme === 'dark' ? '#F87171' : '#DC2626', shadowColor: scheme === 'dark' ? '#F87171' : '#DC2626' }, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Veterinary Emergency. Find urgent veterinary care" onPress={() => { void mediumImpact(); openResults({ pathway: 'Veterinary Emergency', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.vetAction, { borderColor: colors.emergency, shadowColor: colors.emergency }, pressed && styles.pressed]}>
               <View style={styles.urgentBadgeRow}>
                 <View style={[styles.urgentBadge, { backgroundColor: scheme === 'dark' ? 'rgba(248,113,113,0.16)' : 'rgba(220,38,38,0.10)' }]}><Ionicons accessible={false} importantForAccessibility="no" name="medkit" size={22} color={scheme === 'dark' ? '#F87171' : '#DC2626'} /></View>
                 <Ionicons accessible={false} importantForAccessibility="no" name="chevron-forward" size={20} color={scheme === 'dark' ? '#F87171' : '#DC2626'} />
               </View>
               <View style={styles.urgentCopy}><Text style={[styles.urgentTag, { color: scheme === 'dark' ? '#F87171' : '#DC2626' }]}>SOS</Text><Text style={styles.urgentLabel}>Veterinary Emergency</Text><Text style={styles.urgentDescription}>Urgent veterinary care</Text></View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Animal Rescue. Rescue and welfare support" onPress={() => { void mediumImpact(); openResults({ pathway: 'Rescue & Welfare', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.rescueAction, { borderColor: scheme === 'dark' ? '#2DD4BF' : '#0F766E', shadowColor: scheme === 'dark' ? '#2DD4BF' : '#0F766E' }, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Animal Rescue. Rescue and welfare support" onPress={() => { void mediumImpact(); openResults({ pathway: 'Rescue & Welfare', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.rescueAction, { borderColor: colors.primary, shadowColor: colors.primary }, pressed && styles.pressed]}>
               <View style={styles.urgentBadgeRow}>
                 <View style={[styles.urgentBadge, { backgroundColor: scheme === 'dark' ? 'rgba(45,212,191,0.16)' : 'rgba(15,118,110,0.10)' }]}>
                   <Ionicons accessible={false} importantForAccessibility="no" name="shield-outline" size={24} color={scheme === 'dark' ? '#2DD4BF' : '#0F766E'} />
@@ -312,9 +314,10 @@ return StyleSheet.create({
   radarCaption: { position: 'absolute', right: 20, bottom: spacing.md, left: 20, gap: spacing.xs },
   title: { ...typography.display, fontSize: 36, lineHeight: 42, color: '#FFFFFF', letterSpacing: -0.9 },
   radarCaptionText: { ...typography.bodySmall, color: '#FFFFFF' },
+  lightHeroText: { color: '#0C1F1C' },
   areaPill: { minHeight: 48, maxWidth: '62%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.surface, borderRadius: radii.pill, ...shadows.card },
   areaLabel: { ...typography.caption, color: colors.textPrimary, flexShrink: 1 },
-  searchSection: { paddingHorizontal: 20 },
+  searchSection: { paddingHorizontal: 20, backgroundColor: colors.background, borderTopWidth: 0 },
   searchGlass: { minHeight: 56, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: overlays.floating.backgroundColor, ...shadows.card },
   searchInside: { flex: 1, backgroundColor: 'transparent', borderColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   quickLocate: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },

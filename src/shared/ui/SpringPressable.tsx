@@ -20,9 +20,9 @@ export function SpringPressable({ children, onPress, onPressIn, onPressOut, styl
       onPress={(event) => { void lightImpact(); onPress?.(event); }}
       // Shared-value writes are the supported event bridge for Reanimated.
       // eslint-disable-next-line react-hooks/immutability
-      onPressIn={(event) => { scale.value = withSpring(0.97, { damping: 18, stiffness: 260, reduceMotion: ReduceMotion.System }); onPressIn?.(event); }}
+      onPressIn={(event) => { scale.value = withSpring(0.97, { damping: 20, stiffness: 320, reduceMotion: ReduceMotion.System }); onPressIn?.(event); }}
       // eslint-disable-next-line react-hooks/immutability
-      onPressOut={(event) => { scale.value = withSpring(1, { damping: 18, stiffness: 260, reduceMotion: ReduceMotion.System }); onPressOut?.(event); }}
+      onPressOut={(event) => { scale.value = withSpring(1, { damping: 20, stiffness: 320, reduceMotion: ReduceMotion.System }); onPressOut?.(event); }}
       style={[style, animatedStyle]}
     >
       {children}

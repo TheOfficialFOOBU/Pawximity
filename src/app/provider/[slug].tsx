@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import { BlurView } from 'expo-blur';
-import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
@@ -321,6 +321,14 @@ export default function ProviderProfileRoute() {
   const bookingUrl = getSafeHttpsUrl(provider.external_booking_url);
   const phoneUrl = getSafePhoneUrl(provider.phone);
   const websiteUrl = getSafeHttpsUrl(provider.website, true);
+  const openExternal = async (url: string, title: string, detail: string) => {
+    try {
+      if (!(await Linking.canOpenURL(url))) throw new Error('No handler');
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert(title, detail);
+    }
+  };
   const showDirectoryDetails = provider.verification_status !== 'verified'
     && !servicesLoading && !servicesError && services.length === 0 && !hasValidHours;
 
@@ -336,7 +344,7 @@ export default function ProviderProfileRoute() {
   if (phoneUrl) {
     actions.push({
       label: 'Call',
-      onPress: () => { void Linking.openURL(phoneUrl).catch(() => undefined); },
+      onPress: () => { void openExternal(phoneUrl, 'Unable to place call', `Call ${provider.phone} directly.`); },
       icon: 'call-outline',
     });
   }
@@ -350,11 +358,11 @@ export default function ProviderProfileRoute() {
   if (hasValidCoordinates) {
     actions.push({
       label: 'Directions',
-      onPress: () => { if (directionsUrl) void Linking.openURL(directionsUrl).catch(() => undefined); },
+      onPress: () => { if (directionsUrl) void openExternal(directionsUrl, 'Directions unavailable', `Copy this address into your maps app:\n${address || coordinateLabel}`); },
       icon: 'navigate-outline',
     });
   }
-  if (googleMapsUrl) actions.push({ label: 'Google Maps', onPress: () => { void Linking.openURL(googleMapsUrl).catch(() => undefined); }, icon: 'map-outline' });
+  if (googleMapsUrl) actions.push({ label: 'Google Maps', onPress: () => { void openExternal(googleMapsUrl, 'Google Maps unavailable', `Copy this address into your maps app:\n${address || coordinateLabel}`); }, icon: 'map-outline' });
 
   const stickyActions = actions.filter(({ label }) => ['Call', 'Directions', 'Google Maps'].includes(label));
   const contentActions = actions.filter(({ label }) => !['Call', 'Directions', 'Google Maps'].includes(label));
@@ -562,7 +570,7 @@ export default function ProviderProfileRoute() {
             <Text style={styles.sectionTitle}>Directory Details</Text>
             <Text style={styles.directoryCoordinates}>{coordinateLabel ?? locationLabel}</Text>
             <Text style={styles.directoryNote}>Community listing from OpenStreetMap. Details may be incomplete.</Text>
-            {mapUrl ? <Button label="View on map / Get directions" variant="secondary" onPress={() => { void Linking.openURL(mapUrl).catch(() => undefined); }} /> : null}
+            {mapUrl ? <Button label="View on map / Get directions" variant="secondary" onPress={() => { void openExternal(mapUrl, 'Map unavailable', `Copy this address into your maps app:\n${address || coordinateLabel}`); }} /> : null}
           </View>
         ) : null}
 

@@ -1,13 +1,21 @@
-import { Image, StyleSheet } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 
 export function PawximityBrand({ compact = false }: { compact?: boolean }) {
   const { scheme } = useAppTheme();
-  return <Image accessibilityLabel="Pawximity" accessible resizeMode="contain" source={scheme === 'light' ? require('../../../assets/images/logo-light.png') : require('../../../assets/images/logo-transparent.png')} style={[styles.logo, compact && styles.compactLogo]} />;
+  return (
+    <View style={[styles.lockup, compact && styles.compactLockup]}>
+      <Image accessibilityElementsHidden importantForAccessibility="no" source={require('../../../assets/images/emblem-transparent.png')} style={[styles.emblem, compact && styles.compactEmblem]} />
+      <Text style={[styles.wordmark, { color: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C' }]}>Pawximity</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  logo: { width: 80, height: 34, alignSelf: 'flex-start', marginTop: 4 },
-  compactLogo: { width: 57, height: 24, alignSelf: 'flex-start' },
+  lockup: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 4 },
+  compactLockup: { marginTop: 0 },
+  emblem: { width: 34, height: 38, resizeMode: 'contain' },
+  compactEmblem: { width: 22, height: 25 },
+  wordmark: { fontSize: 19, fontWeight: '700', letterSpacing: -0.4 },
 });

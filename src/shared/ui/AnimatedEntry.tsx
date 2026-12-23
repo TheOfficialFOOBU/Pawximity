@@ -1,19 +1,10 @@
 import type { PropsWithChildren } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 type AnimatedEntryProps = PropsWithChildren<{
-  delay?: number;
   style?: StyleProp<ViewStyle>;
 }>;
 
-export function AnimatedEntry({ children, delay = 0, style }: AnimatedEntryProps) {
-  return (
-    <Animated.View
-      entering={FadeInDown.duration(320).delay(delay).springify().damping(18).reduceMotion(ReduceMotion.System)}
-      style={style}
-    >
-      {children}
-    </Animated.View>
-  );
+export function AnimatedEntry({ children, style }: AnimatedEntryProps) {
+  return <View style={style}>{children}</View>;
 }

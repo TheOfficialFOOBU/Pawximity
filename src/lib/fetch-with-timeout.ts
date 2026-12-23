@@ -4,6 +4,7 @@ export const fetchWithTimeout: typeof fetch = async (input, init) => {
   const signal = init?.signal;
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
+  if (signal?.aborted) controller.abort();
   try {
     return await fetch(input, { ...init, signal: controller.signal });
   } finally {
