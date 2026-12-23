@@ -1,5 +1,7 @@
 # Pawximity Privacy Policy
 
+**Pawximity legal information:** [Privacy Policy & Account Deletion](PRIVACY-POLICY.md) · [Terms of Use & Disclaimers](TERMS-OF-USE.md)
+
 **Last updated: December 4, 2026**
 
 Pawximity helps people discover pet care in the Philippines. Browsing the directory and emergency information does not require an account. This policy describes data handled by the Pawximity mobile app.
@@ -8,6 +10,7 @@ Pawximity helps people discover pet care in the Philippines. Browsing the direct
 
 - **Optional account:** If you choose Cloud Backup & Account, Pawximity uses your email address for one-time sign-in codes. Supabase Auth manages the account.
 - **Local information:** Your owner name and home area, pet details and care notes, care reminders, and saved provider records are stored in SQLite on your device. A manually selected discovery area is used to filter directory results.
+- **Emergency directories:** The latest successfully loaded public emergency directory entries are cached in SQLite on your device for offline access. Cached contact and availability details may be outdated; call to confirm.
 - **Shop suggestions:** If you suggest a missing provider, the shop name, category, address, city, and optional phone number are sent to Supabase and stored as an unpublished draft for moderation. A hashed account or network identifier is used in a private rate-limit table to help prevent spam.
 - **Optional location:** If you choose **Near me**, Pawximity requests foreground location permission to center the map and sort the currently loaded providers by distance. Your coordinates stay in temporary app memory, are not saved to your account or device storage, and are never sent to Pawximity servers. You can continue browsing by area without granting permission. Location access is not used in the background.
 - **Optional photos:** Owner and pet photos are optional. The app stores the selected photo URI on your device; photos are not uploaded during cloud sync. Deleting the Pawximity account does not delete photos from your photo library.

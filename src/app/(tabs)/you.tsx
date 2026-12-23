@@ -30,6 +30,24 @@ const privacySections = [
   ['Request deletion outside the app', 'If you cannot access the app, email the developer contact shown on the Pawximity Google Play listing from your account email and request account and associated data deletion. Public directory browsing does not require an account.'],
 ];
 
+const termsSections = [
+  ['Informational directory only', 'Pawximity is a discovery tool and personal pet-care reminder tool. It is not a veterinary clinic, does not employ veterinarians to provide care through the app, and does not diagnose, treat, or give veterinary medical advice. Reminders help you track information you enter; they do not replace advice from a veterinarian. Directory listings and emergency directory entries are for information only. They are not medical advice, an emergency response service, or a guarantee that a clinic is open, reachable, accepting patients, or available 24/7. Call the provider to confirm current hours and services. In an emergency, contact a licensed veterinary professional directly.'],
+  ['Third-party and community information', 'Directory information may come from public datasets, including OpenStreetMap, Overture Maps, and Foursquare Open Places, and from community suggestions. Data can be incomplete, outdated, incorrect, duplicated, or incorrectly categorized. Hours, phone numbers, addresses, locations, services, and availability can change without notice. Pawximity does not promise that a listing is accurate or current. Pawximity may review, edit, hide, or remove listings and community suggestions at any time. A community suggestion is not an endorsement or a verified listing. Any verification label is limited to the checks described in the app and does not guarantee service quality, safety, licensing, or outcomes.'],
+  ['No endorsement and third-party services', 'Pawximity does not own, operate, or endorse listed clinics or other providers. Your choice to contact or visit a provider is yours. Any care, advice, products, prices, bookings, or other services are provided by the third party under its own terms. Pawximity is not responsible for services or conduct of third-party providers, or for external websites, phone, maps, or booking services opened from the app.'],
+  ['Acceptable use', 'Use Pawximity lawfully and do not disrupt or misuse the app. Do not submit spam, knowingly false or misleading shop suggestions, abusive content, or information you are not allowed to share. Pawximity may reject or remove submissions and restrict access when needed to protect users, providers, or the service.'],
+  ['Availability and limits', 'We work to keep Pawximity useful, but features, listings, and network services may be unavailable, interrupted, or changed. We are not responsible for temporary app, internet, map, or third-party service outages. To the extent permitted by Philippine law, Pawximity and its operators are not liable for indirect or consequential loss arising from use of directory information, third-party services, or temporary outages. Nothing in these terms excludes a right or liability that cannot lawfully be excluded under Philippine law.'],
+  ['Governing law', 'These terms are governed by the laws of the Republic of the Philippines. Disputes are subject to the jurisdiction of the competent courts in the Philippines, as applicable law requires.'],
+  ['Contact and related policy', 'For support, use the developer contact shown on the Pawximity Google Play listing. The Privacy Policy and Account Deletion explains how information is handled and how to request account deletion.'],
+];
+
+const faqSections = [
+  ['Are all clinics verified?', 'No. A listing may come from public datasets or a community suggestion. A verification label is shown only when supported and does not guarantee quality, licensing, or availability. Call to confirm details.'],
+  ['Does Pawximity give medical advice?', 'No. Pawximity is a discovery and reminder tool, not a veterinary provider. Contact a licensed veterinary professional for medical advice or urgent care.'],
+  ['What works offline?', 'Your pet details, care notes, saved providers, and reminders stay on your device. The latest successfully loaded emergency directory entries are cached for offline access; their contact and availability details may be outdated. Browsing and map requests need an internet connection.'],
+  ['How do I suggest a missing shop?', 'In You, choose Suggest a Missing Shop and submit the available details. Suggestions are sent for moderation and are not automatically published or verified.'],
+  ['How do I delete my account and data?', 'Open You → Cloud Backup & Account, sign in, choose Delete Account & Cloud Data, then review and confirm twice. If you cannot access the app, request deletion using the developer contact on the Google Play listing.'],
+];
+
 export default function YouScreen() {
   const theme = useAppTheme();
   const colors = theme.colors;
@@ -47,6 +65,7 @@ export default function YouScreen() {
   const [backupOpen, setBackupOpen] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [backupEmail, setBackupEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -343,6 +362,7 @@ export default function YouScreen() {
             <UtilityRow icon="notifications-outline" title="Notification permissions" detail={notificationStatus} onPress={() => { void manageNotifications(); }} />
             <UtilityRow icon="information-circle-outline" title="About Pawximity" detail="About, data & verification standards" onPress={() => Alert.alert('About Pawximity', 'Pawximity helps pet owners discover pet care across the Philippines. Browsing is available without an account. Provider verification is shown only when verification data is available; sample listings and emergency directory drafts are not verified contact recommendations.')} />
             <UtilityRow icon="shield-checkmark-outline" title="Privacy Policy & Data Deletion" detail="Data use, account and deletion choices" onPress={() => { setCareOpen(false); setPrivacyOpen(true); }} />
+            <UtilityRow icon="document-text-outline" title="Terms of Use & FAQ" detail="Directory disclaimers and common questions" onPress={() => { setCareOpen(false); setTermsOpen(true); }} />
           </ScrollView>
         </View>
       </Modal>
@@ -353,6 +373,18 @@ export default function YouScreen() {
             <SheetHeader title="Privacy Policy & Data Deletion" onClose={() => setPrivacyOpen(false)} />
             <Text style={styles.backupHint}>Last updated December 4, 2026</Text>
             {privacySections.map(([heading, body]) => <View key={heading} style={styles.privacySection}><Text style={styles.fieldLabel}>{heading}</Text><Text style={styles.backupDescription}>{body}</Text></View>)}
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={termsOpen} animationType="slide" transparent onRequestClose={() => setTermsOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss terms and FAQ" onPress={() => setTermsOpen(false)} style={StyleSheet.absoluteFill} />
+          <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} style={styles.sheet}>
+            <SheetHeader title="Terms of Use & FAQ" onClose={() => setTermsOpen(false)} />
+            <Text style={styles.backupHint}>Last updated December 24, 2026</Text>
+            {termsSections.map(([heading, body]) => <View key={heading} style={styles.privacySection}><Text style={styles.fieldLabel}>{heading}</Text><Text style={styles.backupDescription}>{body}</Text></View>)}
+            <Text accessibilityRole="header" style={styles.fieldLabel}>Frequently asked questions</Text>
+            {faqSections.map(([question, answer]) => <View key={question} style={styles.privacySection}><Text style={styles.fieldLabel}>{question}</Text><Text style={styles.backupDescription}>{answer}</Text></View>)}
           </ScrollView>
         </View>
       </Modal>
