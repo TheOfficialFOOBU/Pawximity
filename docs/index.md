@@ -1,6 +1,6 @@
 # Pawximity Privacy Policy
 
-**Pawximity legal information:** [Privacy Policy & Account Deletion](PRIVACY-POLICY.md) · [Terms of Use & Disclaimers](TERMS-OF-USE.md)
+**Pawximity legal information:** [Privacy Policy & Account Deletion](PRIVACY-POLICY.md) | [Terms of Use & Disclaimers](TERMS-OF-USE.md)
 
 **Last updated: December 4, 2026**
 
@@ -11,7 +11,7 @@ Pawximity helps people discover pet care in the Philippines. Browsing the direct
 - **Optional account:** If you choose Cloud Backup & Account, Pawximity uses your email address for one-time sign-in codes. Supabase Auth manages the account.
 - **Local information:** Your owner name and home area, pet details and care notes, care reminders, and saved provider records are stored in SQLite on your device. A manually selected discovery area is used to filter directory results.
 - **Emergency directories:** The latest successfully loaded public emergency directory entries are cached in SQLite on your device for offline access. Cached contact and availability details may be outdated; call to confirm.
-- **Shop suggestions:** If you suggest a missing provider, the shop name, category, address, city, and optional phone number are sent to Supabase and stored as an unpublished draft for moderation. A hashed account or network identifier is used in a private rate-limit table to help prevent spam.
+- **Shop suggestions and listing reports:** Shop name, category, address, city, and optional phone number from a suggestion are sent to Supabase and stored as an unpublished draft for moderation. A listing report stores the reported listing name and ID and the selected issue type for review. A hashed account or network identifier is used in a private rate-limit table to help prevent spam in both flows.
 - **Optional location:** If you choose **Near me**, Pawximity requests foreground location permission to center the map and sort the currently loaded providers by distance. Your coordinates stay in temporary app memory, are not saved to your account or device storage, and are never sent to Pawximity servers. You can continue browsing by area without granting permission. Location access is not used in the background.
 - **Optional photos:** Owner and pet photos are optional. The app stores the selected photo URI on your device; photos are not uploaded during cloud sync. Deleting the Pawximity account does not delete photos from your photo library.
 - **Optional cloud sync:** When you choose Sync, Pawximity backs up pet details, reminders, and saved provider IDs to Supabase. Your owner name and home area are stored in Supabase account metadata. Photos and local notification identifiers are not synced. Cloud records are protected by owner-scoped database policies.
@@ -42,6 +42,12 @@ Pawximity deletes the signed-in auth account and its cloud pet, reminder, and sa
 ### Request deletion by email
 
 If you cannot access the app, email the developer contact address shown on the Pawximity Google Play listing from the email address used for your account. Include **Account and data deletion request** in the subject and ask for deletion of your Pawximity account and associated synced data. Do not include a sign-in code or password. Public directory browsing does not require an account.
+
+## Open Data & Map Attributions
+
+Map tiles and rendering: © MapTiler and © OpenStreetMap contributors.
+
+Directory sources: OpenStreetMap (ODbL), Overture Maps Foundation (CDLA-Permissive-2.0), and Foursquare Open Places (Apache 2.0).
 
 ## Policy access
 

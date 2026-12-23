@@ -8,10 +8,11 @@ import { supabase } from '@/lib/supabase';
 import { useAppTheme } from '@/shared/theme/ThemeProvider';
 import { fonts, radii, spacing, typography } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
+import { LegalConsent } from '@/shared/ui/LegalConsent';
 
-type Props = { visible: boolean; onClose: () => void };
+type Props = { visible: boolean; onClose: () => void; onOpenTerms: () => void; onOpenPrivacy: () => void };
 
-export function CommunityProviderSuggestionSheet({ visible, onClose }: Props) {
+export function CommunityProviderSuggestionSheet({ visible, onClose, onOpenTerms, onOpenPrivacy }: Props) {
   const { colors, overlays } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
@@ -21,6 +22,22 @@ export function CommunityProviderSuggestionSheet({ visible, onClose }: Props) {
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [legalAccepted, setLegalAccepted] = useState(false);
+
+  function close() {
+    setLegalAccepted(false);
+    onClose();
+  }
+
+  function openTerms() {
+    setLegalAccepted(false);
+    onOpenTerms();
+  }
+
+  function openPrivacy() {
+    setLegalAccepted(false);
+    onOpenPrivacy();
+  }
 
   async function submit() {
     if (busy) return;
@@ -58,9 +75,9 @@ export function CommunityProviderSuggestionSheet({ visible, onClose }: Props) {
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
       <View style={[styles.backdrop, { backgroundColor: overlays.scrim }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss shop suggestion" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss shop suggestion" onPress={close} style={StyleSheet.absoluteFill} />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardAvoiding}>
           <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheet, { backgroundColor: overlays.sheet.backgroundColor, borderColor: overlays.sheet.borderColor, paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} keyboardShouldPersistTaps="handled">
             <View style={styles.heading}>
@@ -68,7 +85,7 @@ export function CommunityProviderSuggestionSheet({ visible, onClose }: Props) {
                 <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>Suggest a Missing Shop</Text>
                 <Text style={[styles.description, { color: colors.textSecondary }]}>Help other pet owners find local care. Suggestions are reviewed before they appear.</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close suggestion form" onPress={onClose} style={styles.closeButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close suggestion form" onPress={close} style={styles.closeButton}>
                 <Ionicons name="close" size={22} color={colors.textPrimary} />
               </Pressable>
             </View>
@@ -86,7 +103,10 @@ export function CommunityProviderSuggestionSheet({ visible, onClose }: Props) {
             <TextInput accessibilityLabel="Phone number, optional" autoComplete="tel" keyboardType="phone-pad" maxLength={24} onChangeText={setPhone} placeholder="Phone number (optional)" placeholderTextColor={colors.textSecondary} style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]} value={phone} />
             <Text style={[styles.footnote, { color: colors.textSecondary }]}>Your suggestion is sent to Pawximity for moderation.</Text>
             {message ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: message.startsWith('Could not') || message.startsWith('Please') || message.startsWith('Add') ? colors.error : colors.success }]}>{message}</Text> : null}
-            {message.startsWith('Thanks.') ? <Button label="Done" onPress={onClose} variant="secondary" /> : <Button label={busy ? 'Sending…' : 'Send suggestion'} onPress={() => { void submit(); }} disabled={busy} />}
+            {message.startsWith('Thanks.') ? <Button label="Done" onPress={close} variant="secondary" /> : <>
+              <LegalConsent accepted={legalAccepted} onToggle={() => setLegalAccepted((accepted) => !accepted)} onTerms={openTerms} onPrivacy={openPrivacy} />
+              <Button label={busy ? 'Sending…' : 'Send suggestion'} onPress={() => { void submit(); }} disabled={!legalAccepted || busy} />
+            </>}
           </ScrollView>
         </KeyboardAvoidingView>
       </View>

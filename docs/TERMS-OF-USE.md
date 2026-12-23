@@ -22,7 +22,7 @@ Pawximity does not own, operate, or endorse listed clinics or other providers. Y
 
 ## 4. Acceptable use
 
-Use Pawximity lawfully and do not disrupt or misuse the app. Do not submit spam, knowingly false or misleading shop suggestions, abusive content, or information you are not allowed to share. Pawximity may reject or remove submissions and restrict access when needed to protect users, providers, or the service.
+Before submitting a community suggestion, you must acknowledge these Terms of Use and the Privacy Policy. Use Pawximity lawfully and do not disrupt or misuse the app. Do not submit spam, knowingly false or misleading shop suggestions or reports, threats, harassment, hateful or discriminatory content, sexually explicit content, or private information you are not allowed to share. Pawximity reviews community suggestions before publication and may reject or remove submissions, restrict access, or take other appropriate action when needed to protect users, providers, or the service. Use a listing's in-app report action to flag closed, incorrect, or inappropriate information.
 
 ## 5. Availability and limits
 
@@ -35,3 +35,9 @@ These terms are governed by the laws of the Republic of the Philippines. Dispute
 ## 7. Contact and related policy
 
 For support, use the developer contact shown on the Pawximity Google Play listing. Our [Privacy Policy and Account Deletion](PRIVACY-POLICY.md) explains how information is handled and how to request account deletion.
+
+## Open Data & Map Attributions
+
+Map tiles and rendering: © MapTiler and © OpenStreetMap contributors.
+
+Directory sources: OpenStreetMap (ODbL), Overture Maps Foundation (CDLA-Permissive-2.0), and Foursquare Open Places (Apache 2.0).

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import { BlurView } from 'expo-blur';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
@@ -46,6 +46,13 @@ import type {
 } from '@/features/discovery/api/types';
 
 type ProviderRouteParams = { slug?: string };
+const listingReportIssues = [
+  ['permanently_closed', 'Permanently closed'],
+  ['wrong_address_or_pin', 'Wrong address or pin'],
+  ['wrong_phone_number', 'Wrong phone number'],
+  ['inappropriate_listing', 'Inappropriate listing'],
+] as const;
+type ListingReportIssue = typeof listingReportIssues[number][0];
 
 function hasValidOpeningHours(hours: Json | null): boolean {
   if (hours === null || hours === undefined) return false;
@@ -103,6 +110,10 @@ export default function ProviderProfileRoute() {
   const [profileMapFailed, setProfileMapFailed] = useState(false);
   const [profileMapLoaded, setProfileMapLoaded] = useState(false);
   const [profileMapRetryKey, setProfileMapRetryKey] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportIssue, setReportIssue] = useState<ListingReportIssue>('permanently_closed');
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportMessage, setReportMessage] = useState('');
 
   // Services state
   const [services, setServices] = useState<ProviderService[]>([]);
@@ -237,6 +248,24 @@ export default function ProviderProfileRoute() {
     setError(null);
     setProfileMapFailed(false);
     setProfileMapLoaded(false);
+  }
+
+  async function submitListingReport() {
+    if (!provider || reportBusy || reportMessage.startsWith('Report sent')) return;
+    setReportBusy(true);
+    setReportMessage('');
+    try {
+      const { error: reportError } = await supabase.rpc('report_provider_listing', {
+        p_provider_id: provider.id,
+        p_issue_type: reportIssue,
+      });
+      if (reportError) throw reportError;
+      setReportMessage('Report sent. Thank you for helping keep Pawximity accurate.');
+    } catch {
+      setReportMessage('Could not send the report. Check your connection and try again.');
+    } finally {
+      setReportBusy(false);
+    }
   }
 
   if (loading) {
@@ -610,7 +639,34 @@ export default function ProviderProfileRoute() {
           </View>
         ) : null}
 
+        <Pressable accessibilityRole="button" accessibilityLabel="Report closed or incorrect information about this listing" onPress={() => { setReportMessage(''); setReportOpen(true); }} style={({ pressed }) => [styles.reportAction, pressed && styles.actionPressed]}>
+          <Ionicons accessible={false} importantForAccessibility="no" name="flag-outline" size={iconSizes.sm} color={colors.textSecondary} />
+          <Text style={styles.reportActionLabel}>Report closed or incorrect info</Text>
+        </Pressable>
+
       </Animated.ScrollView>
+      <Modal visible={reportOpen} animationType="slide" transparent onRequestClose={() => setReportOpen(false)}>
+        <View style={[styles.reportBackdrop, { backgroundColor: theme.overlays.scrim }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss listing report" onPress={() => setReportOpen(false)} style={StyleSheet.absoluteFill} />
+          <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.reportSheet, { backgroundColor: theme.overlays.sheet.backgroundColor, borderColor: theme.overlays.sheet.borderColor, paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]}>
+            <View style={styles.reportHeader}>
+              <Text accessibilityRole="header" style={styles.reportTitle}>Report listing issue</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close listing report" onPress={() => setReportOpen(false)} style={styles.reportClose}>
+                <Ionicons accessible={false} importantForAccessibility="no" name="close" size={22} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+            <Text style={styles.reportDescription}>Choose the issue you found with {provider.name}.</Text>
+            {listingReportIssues.map(([value, label]) => (
+              <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected: reportIssue === value }} onPress={() => { setReportIssue(value); setReportMessage(''); }} style={[styles.reportChoice, reportIssue === value && styles.reportChoiceSelected]}>
+                <Text style={styles.reportChoiceLabel}>{label}</Text>
+                {reportIssue === value ? <Ionicons accessible={false} name="checkmark-circle" size={20} color={colors.primary} /> : null}
+              </Pressable>
+            ))}
+            {reportMessage ? <Text accessibilityLiveRegion="polite" style={reportMessage.startsWith('Could not') ? styles.reportError : styles.reportDescription}>{reportMessage}</Text> : null}
+            {reportMessage.startsWith('Report sent') ? <Button label="Done" onPress={() => setReportOpen(false)} variant="secondary" /> : <Button label={reportBusy ? 'Sending…' : 'Submit report'} onPress={() => { void submitListingReport(); }} disabled={reportBusy} />}
+          </ScrollView>
+        </View>
+      </Modal>
       {stickyActions.length > 0 ? (
         <BlurView intensity={48} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
           {stickyActions.map((action) => (
@@ -845,6 +901,18 @@ return StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
+  reportAction: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, alignSelf: 'center', paddingHorizontal: spacing.md },
+  reportActionLabel: { ...typography.caption, color: colors.textSecondary, textDecorationLine: 'underline' },
+  reportBackdrop: { flex: 1, justifyContent: 'flex-end' },
+  reportSheet: { maxHeight: '80%', gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
+  reportHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  reportTitle: { ...typography.h2, color: colors.textPrimary, flex: 1 },
+  reportClose: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  reportDescription: { ...typography.bodySmall, color: colors.textSecondary },
+  reportChoice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, borderWidth: borders.width, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface },
+  reportChoiceSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  reportChoiceLabel: { ...typography.bodySmall, color: colors.textPrimary },
+  reportError: { ...typography.bodySmall, color: colors.error },
   sectionTitle: {
     ...typography.h2,
     color: colors.textPrimary,

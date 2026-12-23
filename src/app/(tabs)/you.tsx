@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { IosAuthorizationStatus } from 'expo-notifications';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,11 +17,12 @@ import { Screen } from '@/shared/ui/Screen';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 import { OwnerPortrait } from '@/shared/ui/IllustratedPlaceholders';
 import { PawximityBrand } from '@/shared/ui/PawximityBrand';
+import { LegalConsent } from '@/shared/ui/LegalConsent';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 import { successHaptic } from '@/shared/utils/haptics';
 
 const privacySections = [
-  ['Data we handle', 'An account is optional. If you create one, Pawximity uses your email for one-time sign-in codes. Your owner profile, pets, care reminders, and saved provider IDs stay in local SQLite until you choose Cloud Backup & Account sync. Sync stores pet and reminder details, saved provider IDs, and owner name and home area in Supabase. Photos are optional, stay on this device, and are not uploaded. Shop suggestions are sent to Supabase as unpublished drafts for moderation; a hashed account or network identifier is used for hourly abuse limits.'],
+  ['Data we handle', 'An account is optional. If you create one, Pawximity uses your email for one-time sign-in codes. Your owner profile, pets, care reminders, and saved provider IDs stay in local SQLite until you choose Cloud Backup & Account sync. Sync stores pet and reminder details, saved provider IDs, and owner name and home area in Supabase. Photos are optional, stay on this device, and are not uploaded. Shop suggestions are sent to Supabase as unpublished drafts for moderation. Listing reports store the listing name and ID and selected issue type. A hashed account or network identifier is used for hourly abuse limits on both flows.'],
   ['Discovery and maps', 'The area you select filters directory results. If you choose Near me, Pawximity requests foreground location permission to center the map and sort currently loaded providers by distance. Coordinates stay temporarily in app memory and are never saved or sent to Pawximity servers. You can keep browsing by area without location access. Pawximity does not access location in the background. Map views load styles and tiles from MapTiler, which receives ordinary network metadata such as your IP address and requested tiles. Calls, directions, websites, and booking links open external apps or services with their own privacy practices.'],
   ['Ads and tracking', 'Pawximity does not include advertising or advertising tracking.'],
   ['How we protect information', 'Pawximity sends account and cloud-backup requests to Supabase over HTTPS. Row-level security restricts synced pet, reminder, and saved-provider records to their signed-in owner. Authentication sessions are stored using the platform’s secure storage.'],
@@ -34,10 +35,11 @@ const termsSections = [
   ['Informational directory only', 'Pawximity is a discovery tool and personal pet-care reminder tool. It is not a veterinary clinic, does not employ veterinarians to provide care through the app, and does not diagnose, treat, or give veterinary medical advice. Reminders help you track information you enter; they do not replace advice from a veterinarian. Directory listings and emergency directory entries are for information only. They are not medical advice, an emergency response service, or a guarantee that a clinic is open, reachable, accepting patients, or available 24/7. Call the provider to confirm current hours and services. In an emergency, contact a licensed veterinary professional directly.'],
   ['Third-party and community information', 'Directory information may come from public datasets, including OpenStreetMap, Overture Maps, and Foursquare Open Places, and from community suggestions. Data can be incomplete, outdated, incorrect, duplicated, or incorrectly categorized. Hours, phone numbers, addresses, locations, services, and availability can change without notice. Pawximity does not promise that a listing is accurate or current. Pawximity may review, edit, hide, or remove listings and community suggestions at any time. A community suggestion is not an endorsement or a verified listing. Any verification label is limited to the checks described in the app and does not guarantee service quality, safety, licensing, or outcomes.'],
   ['No endorsement and third-party services', 'Pawximity does not own, operate, or endorse listed clinics or other providers. Your choice to contact or visit a provider is yours. Any care, advice, products, prices, bookings, or other services are provided by the third party under its own terms. Pawximity is not responsible for services or conduct of third-party providers, or for external websites, phone, maps, or booking services opened from the app.'],
-  ['Acceptable use', 'Use Pawximity lawfully and do not disrupt or misuse the app. Do not submit spam, knowingly false or misleading shop suggestions, abusive content, or information you are not allowed to share. Pawximity may reject or remove submissions and restrict access when needed to protect users, providers, or the service.'],
+  ['Acceptable use', 'Before submitting a community suggestion, you must acknowledge these Terms of Use and the Privacy Policy. Use Pawximity lawfully and do not disrupt or misuse the app. Do not submit spam, knowingly false or misleading shop suggestions or reports, threats, harassment, hateful or discriminatory content, sexually explicit content, or private information you are not allowed to share. Pawximity reviews community suggestions before publication and may reject or remove submissions, restrict access, or take other appropriate action when needed to protect users, providers, or the service. Use a listing’s in-app report action to flag closed, incorrect, or inappropriate information.'],
   ['Availability and limits', 'We work to keep Pawximity useful, but features, listings, and network services may be unavailable, interrupted, or changed. We are not responsible for temporary app, internet, map, or third-party service outages. To the extent permitted by Philippine law, Pawximity and its operators are not liable for indirect or consequential loss arising from use of directory information, third-party services, or temporary outages. Nothing in these terms excludes a right or liability that cannot lawfully be excluded under Philippine law.'],
   ['Governing law', 'These terms are governed by the laws of the Republic of the Philippines. Disputes are subject to the jurisdiction of the competent courts in the Philippines, as applicable law requires.'],
   ['Contact and related policy', 'For support, use the developer contact shown on the Pawximity Google Play listing. The Privacy Policy and Account Deletion explains how information is handled and how to request account deletion.'],
+  ['Open Data & Map Attributions', 'Map tiles and rendering: © MapTiler and © OpenStreetMap contributors. Directory sources: OpenStreetMap (ODbL), Overture Maps Foundation (CDLA-Permissive-2.0), and Foursquare Open Places (Apache 2.0).'],
 ];
 
 const faqSections = [
@@ -53,6 +55,7 @@ export default function YouScreen() {
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
+  const { legal } = useLocalSearchParams<{ legal?: 'terms' | 'privacy' }>();
   const { refresh: refreshSavedProviders } = useSavedProviders();
   const [area, setArea] = useState('All Philippines');
   const [profile, setProfile] = useState<OwnerProfile>({ displayName: '', homeArea: 'All Philippines', photoUri: null, updatedAt: null });
@@ -66,6 +69,7 @@ export default function YouScreen() {
   const [careOpen, setCareOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [backupEmail, setBackupEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -279,7 +283,7 @@ export default function YouScreen() {
         <View style={styles.actionGroup}>
           <UtilityRow icon="person-outline" title="Edit Profile & Photo" detail="Name, home area, and optional photo" onPress={() => setProfileOpen(true)} />
           <View style={styles.separator} />
-          <UtilityRow icon="cloud-outline" title="Cloud Backup & Account" detail={backupUserEmail ?? 'Sign in or create an account'} onPress={() => setBackupOpen(true)} />
+          <UtilityRow icon="cloud-outline" title="Cloud Backup & Account" detail={backupUserEmail ?? 'Sign in or create an account'} onPress={() => { setLegalAccepted(false); setBackupOpen(true); }} />
           <View style={styles.separator} />
           <UtilityRow icon="notifications-outline" title="Care Reminders & Directory Info" detail="Notifications, discovery area, and Pawximity info" onPress={() => setCareOpen(true)} />
           <View style={styles.separator} />
@@ -340,7 +344,8 @@ export default function YouScreen() {
                 <Text style={styles.fieldLabel}>Email address</Text>
                 <TextInput accessibilityLabel="Email address for cloud backup" accessibilityHint="Enter your email to receive a one-time sign-in code." autoCapitalize="none" autoComplete="email" keyboardType="email-address" onChangeText={setBackupEmail} placeholder="you@example.com" placeholderTextColor={colors.textSecondary} style={styles.backupInput} textContentType="emailAddress" value={backupEmail} />
                 <Text style={styles.backupHint}>We’ll send a one-time code. New accounts are created after email verification.</Text>
-                <Button label={backupBusy ? 'Sending code…' : 'Create account or sign in'} onPress={() => { void requestCode(); }} disabled={backupBusy || !backupEmail.trim().includes('@')} />
+                <LegalConsent accepted={legalAccepted} onToggle={() => setLegalAccepted((accepted) => !accepted)} onTerms={() => { setBackupOpen(false); setTermsOpen(true); }} onPrivacy={() => { setBackupOpen(false); setPrivacyOpen(true); }} />
+                <Button label={backupBusy ? 'Sending code…' : 'Create account or sign in'} onPress={() => { void requestCode(); }} disabled={!legalAccepted || backupBusy || !backupEmail.trim().includes('@')} />
               </>
             )}
             {backupError ? <Text accessibilityRole="alert" style={styles.backupError}>{backupError}</Text> : null}
@@ -366,21 +371,21 @@ export default function YouScreen() {
           </ScrollView>
         </View>
       </Modal>
-      <Modal visible={privacyOpen} animationType="slide" transparent onRequestClose={() => setPrivacyOpen(false)}>
+      <Modal visible={privacyOpen || legal === 'privacy'} animationType="slide" transparent onRequestClose={() => { setPrivacyOpen(false); if (legal === 'privacy') router.setParams({ legal: undefined }); }}>
         <View style={styles.modalBackdrop}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss privacy policy" onPress={() => setPrivacyOpen(false)} style={StyleSheet.absoluteFill} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss privacy policy" onPress={() => { setPrivacyOpen(false); if (legal === 'privacy') router.setParams({ legal: undefined }); }} style={StyleSheet.absoluteFill} />
           <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} style={styles.sheet}>
-            <SheetHeader title="Privacy Policy & Data Deletion" onClose={() => setPrivacyOpen(false)} />
+            <SheetHeader title="Privacy Policy & Data Deletion" onClose={() => { setPrivacyOpen(false); if (legal === 'privacy') router.setParams({ legal: undefined }); }} />
             <Text style={styles.backupHint}>Last updated December 4, 2026</Text>
             {privacySections.map(([heading, body]) => <View key={heading} style={styles.privacySection}><Text style={styles.fieldLabel}>{heading}</Text><Text style={styles.backupDescription}>{body}</Text></View>)}
           </ScrollView>
         </View>
       </Modal>
-      <Modal visible={termsOpen} animationType="slide" transparent onRequestClose={() => setTermsOpen(false)}>
+      <Modal visible={termsOpen || legal === 'terms'} animationType="slide" transparent onRequestClose={() => { setTermsOpen(false); if (legal === 'terms') router.setParams({ legal: undefined }); }}>
         <View style={styles.modalBackdrop}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss terms and FAQ" onPress={() => setTermsOpen(false)} style={StyleSheet.absoluteFill} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss terms and FAQ" onPress={() => { setTermsOpen(false); if (legal === 'terms') router.setParams({ legal: undefined }); }} style={StyleSheet.absoluteFill} />
           <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) }]} style={styles.sheet}>
-            <SheetHeader title="Terms of Use & FAQ" onClose={() => setTermsOpen(false)} />
+            <SheetHeader title="Terms of Use & FAQ" onClose={() => { setTermsOpen(false); if (legal === 'terms') router.setParams({ legal: undefined }); }} />
             <Text style={styles.backupHint}>Last updated December 24, 2026</Text>
             {termsSections.map(([heading, body]) => <View key={heading} style={styles.privacySection}><Text style={styles.fieldLabel}>{heading}</Text><Text style={styles.backupDescription}>{body}</Text></View>)}
             <Text accessibilityRole="header" style={styles.fieldLabel}>Frequently asked questions</Text>
@@ -388,7 +393,7 @@ export default function YouScreen() {
           </ScrollView>
         </View>
       </Modal>
-      <CommunityProviderSuggestionSheet visible={suggestionOpen} onClose={() => setSuggestionOpen(false)} />
+      <CommunityProviderSuggestionSheet visible={suggestionOpen} onClose={() => setSuggestionOpen(false)} onOpenTerms={() => { setSuggestionOpen(false); setTermsOpen(true); }} onOpenPrivacy={() => { setSuggestionOpen(false); setPrivacyOpen(true); }} />
       <AreaPicker visible={pickerVisible} selectedArea={area} onClose={() => setPickerVisible(false)} onSelect={(selectedArea) => { void chooseArea(selectedArea); }} />
       <AreaPicker visible={profilePickerVisible} selectedArea={profile.homeArea} onClose={() => setProfilePickerVisible(false)} onSelect={(homeArea) => { setProfile((current) => ({ ...current, homeArea })); setProfilePickerVisible(false); }} />
     </Screen>

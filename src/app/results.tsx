@@ -479,7 +479,12 @@ export default function ResultsRoute() {
         windowSize={7}
         removeClippedSubviews
       />
-      <CommunityProviderSuggestionSheet visible={suggestionOpen} onClose={() => setSuggestionOpen(false)} />
+      <CommunityProviderSuggestionSheet
+        visible={suggestionOpen}
+        onClose={() => setSuggestionOpen(false)}
+        onOpenTerms={() => { setSuggestionOpen(false); router.push({ pathname: '/(tabs)/you', params: { legal: 'terms' } }); }}
+        onOpenPrivacy={() => { setSuggestionOpen(false); router.push({ pathname: '/(tabs)/you', params: { legal: 'privacy' } }); }}
+      />
     </Screen>
   );
 }

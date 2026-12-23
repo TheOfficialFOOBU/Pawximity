@@ -39,8 +39,8 @@ Select **Personal info → Email address**, **Personal info → Name**, **Person
 | Personal info — Name | Yes, when entered for the owner profile and synced | No, if Supabase qualifies as a service provider | Yes | App functionality, account management | Owner name in account metadata |
 | Personal info — Other personal info (home area) | Yes, when entered and synced | No, if Supabase qualifies as a service provider | Yes | App functionality | Owner home area in account metadata |
 | App activity — Other user-generated content (pet details, care notes, reminders, saved provider IDs) | Yes, only when the user chooses Sync | No, if Supabase qualifies as a service provider | Yes | App functionality | Optional cloud sync; local-only until synced |
-| App activity — Other user-generated content (provider suggestion fields) | Yes, when the user submits a suggestion | No, if Supabase qualifies as a service provider | Yes | App functionality, fraud prevention/security | Optional shop suggestions and hashed rate-limit identifier |
-| Device or other identifiers (hashed account or network identifier) | Yes, only for submitted provider suggestions | No, if Supabase qualifies as a service provider | Yes | Fraud prevention, security, and compliance | Private rate-limit table |
+| App activity — Other user-generated content (provider suggestion fields and listing reports) | Yes, when the user submits a suggestion or report | No, if Supabase qualifies as a service provider | Yes | App functionality, fraud prevention/security | Suggestions are moderated; reports store the listing and issue type for review |
+| Device or other identifiers (hashed account or network identifier) | Yes, only for submitted provider suggestions or reports | No, if Supabase qualifies as a service provider | Yes | Fraud prevention, security, and compliance | Private rate-limit table |
 
 Do not select collection for local-only pet/profile/reminder/saved-provider data or local photo URIs unless the release build sends them off-device. Calls, directions, websites, and booking links are handled by the external app or service the user opens.
 
