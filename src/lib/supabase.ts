@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import 'react-native-url-polyfill/auto';
 import { authStorage } from '@/lib/auth-storage';
+import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
 import { getSafeHttpsUrl } from '@/shared/utils/external-links';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -18,6 +19,7 @@ if (!__DEV__ && !getSafeHttpsUrl(supabaseUrl)) {
 }
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+  global: { fetch: fetchWithTimeout },
   auth: {
     autoRefreshToken: true,
     persistSession: true,

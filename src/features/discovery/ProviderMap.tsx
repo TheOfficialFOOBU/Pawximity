@@ -96,6 +96,12 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
   }, [userLocation]);
 
   useEffect(() => {
+    if (fallbackReason || mapLoadCount > 0 || mapFailed) return;
+    const timeout = setTimeout(() => setMapFailed(true), 15000);
+    return () => clearTimeout(timeout);
+  }, [fallbackReason, mapFailed, mapLoadCount]);
+
+  useEffect(() => {
     if (selectedProvider) camera.current?.easeTo({ center: [selectedProvider.longitude, selectedProvider.latitude], zoom: 14, duration: 500, easing: 'ease' });
   }, [selectedProvider]);
 
@@ -125,6 +131,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
             <Text style={styles.moreButtonLabel}>{loadingMore ? 'Loading results…' : 'Load more results'}</Text>
           </Pressable>
         ) : null}
+        {mapFailed ? <Pressable accessibilityRole="button" onPress={() => { setMapFailed(false); setMapLoadCount(0); }} style={({ pressed }) => [styles.moreButton, pressed && styles.previewPressed]}><Text style={styles.moreButtonLabel}>Try map again</Text></Pressable> : null}
       </View>
     );
   }
@@ -135,7 +142,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
       <Map
         accessibilityLabel="Provider locations map"
         mapStyle={mapStyle}
-        onDidFinishLoadingMap={() => setMapLoadCount((count) => count + 1)}
+        onDidFinishLoadingMap={() => { setMapFailed(false); setMapLoadCount((count) => count + 1); }}
         onDidFailLoadingMap={() => setMapFailed(true)}
         logoPosition={{ top: topInset + 136, left: spacing.sm }}
         attributionPosition={{ bottom: bottomInset + spacing.sm, right: spacing.sm }}

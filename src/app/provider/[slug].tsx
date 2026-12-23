@@ -93,12 +93,16 @@ export default function ProviderProfileRoute() {
   }));
   const { isSaved, toggle } = useSavedProviders();
   const { slug } = useLocalSearchParams<ProviderRouteParams>();
+  const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
 
   // Provider state
   const [provider, setProvider] = useState<PublishedProvider | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [profileMapFailed, setProfileMapFailed] = useState(false);
+  const [profileMapLoaded, setProfileMapLoaded] = useState(false);
+  const [profileMapRetryKey, setProfileMapRetryKey] = useState(0);
 
   // Services state
   const [services, setServices] = useState<ProviderService[]>([]);
@@ -115,6 +119,12 @@ export default function ProviderProfileRoute() {
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (loading || !provider || photosLoading || photosError || !mapTilerKey || typeof provider.latitude !== 'number' || typeof provider.longitude !== 'number' || profileMapLoaded || profileMapFailed) return;
+    const timeout = setTimeout(() => setProfileMapFailed(true), 15000);
+    return () => clearTimeout(timeout);
+  }, [loading, mapTilerKey, photosError, photosLoading, profileMapFailed, profileMapLoaded, profileMapRetryKey, provider]);
+
   // Load provider
   useEffect(() => {
     let cancelled = false;
@@ -126,6 +136,8 @@ export default function ProviderProfileRoute() {
       }
       setLoading(true);
       setError(null);
+      setProfileMapFailed(false);
+      setProfileMapLoaded(false);
       const { data, error: err } = await getPublishedProviderBySlug({ slug });
       if (!cancelled) {
         setProvider(data ?? null);
@@ -223,6 +235,8 @@ export default function ProviderProfileRoute() {
     setRefreshKey((key) => key + 1);
     setLoading(true);
     setError(null);
+    setProfileMapFailed(false);
+    setProfileMapLoaded(false);
   }
 
   if (loading) {
@@ -237,7 +251,7 @@ export default function ProviderProfileRoute() {
     return (
       <Screen contentStyle={styles.screenContent}>
         <ErrorState
-          title="Unable to load provider"
+          title="Offline or unavailable"
           description={error}
           onRetry={retry}
           retryLabel="Try again"
@@ -266,7 +280,6 @@ export default function ProviderProfileRoute() {
   const longitude = provider.longitude;
   const hasValidCoordinates = typeof latitude === 'number' && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90
     && typeof longitude === 'number' && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
-  const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
   const coordinateLabel = hasValidCoordinates ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : null;
   const mapUrl = hasValidCoordinates ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}` : null;
   const googleMapsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`) : null;
@@ -328,11 +341,13 @@ export default function ProviderProfileRoute() {
       >
         <View style={styles.profileHero}>
           <Animated.View style={[styles.coverFrame, coverPhoto && styles.coverFramePhoto, coverParallaxStyle]}>
-            {!photosLoading && !photosError && hasValidCoordinates && mapTilerKey ? (
+            {!photosLoading && !photosError && hasValidCoordinates && mapTilerKey && !profileMapFailed ? (
               <Map
-                key={provider.id}
+                key={`${provider.id}:${profileMapRetryKey}`}
                 accessibilityLabel={`${provider.name} location map`}
                 mapStyle={`https://api.maptiler.com/maps/${theme.scheme === 'dark' ? 'streets-v4-dark' : 'streets-v4'}/style.json?key=${encodeURIComponent(mapTilerKey)}`}
+                onDidFinishLoadingMap={() => setProfileMapLoaded(true)}
+                onDidFailLoadingMap={() => setProfileMapFailed(true)}
                 attributionPosition={{ bottom: 4, right: 4 }}
                 logoPosition={{ bottom: 4, left: 4 }}
                 dragPan={false}
@@ -369,6 +384,7 @@ export default function ProviderProfileRoute() {
                 <Text style={[styles.coverFallbackLabel, { color: categoryTint[1] }]}>{categoryInfo?.name ?? 'Pet care'}</Text>
               </View>
             )}
+            {profileMapFailed ? <View accessibilityLiveRegion="polite" style={styles.mapOfflineNotice}><Text style={styles.mapOfflineLabel}>Offline: map unavailable. Provider details remain available.</Text><Button label="Try map again" onPress={() => { setProfileMapFailed(false); setProfileMapLoaded(false); setProfileMapRetryKey((key) => key + 1); }} /></View> : null}
             <View style={[styles.mapPills, { top: insets.top + spacing.sm }]}>
               <BlurView intensity={45} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.mapPill, { backgroundColor: theme.scheme === 'dark' ? 'rgba(19,36,33,0.94)' : 'rgba(255,255,255,0.94)' }]}>
                 <IconButton accessibilityLabel="Back to results" icon="chevron-back" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }} />
@@ -651,6 +667,8 @@ return StyleSheet.create({
   coverFallback: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },
   coverFallbackIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.surface },
   coverFallbackLabel: { ...typography.h3 },
+  mapOfflineNotice: { position: 'absolute', right: spacing.md, bottom: spacing.md, left: spacing.md, alignItems: 'center', gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: borders.width, borderColor: colors.border },
+  mapOfflineLabel: { ...typography.bodySmall, color: colors.textPrimary, textAlign: 'center' },
   profileTitleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

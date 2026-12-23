@@ -69,6 +69,7 @@ export default function ResultsRoute() {
   const [areaOpen, setAreaOpen] = useState(false);
   const [providers, setProviders] = useState<PublishedProvider[]>([]);
   const [emergencyEntries, setEmergencyEntries] = useState<PublicEmergencyEntry[]>([]);
+  const [emergencyStale, setEmergencyStale] = useState(false);
   const [providerServices, setProviderServices] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'map'>(view === 'map' ? 'map' : 'list');
@@ -136,6 +137,7 @@ export default function ResultsRoute() {
       if (unsupportedCategory) {
         setProviders([]);
         setEmergencyEntries([]);
+        setEmergencyStale(false);
         setLoading(false);
         setError(null);
         return;
@@ -143,11 +145,13 @@ export default function ResultsRoute() {
       if (pathway) {
         setProviders([]);
         setEmergencyEntries([]);
+        setEmergencyStale(false);
         setLoading(true);
         setError(null);
         const result = await listPublicEmergencyEntries(pathway);
         if (!cancelled) {
           setEmergencyEntries(result.data ?? []);
+          setEmergencyStale(Boolean(result.stale));
           setError(result.error);
           setLoading(false);
         }
@@ -309,6 +313,7 @@ export default function ResultsRoute() {
             <Text style={styles.emergencyFilterLabel}>{pathway}</Text>
           </View>
       </View> : null}
+      {emergencyStale ? <Text accessibilityLiveRegion="polite" style={styles.sectionErrorText}>Offline copy: contact details may have changed. Call to confirm.</Text> : null}
       <AreaPicker visible={areaOpen} selectedArea={location ?? savedArea} onClose={() => setAreaOpen(false)} onSelect={changeArea} onNearMe={() => { void requestNearMe(); }} />
       {!pathway ? (
         <>
@@ -387,7 +392,7 @@ export default function ResultsRoute() {
     return (
       <Screen contentStyle={styles.screenContent}>
         <ErrorState
-          title="Unable to load providers"
+          title="Offline or unavailable"
           description={error}
           onRetry={retry}
           retryLabel="Try again"
@@ -675,6 +680,14 @@ return StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     maxWidth: 280,
+  },
+  sectionErrorText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.md,
   },
   emergencyCard: {
     gap: spacing.md,

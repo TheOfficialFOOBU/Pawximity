@@ -3,8 +3,10 @@ import { listPublicEmergencyEntries } from './providers.ts';
 import { getEmergencyUnavailableCopy } from '../emergency.ts';
 
 const mockFrom = jest.fn();
+let mockCachedEmergencyEntries = null;
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: (...args) => mockFrom(...args) } }));
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: async () => ({ execAsync: async () => {}, runAsync: async () => {}, getFirstAsync: async () => mockCachedEmergencyEntries }) }));
 
 function mockView(data) {
   const query = {
@@ -15,7 +17,7 @@ function mockView(data) {
   mockFrom.mockReturnValue(query);
 }
 
-beforeEach(() => mockFrom.mockReset());
+beforeEach(() => { mockFrom.mockReset(); mockCachedEmergencyEntries = null; });
 
 test('veterinary emergency returns published veterinary entries without querying providers', async () => {
   const entries = [{ id: 'vet-1', name: 'Published veterinary clinic', phone: '09170000000', is_24_7: true }];
@@ -64,4 +66,16 @@ test('rescue draft-only view returns an empty result and unavailable-card copy',
 test('unknown emergency pathway returns empty without querying a view or providers', async () => {
   await expect(listPublicEmergencyEntries('Unknown')).resolves.toEqual({ data: [], error: null });
   expect(mockFrom).not.toHaveBeenCalled();
+});
+
+test('offline emergency directory returns saved contacts without claiming cached hours are current', async () => {
+  const query = { select: jest.fn(() => query), order: jest.fn(() => query), then: (resolve) => resolve({ data: null, error: { message: 'offline' } }) };
+  mockFrom.mockReturnValue(query);
+  mockCachedEmergencyEntries = { entries_json: JSON.stringify([{ id: 'vet-1', name: 'Saved clinic', is_24_7: true }]) };
+
+  await expect(listPublicEmergencyEntries('Veterinary Emergency')).resolves.toEqual({
+    data: [{ id: 'vet-1', name: 'Saved clinic', is_24_7: false }],
+    error: null,
+    stale: true,
+  });
 });

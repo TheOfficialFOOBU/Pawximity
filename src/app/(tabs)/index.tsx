@@ -49,6 +49,7 @@ export default function DiscoverScreen() {
   const [userLocation, setUserLocation] = useState<UserCoordinates | null>(null);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
   const [failedRadarKey, setFailedRadarKey] = useState<string | null>(null);
+  const [loadedRadarKey, setLoadedRadarKey] = useState<string | null>(null);
   const radarCamera = useRef<CameraRef>(null);
   const { area, selectArea } = useSelectedArea();
   const featuredLoading = featuredArea !== area;
@@ -70,7 +71,8 @@ export default function DiscoverScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    void listPublishedProviders({ area, page: 0 }).then(({ data }) => {
+    void listPublishedProviders({ area, page: 0 }).then(({ data, error }) => {
+      if (error) throw new Error(error);
       if (!cancelled) { setFeatured(data ?? []); setFeaturedArea(area); setFeaturedError(false); }
     }).catch(() => { if (!cancelled) { setFeatured([]); setFeaturedArea(area); setFeaturedError(true); } });
     return () => { cancelled = true; };
@@ -99,6 +101,11 @@ export default function DiscoverScreen() {
   const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_KEY?.trim();
   const radarMapKey = `${area}:${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : 'area'}:${theme.scheme}`;
   const radarMapFailed = failedRadarKey === radarMapKey;
+  useEffect(() => {
+    if (!mapTilerKey || !radarCenter || loadedRadarKey === radarMapKey || radarMapFailed) return;
+    const timeout = setTimeout(() => setFailedRadarKey(radarMapKey), 15000);
+    return () => clearTimeout(timeout);
+  }, [loadedRadarKey, mapTilerKey, radarCenter, radarMapFailed, radarMapKey]);
   const radarFeatures = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(() => ({
     type: 'FeatureCollection',
     features: mappedFeatured.map((provider) => ({
@@ -125,6 +132,7 @@ export default function DiscoverScreen() {
                 attributionPosition={{ top: insets.top + 64, right: 8 }}
                 logoPosition={{ top: insets.top + 64, left: 8 }}
                 onDidFailLoadingMap={() => setFailedRadarKey(radarMapKey)}
+                onDidFinishLoadingMap={() => setLoadedRadarKey(radarMapKey)}
                 dragPan={false}
                 touchZoom={false}
                 doubleTapZoom={false}
@@ -159,8 +167,8 @@ export default function DiscoverScreen() {
           <View style={styles.radarFrame}>
             {!mapTilerKey || !radarInitialViewState || radarMapFailed ? <View style={styles.radarFallback}>
               <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={36} color={colors.primary} />
-              <Text style={styles.radarFallbackText}>{featuredError ? 'Care providers could not load. Check your connection and try again.' : radarMapFailed ? 'Map unavailable. You can open the full map or browse by area.' : mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
-              {featuredError ? <Button label="Try again" onPress={() => setFeaturedRefreshKey((key) => key + 1)} /> : null}
+              <Text style={styles.radarFallbackText}>{featuredError ? 'Offline: care providers are unavailable. Check your connection and try again.' : radarMapFailed ? 'Offline: map unavailable. Browse by area or try again.' : mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
+              {featuredError || radarMapFailed ? <Button label="Try again" onPress={() => { setFeaturedRefreshKey((key) => key + 1); setFailedRadarKey(null); setLoadedRadarKey(null); }} /> : null}
             </View> : null}
             {mapTilerKey && radarInitialViewState && !radarMapFailed ? <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.sonarCenter}>
               <View style={styles.sonarTrack} />

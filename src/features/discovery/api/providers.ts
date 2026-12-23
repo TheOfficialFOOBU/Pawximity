@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { openDatabaseAsync } from 'expo-sqlite';
 import { activeProviderCategoryIds, serviceCategories } from '@/constants/service-categories';
 import type {
   PublishedProvider,
@@ -19,22 +20,38 @@ type ListPublishedProvidersParams = {
 
 export const PROVIDER_PAGE_SIZE = 60;
 
-export async function listPublicVeterinaryEmergencies(): Promise<ApiResult<PublicEmergencyEntry[]>> {
-  const { data, error } = await supabase
-    .from('public_emergency_veterinary')
-    .select('*')
-    .order('name', { ascending: true });
+async function listEmergencyDirectory(key: string, view: string): Promise<ApiResult<PublicEmergencyEntry[]>> {
+  try {
+    const { data, error } = await supabase.from(view).select('*').order('name', { ascending: true });
+    if (!error) {
+      const entries = (data ?? []) as PublicEmergencyEntry[];
+      try {
+        const database = await openDatabaseAsync('pawximity.db');
+        await database.execAsync('CREATE TABLE IF NOT EXISTS emergency_directory_cache (directory_key TEXT PRIMARY KEY NOT NULL, entries_json TEXT NOT NULL)');
+        await database.runAsync('INSERT OR REPLACE INTO emergency_directory_cache (directory_key, entries_json) VALUES (?, ?)', key, JSON.stringify(entries));
+      } catch { /* Directory access still works when local cache writes fail. */ }
+      return { data: entries, error: null };
+    }
+  } catch { /* Fall back to the last successfully loaded directory below. */ }
 
-  return toApiResult<PublicEmergencyEntry[]>(data as PublicEmergencyEntry[] | null, error);
+  try {
+    const database = await openDatabaseAsync('pawximity.db');
+    await database.execAsync('CREATE TABLE IF NOT EXISTS emergency_directory_cache (directory_key TEXT PRIMARY KEY NOT NULL, entries_json TEXT NOT NULL)');
+    const cached = await database.getFirstAsync<{ entries_json: string }>('SELECT entries_json FROM emergency_directory_cache WHERE directory_key = ?', key);
+    if (cached) {
+      const entries = JSON.parse(cached.entries_json) as PublicEmergencyEntry[];
+      return { data: entries.map((entry) => ({ ...entry, is_24_7: false })), error: null, stale: true };
+    }
+  } catch { /* The caller displays its retry state when no usable cache exists. */ }
+  return { data: null, error: 'Offline: no saved emergency directory is available. Check your connection and try again.' };
 }
 
-export async function listPublicRescueWelfareEntries(): Promise<ApiResult<PublicEmergencyEntry[]>> {
-  const { data, error } = await supabase
-    .from('public_emergency_rescue_welfare')
-    .select('*')
-    .order('name', { ascending: true });
+export function listPublicVeterinaryEmergencies(): Promise<ApiResult<PublicEmergencyEntry[]>> {
+  return listEmergencyDirectory('veterinary', 'public_emergency_veterinary');
+}
 
-  return toApiResult<PublicEmergencyEntry[]>(data as PublicEmergencyEntry[] | null, error);
+export function listPublicRescueWelfareEntries(): Promise<ApiResult<PublicEmergencyEntry[]>> {
+  return listEmergencyDirectory('rescue_welfare', 'public_emergency_rescue_welfare');
 }
 
 export function listPublicEmergencyEntries(pathway: string): Promise<ApiResult<PublicEmergencyEntry[]>> {
@@ -54,6 +71,7 @@ type GetProviderRelatedParams = {
 type ApiResult<T> = {
   data: T | null;
   error: string | null;
+  stale?: boolean;
 };
 
 function toApiResult<T>(
