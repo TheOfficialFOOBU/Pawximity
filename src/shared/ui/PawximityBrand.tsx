@@ -8,6 +8,6 @@ export function PawximityBrand({ compact = false }: { compact?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  logo: { width: 132, height: 28 },
-  compactLogo: { width: 112, height: 24 },
+  logo: { width: 80, height: 34, alignSelf: 'flex-start', marginTop: 4 },
+  compactLogo: { width: 57, height: 24, alignSelf: 'flex-start' },
 });

@@ -111,24 +111,16 @@ export default function DiscoverScreen() {
   }, [radarCenter, featuredLoading, userLocation]);
 
   return (
-    <Screen contentStyle={styles.screenContent}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 110 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.brandHeader}>
-          <PawximityBrand />
-          <Pressable accessibilityRole="button" accessibilityLabel={`Choose area. Current area: ${userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaPill, pressed && styles.pressed]}>
-            <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
-            <Text numberOfLines={1} style={styles.areaLabel}>{userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}</Text>
-            <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-        <AnimatedEntry style={styles.radarCanvas}>
-          <View style={styles.radarFrame}>
+    <Screen edges={['left', 'right']} contentStyle={styles.screenContent}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom + 116 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={styles.hero}>
+          <View pointerEvents="none" style={[styles.radarBackground, { top: -insets.top - spacing.xs }]}>
             {mapTilerKey && radarInitialViewState && !radarMapFailed ? (
               <Map
                 accessibilityLabel={`Map preview of care providers in ${area}`}
                 mapStyle={`https://api.maptiler.com/maps/${theme.scheme === 'dark' ? 'streets-v4-dark' : 'streets-v4'}/style.json?key=${encodeURIComponent(mapTilerKey)}`}
-                attributionPosition={{ top: 64, right: 8 }}
-                logoPosition={{ top: 64, left: 8 }}
+                attributionPosition={{ top: insets.top + 64, right: 8 }}
+                logoPosition={{ top: insets.top + 64, left: 8 }}
                 onDidFailLoadingMap={() => setFailedRadarKey(radarMapKey)}
                 dragPan={false}
                 touchZoom={false}
@@ -150,12 +142,22 @@ export default function DiscoverScreen() {
                   <Layer type="circle" id="discover-radar-user-dot" style={{ circleRadius: 8, circleColor: '#38BDF8', circleStrokeWidth: 2.5, circleStrokeColor: '#FFFFFF' }} />
                 </GeoJSONSource> : null}
               </Map>
-            ) : (
-              <View style={styles.radarFallback}>
-                <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={36} color={colors.primary} />
-                <Text style={styles.radarFallbackText}>{radarMapFailed ? 'Map unavailable. You can open the full map or browse by area.' : mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
-              </View>
-            )}
+            ) : null}
+          </View>
+        <View style={styles.brandHeader}>
+          <PawximityBrand />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Choose area. Current area: ${userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaPill, pressed && styles.pressed]}>
+            <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
+            <Text numberOfLines={1} style={styles.areaLabel}>{userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}</Text>
+            <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+        <AnimatedEntry style={styles.radarCanvas}>
+          <View style={styles.radarFrame}>
+            {!mapTilerKey || !radarInitialViewState || radarMapFailed ? <View style={styles.radarFallback}>
+              <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={36} color={colors.primary} />
+              <Text style={styles.radarFallbackText}>{radarMapFailed ? 'Map unavailable. You can open the full map or browse by area.' : mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
+            </View> : null}
             {mapTilerKey && radarInitialViewState && !radarMapFailed ? <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.sonarCenter}>
               <View style={styles.sonarTrack} />
               <Animated.View style={[styles.sonarRing, sonarStyle]} />
@@ -178,6 +180,7 @@ export default function DiscoverScreen() {
             </View>
           </View>
         </AnimatedEntry>
+        </View>
         <AreaPicker visible={areaOpen} selectedArea={area} onClose={() => setAreaOpen(false)} onSelect={(nextArea) => { void selectArea(nextArea); setUserLocation(null); setLocationUnavailable(false); setAreaOpen(false); }} onNearMe={() => { void findNearestCare(); }} />
 
         <View style={styles.searchSection}>
@@ -276,8 +279,10 @@ export default function DiscoverScreen() {
 function createStyles({ colors, shadows, overlays, scheme }: AppTheme) {
 return StyleSheet.create({
   screenContent: { paddingTop: 0, paddingHorizontal: 0 },
-  scrollContent: { paddingTop: spacing.xs, gap: spacing.md },
-  brandHeader: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  scrollContent: { gap: spacing.smMd },
+  hero: { position: 'relative', gap: spacing.smMd },
+  radarBackground: { position: 'absolute', right: 0, bottom: 0, left: 0 },
+  brandHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: -2, paddingHorizontal: 20 },
   radarCanvas: { height: 238 },
   radarFrame: { flex: 1, position: 'relative', overflow: 'hidden' },
   radarFallback: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xl, backgroundColor: scheme === 'dark' ? colors.background : colors.lagoon950 },
@@ -292,16 +297,16 @@ return StyleSheet.create({
   sonarTrack: { position: 'absolute', width: 132, height: 132, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.65)' },
   sonarRing: { position: 'absolute', width: 74, height: 74, borderRadius: 999, borderWidth: 2, borderColor: brandRadar.emerald, shadowColor: brandRadar.sky, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.75, shadowRadius: 10, elevation: 4 },
   sonarCore: { width: 22, height: 22, borderRadius: 999, borderWidth: 2, borderColor: brandRadar.sky, backgroundColor: 'rgba(52, 211, 153, 0.24)' },
-  radarCaption: { position: 'absolute', right: spacing.lg, bottom: spacing.md, left: spacing.lg, gap: spacing.xs },
+  radarCaption: { position: 'absolute', right: 20, bottom: spacing.md, left: 20, gap: spacing.xs },
   title: { ...typography.display, fontSize: 36, lineHeight: 42, color: '#FFFFFF', letterSpacing: -0.9 },
   radarCaptionText: { ...typography.bodySmall, color: '#FFFFFF' },
   areaPill: { minHeight: 48, maxWidth: '62%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.surface, borderRadius: radii.pill, ...shadows.card },
   areaLabel: { ...typography.caption, color: colors.textPrimary, flexShrink: 1 },
-  searchSection: { paddingHorizontal: spacing.lg },
+  searchSection: { paddingHorizontal: 20 },
   searchGlass: { minHeight: 56, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: overlays.floating.backgroundColor, ...shadows.card },
   searchInside: { flex: 1, backgroundColor: 'transparent', borderColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   quickLocate: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
-  categoryRail: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  categoryRail: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: 20 },
   categoryEntry: { flex: 1, minWidth: 0 },
   categoryTile: { minHeight: 84, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, borderRadius: radii.xl, ...shadows.card },
   categoryIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
