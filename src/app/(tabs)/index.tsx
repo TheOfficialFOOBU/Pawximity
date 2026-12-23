@@ -25,6 +25,7 @@ import { LuminousSurface } from '@/shared/ui/LuminousSurface';
 import { SpringPressable } from '@/shared/ui/SpringPressable';
 import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
 import { SkeletonPulse } from '@/shared/ui/SkeletonPulse';
+import { Button } from '@/shared/ui/Button';
 import { PawximityBrand } from '@/shared/ui/PawximityBrand';
 import { mediumImpact } from '@/shared/utils/haptics';
 import { formatDistanceKm, getDistanceKm, requestForegroundLocation, type UserCoordinates } from '@/shared/utils/user-location';
@@ -43,6 +44,8 @@ export default function DiscoverScreen() {
   const [areaOpen, setAreaOpen] = useState(false);
   const [featured, setFeatured] = useState<PublishedProvider[]>([]);
   const [featuredArea, setFeaturedArea] = useState<string | null>(null);
+  const [featuredError, setFeaturedError] = useState(false);
+  const [featuredRefreshKey, setFeaturedRefreshKey] = useState(0);
   const [userLocation, setUserLocation] = useState<UserCoordinates | null>(null);
   const [locationUnavailable, setLocationUnavailable] = useState(false);
   const [failedRadarKey, setFailedRadarKey] = useState<string | null>(null);
@@ -68,10 +71,10 @@ export default function DiscoverScreen() {
   useEffect(() => {
     let cancelled = false;
     void listPublishedProviders({ area, page: 0 }).then(({ data }) => {
-      if (!cancelled) { setFeatured(data ?? []); setFeaturedArea(area); }
-    }).catch(() => { if (!cancelled) { setFeatured([]); setFeaturedArea(area); } });
+      if (!cancelled) { setFeatured(data ?? []); setFeaturedArea(area); setFeaturedError(false); }
+    }).catch(() => { if (!cancelled) { setFeatured([]); setFeaturedArea(area); setFeaturedError(true); } });
     return () => { cancelled = true; };
-  }, [area]);
+  }, [area, featuredRefreshKey]);
 
   async function findNearestCare() {
     const coordinates = await requestForegroundLocation();
@@ -156,7 +159,8 @@ export default function DiscoverScreen() {
           <View style={styles.radarFrame}>
             {!mapTilerKey || !radarInitialViewState || radarMapFailed ? <View style={styles.radarFallback}>
               <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={36} color={colors.primary} />
-              <Text style={styles.radarFallbackText}>{radarMapFailed ? 'Map unavailable. You can open the full map or browse by area.' : mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
+              <Text style={styles.radarFallbackText}>{featuredError ? 'Care providers could not load. Check your connection and try again.' : radarMapFailed ? 'Map unavailable. You can open the full map or browse by area.' : mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
+              {featuredError ? <Button label="Try again" onPress={() => setFeaturedRefreshKey((key) => key + 1)} /> : null}
             </View> : null}
             {mapTilerKey && radarInitialViewState && !radarMapFailed ? <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.sonarCenter}>
               <View style={styles.sonarTrack} />

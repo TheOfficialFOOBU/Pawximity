@@ -181,8 +181,10 @@ export default function ResultsRoute() {
       }
     }
 
-    void load().finally(() => {
-      if (!cancelled) setLoadingMore(false);
+    void load().catch((err: unknown) => {
+      if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load results. Check your connection and try again.');
+    }).finally(() => {
+      if (!cancelled) { setLoading(false); setLoadingMore(false); }
     });
 
     return () => {

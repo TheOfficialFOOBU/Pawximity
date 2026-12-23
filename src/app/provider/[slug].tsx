@@ -134,7 +134,12 @@ export default function ProviderProfileRoute() {
       }
     }
 
-    load();
+    void load().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : 'Could not load this provider. Check your connection and try again.');
+        setLoading(false);
+      }
+    });
 
     return () => {
       cancelled = true;
