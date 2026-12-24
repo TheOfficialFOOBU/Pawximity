@@ -9,7 +9,7 @@ import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useRe
 
 import { getServiceCategory, serviceCategories } from '@/constants/service-categories';
 import { filterMappedProviders, getNearestMappedProviders, getProviderBounds } from '@/features/discovery/map';
-import { listPublishedProviders } from '@/features/discovery/api/providers';
+import { listNearbyProviders, listPublishedProviders } from '@/features/discovery/api/providers';
 import type { PublishedProvider } from '@/features/discovery/api/types';
 import { useSelectedArea } from '@/features/discovery/useSelectedArea';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
@@ -46,6 +46,7 @@ export default function DiscoverScreen() {
   const [query, setQuery] = useState('');
   const [areaOpen, setAreaOpen] = useState(false);
   const [featured, setFeatured] = useState<PublishedProvider[]>([]);
+  const [nearbyClinics, setNearbyClinics] = useState<PublishedProvider[]>([]);
   const [featuredArea, setFeaturedArea] = useState<string | null>(null);
   const [featuredError, setFeaturedError] = useState(false);
   const [featuredRefreshKey, setFeaturedRefreshKey] = useState(0);
@@ -55,7 +56,8 @@ export default function DiscoverScreen() {
   const [loadedRadarKey, setLoadedRadarKey] = useState<string | null>(null);
   const radarCamera = useRef<CameraRef>(null);
   const { area, selectArea } = useSelectedArea();
-  const featuredLoading = featuredArea !== area;
+  const featuredKey = userLocation ? `${area}:${userLocation.latitude},${userLocation.longitude}` : area;
+  const featuredLoading = featuredArea !== featuredKey;
   const { isSaved, toggle } = useSavedProviders();
 
   useEffect(() => {
@@ -75,12 +77,15 @@ export default function DiscoverScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    void listPublishedProviders({ area, page: 0 }).then(({ data, error }) => {
-      if (error) throw new Error(error);
-      if (!cancelled) { setFeatured(data ?? []); setFeaturedArea(area); setFeaturedError(false); }
-    }).catch(() => { if (!cancelled) { setFeatured([]); setFeaturedArea(area); setFeaturedError(true); } });
+    const load = userLocation
+      ? Promise.all([listNearbyProviders(userLocation), listNearbyProviders(userLocation, 'veterinary')])
+      : Promise.all([listPublishedProviders({ area, page: 0 }), Promise.resolve({ data: [], error: null })]);
+    void load.then(([featuredResult, clinicResult]) => {
+      if (featuredResult.error || clinicResult.error) throw new Error(featuredResult.error ?? clinicResult.error ?? 'Unable to load nearby providers.');
+      if (!cancelled) { setFeatured(featuredResult.data ?? []); setNearbyClinics(clinicResult.data ?? []); setFeaturedArea(featuredKey); setFeaturedError(false); }
+    }).catch(() => { if (!cancelled) { setFeatured([]); setNearbyClinics([]); setFeaturedArea(featuredKey); setFeaturedError(true); } });
     return () => { cancelled = true; };
-  }, [area, featuredRefreshKey]);
+  }, [area, featuredKey, featuredRefreshKey, userLocation]);
 
   async function findNearestCare() {
     const coordinates = await requestForegroundLocation();
@@ -90,8 +95,8 @@ export default function DiscoverScreen() {
 
   const mappedFeatured = useMemo(() => filterMappedProviders(featured), [featured]);
   const nearestProviders = useMemo(() => userLocation
-    ? getNearestMappedProviders(featured.filter((provider) => provider.category_id === 'veterinary'), userLocation)
-    : [], [featured, userLocation]);
+    ? getNearestMappedProviders(nearbyClinics, userLocation)
+    : [], [nearbyClinics, userLocation]);
   const closestProvider = nearestProviders[0];
   const closestDistance = userLocation && closestProvider ? getDistanceKm(userLocation, closestProvider) : null;
   const closestDistanceLabel = closestDistance === null ? null : formatDistanceKm(closestDistance);
@@ -245,20 +250,23 @@ export default function DiscoverScreen() {
                 const location = [provider.address_line, provider.barangay, provider.city_municipality, provider.province_or_region]
                   .filter((value, index, all) => value && all.indexOf(value) === index).join(', ') || provider.metro_manila_area || 'Philippines';
                 return (
-                  <LuminousSurface key={provider.id} style={[styles.featuredCard, { width: isCompact ? Math.min(248, width * 0.72) : isTablet ? 280 : 264 }]}>
+                  <Pressable key={provider.id} accessibilityRole="button" accessibilityLabel={`Open ${provider.name}, ${category?.name ?? 'Pet care'}, ${location}`} onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} style={({ pressed }) => [pressed && styles.pressed]}>
+                  <LuminousSurface style={[styles.featuredCard, { width: isCompact ? Math.min(248, width * 0.72) : isTablet ? 280 : 264 }]}>
                     <View style={styles.featuredTopRow}>
                       <View style={[styles.featuredIcon, { backgroundColor: tint[0] }]}><Ionicons accessible={false} importantForAccessibility="no" name={(category?.icon ?? 'paw-outline') as IconName} size={20} color={tint[1]} /></View>
                       <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />
                     </View>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`View ${provider.name}, ${category?.name ?? 'Pet care'}, ${location}`} onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} style={({ pressed }) => [styles.featureInfo, pressed && styles.pressed]}>
+                    <View style={styles.featureInfo}>
                       <Text numberOfLines={2} style={styles.providerName}>{provider.name}</Text>
                       <Text numberOfLines={2} style={styles.providerLocation}>{location}</Text>
-                    </Pressable>
+                      {userLocation && typeof provider.latitude === 'number' && typeof provider.longitude === 'number' ? <Text numberOfLines={1} style={styles.providerLocation}>{formatDistanceKm(getDistanceKm(userLocation, { latitude: provider.latitude, longitude: provider.longitude }))}</Text> : null}
+                    </View>
                     <View style={styles.featuredFooter}>
                       {category ? <Text numberOfLines={1} style={[styles.providerCategory, { backgroundColor: tint[0], color: tint[1] }]}>{category.name}</Text> : <View />}
-                      <View style={styles.openPill}><Text style={styles.openLabel}>Open</Text><Ionicons accessible={false} importantForAccessibility="no" name="arrow-forward" size={14} color={colors.primary} /></View>
+                      <View style={styles.openPill} pointerEvents="none"><Text style={styles.openLabel}>Open</Text><Ionicons accessible={false} importantForAccessibility="no" name="arrow-forward" size={14} color={colors.primary} /></View>
                     </View>
                   </LuminousSurface>
+                  </Pressable>
                 );
               })}
             </ScrollView>

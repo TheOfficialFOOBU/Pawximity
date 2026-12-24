@@ -1,5 +1,5 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
-import { completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, updatePet } from './store.ts';
+import { clearCompletedCareReminders, completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, updatePet } from './store.ts';
 
 const mockRows = new Map();
 const mockReminderRows = new Map();
@@ -36,7 +36,9 @@ const mockDatabase = {
       mockReminderRows.set(id, { ...mockReminderRows.get(id), completed_at, updated_at });
     }
     if (sql.startsWith('DELETE FROM care_reminders')) {
-      for (const [id, reminder] of mockReminderRows) if (reminder.pet_id === values[0]) mockReminderRows.delete(id);
+      for (const [id, reminder] of mockReminderRows) {
+        if (sql.includes('completed_at IS NOT NULL') ? Boolean(reminder.completed_at) : reminder.pet_id === values[0]) mockReminderRows.delete(id);
+      }
     }
     if (sql.startsWith('DELETE FROM pets')) mockRows.delete(values[0]);
   }),
@@ -126,6 +128,17 @@ test('marking a recurring reminder done creates its next due date', async () => 
   const saved = await listCareReminders(pet.id);
   expect(saved.find(({ id }) => id === reminder.id)?.completedAt).toBe('2027-03-04T08:00:00.000Z');
   expect(saved).toContainEqual(next);
+});
+
+test('completed care history can be cleared without removing upcoming reminders', async () => {
+  const pet = await createPet(profile);
+  const completed = await createCareReminder({ petId: pet.id, title: 'Checkup', category: 'Checkup', dueDate: '2027-03-04', repeatIntervalDays: null });
+  const upcoming = await createCareReminder({ petId: pet.id, title: 'Grooming', category: 'Grooming', dueDate: '2027-03-14', repeatIntervalDays: null });
+  await completeCareReminder(completed.id, '2027-03-04T08:00:00.000Z');
+
+  await clearCompletedCareReminders();
+
+  await expect(listCareReminders(pet.id)).resolves.toEqual([upcoming]);
 });
 
 test('deleting a pet also deletes its care reminders', async () => {

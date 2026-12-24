@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
-import { Alert, Image, Linking, Modal, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
@@ -314,8 +314,8 @@ export default function ProviderProfileRoute() {
     && typeof longitude === 'number' && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
   const coordinateLabel = hasValidCoordinates ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : null;
   const mapUrl = hasValidCoordinates ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}` : null;
-  const googleMapsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`) : null;
-  const directionsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`) : null;
+  const googleMapsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${provider.name} ${address}`)}`) : null;
+  const directionsUrl = hasValidCoordinates ? getSafeHttpsUrl(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=driving`) : null;
   const hasValidHours = hasValidOpeningHours(provider.opening_hours);
   const categoryTint = getProviderCategoryTint(categoryInfo?.name, colors);
 
@@ -361,14 +361,18 @@ export default function ProviderProfileRoute() {
   if (hasValidCoordinates) {
     actions.push({
       label: 'Directions',
-      onPress: () => { if (directionsUrl) void openExternal(directionsUrl, 'Directions unavailable', `Copy this address into your maps app:\n${address || coordinateLabel}`); },
+      onPress: () => {
+        const fallback = () => { if (directionsUrl) void openExternal(directionsUrl, 'Directions unavailable', `Copy this address into your maps app:\n${address || coordinateLabel}`); };
+        if (Platform.OS === 'android') void Linking.openURL(`google.navigation:q=${latitude},${longitude}`).catch(fallback);
+        else fallback();
+      },
       icon: 'navigate-outline',
     });
   }
-  if (googleMapsUrl) actions.push({ label: 'Google Maps', onPress: () => { void openExternal(googleMapsUrl, 'Google Maps unavailable', `Copy this address into your maps app:\n${address || coordinateLabel}`); }, icon: 'map-outline' });
+  if (googleMapsUrl) actions.push({ label: 'View Place', onPress: () => { void openExternal(googleMapsUrl, 'Google Maps unavailable', `Copy this address into your maps app:\n${address || coordinateLabel}`); }, icon: 'map-outline' });
 
-  const stickyActions = actions.filter(({ label }) => ['Call', 'Directions', 'Google Maps'].includes(label));
-  const contentActions = actions.filter(({ label }) => !['Call', 'Directions', 'Google Maps'].includes(label));
+  const stickyActions = actions.filter(({ label }) => ['Call', 'Directions', 'View Place'].includes(label));
+  const contentActions = actions.filter(({ label }) => !['Call', 'Directions', 'View Place'].includes(label));
 
   return (
     <Screen contentStyle={styles.screenContent}>

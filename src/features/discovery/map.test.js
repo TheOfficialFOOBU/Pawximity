@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals';
-import { filterMappedProviders, getMapFallbackReason, getNearestMappedProviders, getProviderBounds, getResultsForMode } from './map.ts';
+import { filterMappedProviders, getMapFallbackReason, getNearestMappedProviders, getProviderBounds, getProvidersNearestTo, getResultsForMode } from './map.ts';
 
 const provider = (id, latitude, longitude) => ({ id, latitude, longitude });
 
@@ -31,6 +31,11 @@ test('nearest mapped providers are ordered by distance and exclude invalid coord
   const rows = [provider('far', 14.7, 121), provider('missing', null, null), provider('near', 14.6005, 120.9842)];
   expect(getNearestMappedProviders(rows, { latitude: 14.5995, longitude: 120.9842 }).map(({ id }) => id)).toEqual(['near', 'far']);
   expect(rows.map(({ id }) => id)).toEqual(['far', 'missing', 'near']);
+});
+
+test('selecting a map pin orders the deck by proximity to that provider', () => {
+  const rows = [provider('far', 14.8, 121), provider('selected', 14.6, 121), provider('near', 14.601, 121), provider('middle', 14.65, 121)];
+  expect(getProvidersNearestTo(rows, 'selected').map(({ id }) => id)).toEqual(['selected', 'near', 'middle', 'far']);
 });
 
 test('map bounds cover only valid mapped providers', () => {

@@ -2,6 +2,11 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Alert } from 'react-native';
 
 export type UserCoordinates = { latitude: number; longitude: number; placeLabel?: string };
+export function getCoordinateBounds(origin: UserCoordinates, radiusKm: number) {
+  const latitudeDelta = radiusKm / 111;
+  const longitudeDelta = radiusKm / (111 * Math.max(0.1, Math.cos(origin.latitude * Math.PI / 180)));
+  return { minLatitude: origin.latitude - latitudeDelta, maxLatitude: origin.latitude + latitudeDelta, minLongitude: origin.longitude - longitudeDelta, maxLongitude: origin.longitude + longitudeDelta };
+}
 type ExpoLocationModule = {
   getForegroundPermissionsAsync(): Promise<{ status: string; canAskAgain?: boolean }>;
   requestForegroundPermissionsAsync(): Promise<{ status: string }>;

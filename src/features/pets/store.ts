@@ -203,6 +203,10 @@ export async function listCareReminders(petId?: string): Promise<CareReminder[]>
   return rows.map(reminderFromRow);
 }
 
+export async function clearCompletedCareReminders(): Promise<void> {
+  await (await getDatabase()).runAsync('DELETE FROM care_reminders WHERE completed_at IS NOT NULL');
+}
+
 export async function createCareReminder(input: CareReminderInput): Promise<CareReminder> {
   validateReminder(input);
   const reminder: CareReminder = {

@@ -20,7 +20,7 @@ import {
   View,
 } from 'react-native';
 
-import { completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, setCareReminderNotificationId, updateCareReminder, updatePet, type CareReminder, type CareReminderInput, type PetProfile, type PetProfileInput, type PetSpecies, type ReminderCategory } from '@/features/pets/store';
+import { clearCompletedCareReminders, completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, setCareReminderNotificationId, updateCareReminder, updatePet, type CareReminder, type CareReminderInput, type PetProfile, type PetProfileInput, type PetSpecies, type ReminderCategory } from '@/features/pets/store';
 import { cancelCareReminderNotification, scheduleCareReminder } from '@/features/pets/notifications';
 import { getBackupUser } from '@/features/sync/backup';
 import { borders, fonts, radii, spacing, typography } from '@/shared/theme/tokens';
@@ -254,6 +254,11 @@ export default function PetsScreen() {
     }
   }, [pets, refresh]);
 
+  const clearCareHistory = useCallback(() => Alert.alert('Clear care history?', 'Completed reminders will be removed from this device.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Clear history', style: 'destructive', onPress: () => { void clearCompletedCareReminders().then(refresh).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Unable to clear care history.')); } },
+  ]), [refresh]);
+
   const confirmRemove = useCallback((pet: PetProfile) => {
     Alert.alert('Remove pet profile?', `${pet.name}’s profile will be deleted from this device.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -390,6 +395,25 @@ export default function PetsScreen() {
         ) : null}
           </>
         )}
+        ListFooterComponent={careReminders.some(({ completedAt }) => completedAt) ? (
+          <View style={styles.historySection}>
+            <View style={styles.reminderHeader}>
+              <Text accessibilityRole="header" style={styles.reminderHeading}>Care History</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Clear completed care history" onPress={clearCareHistory} style={({ pressed }) => [styles.addReminderButton, pressed && styles.pressed]}>
+                <Text style={[styles.addReminderLabel, { color: colors.error }]}>Clear history</Text>
+              </Pressable>
+            </View>
+            {careReminders.filter(({ completedAt }) => completedAt).sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')).map((reminder) => (
+              <View key={reminder.id} style={styles.historyItem}>
+                <View style={styles.reminderInfo}>
+                  <Text style={styles.reminderTitle}>{reminder.title}</Text>
+                  <Text style={styles.reminderMeta}>{pets.find(({ id }) => id === reminder.petId)?.name ?? 'Pet'} · Completed {formatReminderDate((reminder.completedAt ?? '').slice(0, 10))}</Text>
+                </View>
+                <Ionicons accessible={false} importantForAccessibility="no" name="checkmark-circle" size={20} color={colors.success} />
+              </View>
+            ))}
+          </View>
+        ) : undefined}
       />
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
         <View style={styles.modalBackdrop}>
@@ -573,6 +597,8 @@ return StyleSheet.create({
   notesLabel: { ...typography.caption, color: colors.textSecondary, letterSpacing: 0.5 },
   notesText: { ...typography.bodySmall, color: colors.textPrimary },
   reminderSection: { gap: spacing.md, paddingTop: spacing.md },
+  historySection: { gap: spacing.sm, paddingTop: spacing.md },
+  historyItem: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.md },
   reminderHeader: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingVertical: spacing.xs },
   reminderHeading: { ...typography.h3, color: colors.textPrimary },
   addReminderButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.md },

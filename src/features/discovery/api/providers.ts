@@ -9,6 +9,7 @@ import type {
   PublicEmergencyEntry,
 } from './types';
 import { getProviderAreaFilter } from '../area-filter';
+import { getCoordinateBounds, getDistanceKm, type UserCoordinates } from '@/shared/utils/user-location';
 export { getProviderAreaFilter } from '../area-filter';
 
 type ListPublishedProvidersParams = {
@@ -19,6 +20,27 @@ type ListPublishedProvidersParams = {
 };
 
 export const PROVIDER_PAGE_SIZE = 60;
+
+export async function listNearbyProviders(origin: UserCoordinates, categoryId?: string): Promise<ApiResult<PublishedProvider[]>> {
+  const categoryIds = categoryId
+    ? serviceCategories.find(({ id }) => id === categoryId)?.providerCategoryIds ?? []
+    : activeProviderCategoryIds;
+  const radii = [5, 10, 25, 50, 100, 250, 500];
+  for (const radius of radii) {
+    const bounds = getCoordinateBounds(origin, radius);
+    const { data, error } = await supabase.from('public_providers').select('*').in('category_id', [...categoryIds])
+      .gte('latitude', bounds.minLatitude).lte('latitude', bounds.maxLatitude)
+      .gte('longitude', bounds.minLongitude).lte('longitude', bounds.maxLongitude)
+      .range(0, PROVIDER_PAGE_SIZE - 1);
+    if (error) return { data: null, error: error.message };
+    const nearby = ((data ?? []) as PublishedProvider[]).filter((provider): provider is PublishedProvider & { latitude: number; longitude: number } =>
+      typeof provider.latitude === 'number' && typeof provider.longitude === 'number'
+      && getDistanceKm(origin, { latitude: provider.latitude, longitude: provider.longitude }) <= radius,
+    ).sort((a, b) => getDistanceKm(origin, a) - getDistanceKm(origin, b));
+    if (nearby.length >= 6 || radius === radii[radii.length - 1]) return { data: nearby, error: null };
+  }
+  return { data: [], error: null };
+}
 
 async function listEmergencyDirectory(key: string, view: string): Promise<ApiResult<PublicEmergencyEntry[]>> {
   try {

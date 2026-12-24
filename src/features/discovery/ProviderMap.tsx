@@ -5,7 +5,7 @@ import { Dimensions, FlatList, Linking, PixelRatio, Pressable, StyleSheet, Text,
 
 import { getServiceCategory } from '@/constants/service-categories';
 import type { MappedProvider } from '@/features/discovery/map';
-import { getMapFallbackReason, getProviderBounds } from '@/features/discovery/map';
+import { getMapFallbackReason, getProviderBounds, getProvidersNearestTo } from '@/features/discovery/map';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
 import { fonts, iconSizes, radii, spacing, typography } from '@/shared/theme/tokens';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
@@ -37,6 +37,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
   const selectedProvider = providers.find(({ id }) => id === selectedProviderId) ?? providers[0] ?? null;
+  const deckProviders = useMemo(() => selectedProviderId ? getProvidersNearestTo(providers, selectedProviderId) : providers, [providers, selectedProviderId]);
   const deck = useRef<FlatList<MappedProvider>>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const [mapLoadCount, setMapLoadCount] = useState(0);
@@ -75,8 +76,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
     if (provider) {
       void lightImpact();
       setSelectedProviderId(provider.id);
-      const index = providers.findIndex(({ id }) => id === provider.id);
-      if (index >= 0) deck.current?.scrollToIndex({ index, animated: true });
+      deck.current?.scrollToOffset({ offset: 0, animated: true });
     }
   }
 
@@ -177,7 +177,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
       {providers.length ? (
         <FlatList
           ref={deck}
-          data={providers}
+          data={deckProviders}
           horizontal
           pagingEnabled
           snapToInterval={deckItemInterval}
@@ -188,7 +188,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
           keyExtractor={(provider) => provider.id}
           style={[styles.deck, { bottom: bottomInset + 88, height: largeText ? 216 : 144 }]}
           onMomentumScrollEnd={(event) => {
-            const provider = providers[Math.round(event.nativeEvent.contentOffset.x / deckItemInterval)];
+            const provider = deckProviders[Math.round(event.nativeEvent.contentOffset.x / deckItemInterval)];
             if (provider) setSelectedProviderId(provider.id);
           }}
           getItemLayout={(_, index) => {
