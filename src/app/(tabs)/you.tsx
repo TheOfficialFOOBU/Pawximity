@@ -14,6 +14,7 @@ import { fonts, radii, spacing, typography } from '@/shared/theme/tokens';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import { Button } from '@/shared/ui/Button';
 import { Screen } from '@/shared/ui/Screen';
+import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
 import { OptionalPhotoControl } from '@/shared/ui/OptionalPhotoControl';
 import { OwnerPortrait } from '@/shared/ui/IllustratedPlaceholders';
 import { PawximityBrand } from '@/shared/ui/PawximityBrand';
@@ -55,6 +56,7 @@ export default function YouScreen() {
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
+  const { bottomNavClearance } = useResponsiveLayout();
   const { legal } = useLocalSearchParams<{ legal?: 'terms' | 'privacy' }>();
   const { refresh: refreshSavedProviders } = useSavedProviders();
   const [area, setArea] = useState('All Philippines');
@@ -259,7 +261,7 @@ export default function YouScreen() {
 
   return (
     <Screen contentStyle={styles.screenContent}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, bottomNavClearance) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.profileHero}>
           <Text accessibilityRole="header" style={styles.screenTitle}>You</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Edit profile and photo" onPress={() => setProfileOpen(true)} style={styles.avatarButton}>
@@ -429,7 +431,7 @@ function SheetHeader({ title, onClose }: { title: string; onClose: () => void })
 function createStyles({ colors, shadows, overlays }: AppTheme) {
 return StyleSheet.create({
   screenContent: { paddingTop: 0 },
-  content: { flexGrow: 1, gap: spacing.lg, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  content: { flexGrow: 1, gap: spacing.lg, paddingTop: spacing.sm },
   brandFooter: { alignSelf: 'center', marginTop: 'auto', paddingTop: spacing.md, opacity: 0.78 },
   profileHero: { alignItems: 'center', gap: spacing.md, paddingBottom: spacing.md },
   screenTitle: { ...typography.h2, color: colors.textPrimary, alignSelf: 'flex-start' },

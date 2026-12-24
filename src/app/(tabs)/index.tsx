@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
 import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
 import { LinearGradient as ExpoGradient } from 'expo-linear-gradient';
 import { router, useIsFocused } from 'expo-router';
@@ -27,6 +26,7 @@ import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
 import { SkeletonPulse } from '@/shared/ui/SkeletonPulse';
 import { Button } from '@/shared/ui/Button';
 import { PawximityBrand } from '@/shared/ui/PawximityBrand';
+import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
 import { mediumImpact } from '@/shared/utils/haptics';
 import { formatDistanceKm, getDistanceKm, requestForegroundLocation, type UserCoordinates } from '@/shared/utils/user-location';
 
@@ -37,6 +37,7 @@ export default function DiscoverScreen() {
   const colors = theme.colors;
   const scheme = theme.scheme;
   const insets = useSafeAreaInsets();
+  const { isCompact, isTablet, width, bottomNavClearance } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const reduceMotion = useReducedMotion();
   const isFocused = useIsFocused();
@@ -124,7 +125,7 @@ export default function DiscoverScreen() {
 
   return (
     <Screen edges={['left', 'right']} contentStyle={styles.screenContent}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom + 116 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.xs, paddingBottom: bottomNavClearance }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View pointerEvents="none" style={[styles.radarBackground, { top: -insets.top - spacing.xs }]}>
             {mapTilerKey && radarInitialViewState && !radarMapFailed ? (
@@ -157,15 +158,15 @@ export default function DiscoverScreen() {
               </Map>
             ) : null}
           </View>
-        <View style={styles.brandHeader}>
+        <View style={[styles.brandHeader, { paddingHorizontal: isCompact ? 14 : isTablet ? 32 : 20 }]}>
           <PawximityBrand />
           <Pressable accessibilityRole="button" accessibilityLabel={`Choose area. Current area: ${userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaPill, pressed && styles.pressed]}>
             <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
-            <Text numberOfLines={1} style={styles.areaLabel}>{userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.areaLabel}>{userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}</Text>
             <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.textSecondary} />
           </Pressable>
         </View>
-        <AnimatedEntry style={styles.radarCanvas}>
+        <AnimatedEntry style={[styles.radarCanvas, { height: isCompact ? 208 : isTablet ? 280 : 238 }]}>
           <View style={styles.radarFrame}>
             {!mapTilerKey || !radarInitialViewState || radarMapFailed ? <View style={styles.radarFallback}>
               <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={36} color={colors.primary} />
@@ -180,12 +181,12 @@ export default function DiscoverScreen() {
             <ExpoGradient pointerEvents="none" colors={scheme === 'light' ? ['rgba(247,246,242,0)', 'rgba(247,246,242,0.92)', colors.background] : ['rgba(11, 23, 21, 0.02)', 'rgba(11, 23, 21, 0.5)', 'rgba(11, 23, 21, 0.94)', colors.background]} locations={scheme === 'light' ? [0, 0.55, 1] : [0, 0.42, 0.72, 1]} style={[styles.radarScrim, { bottom: -1 }]} />
             <View style={styles.radarControls}>
               <SpringPressable accessibilityRole="button" accessibilityLabel={`Open full map for ${area}`} onPress={() => openResults(userLocation ? { location: area, view: 'map', nearMe: 'true' } : { location: area, view: 'map' })} style={styles.mapOpenHitArea}>
-                <BlurView intensity={48} tint={scheme === 'dark' ? 'dark' : 'light'} style={styles.mapOpenGlass}>
+                <View style={styles.mapOpenGlass}>
                   <View style={styles.mapOpenButton}>
                     <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={iconSizes.sm} color={colors.primary} />
-                    <Text numberOfLines={1} style={styles.mapOpenLabel}>Full Map</Text>
+                    <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.mapOpenLabel}>Full Map</Text>
                   </View>
-                </BlurView>
+                </View>
               </SpringPressable>
             </View>
             <View style={styles.radarCaption}>
@@ -198,15 +199,15 @@ export default function DiscoverScreen() {
         <AreaPicker visible={areaOpen} selectedArea={area} onClose={() => setAreaOpen(false)} onSelect={(nextArea) => { void selectArea(nextArea); setUserLocation(null); setLocationUnavailable(false); setAreaOpen(false); }} onNearMe={() => { void findNearestCare(); }} />
 
         <View style={styles.searchSection}>
-          <BlurView intensity={35} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={styles.searchGlass}>
+          <View style={styles.searchGlass}>
             <SearchField style={styles.searchInside} accessibilityLabel="Search vets, grooming, and more" onChangeText={setQuery} onSubmitEditing={() => openResults({ query: query.trim(), location: area })} placeholder="Search vets, grooming, and more" showLeadingIcon elevated value={query} />
             <Pressable accessibilityRole="button" accessibilityLabel={userLocation ? 'Refresh nearby results' : 'Enable Near me'} onPress={() => { void findNearestCare(); }} style={({ pressed }) => [styles.quickLocate, pressed && styles.pressed]}>
               <Ionicons accessible={false} importantForAccessibility="no" name="navigate-outline" size={20} color={colors.primary} />
             </Pressable>
-          </BlurView>
+          </View>
         </View>
 
-        <View style={styles.categoryRail}>
+        <View style={[styles.categoryRail, { gap: isCompact ? spacing.xs : spacing.sm, paddingHorizontal: isCompact ? 14 : isTablet ? 32 : 20 }]}>
           {serviceCategories.map((category) => {
             const tint = getProviderCategoryTint(category.name, colors);
             const label = ({ veterinary: 'Vet', grooming: 'Grooming', 'pet-pharmacy': 'Pharmacy', 'boarding-daycare': 'Boarding' } as const)[category.id];
@@ -229,7 +230,7 @@ export default function DiscoverScreen() {
               <Text numberOfLines={1} style={styles.proximitySubtitle}>{closestProvider && closestDistanceLabel ? `${closestProvider.name} · ${closestDistanceLabel}` : locationUnavailable ? 'Location unavailable. Try again.' : userLocation ? `No mapped providers in ${area}` : 'Find care around your current location'}</Text>
             </View>
           </View>
-          {closestProvider && closestDistanceLabel ? <Pressable accessibilityRole="button" accessibilityLabel={`Directions to ${closestProvider.name}`} onPress={() => { const address = [closestProvider.address_line, closestProvider.barangay, closestProvider.city_municipality].filter(Boolean).join(', '); const destination = address || `${closestProvider.latitude},${closestProvider.longitude}`; void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`).catch(() => undefined); }} style={({ pressed }) => [styles.proximityAction, pressed && styles.pressed]}><Ionicons accessible={false} importantForAccessibility="no" name="navigate-outline" size={18} color={colors.primary} /><Text style={styles.proximityActionText}>Directions</Text></Pressable> : !userLocation ? <Pressable accessibilityRole="button" accessibilityLabel="Enable Near me" onPress={() => { void findNearestCare(); }} style={({ pressed }) => [styles.proximityAction, pressed && styles.pressed]}><Text style={styles.proximityActionText}>Enable Near me</Text></Pressable> : null}
+          {closestProvider && closestDistanceLabel ? <Pressable accessibilityRole="button" accessibilityLabel={`Directions to ${closestProvider.name}`} onPress={() => { const address = [closestProvider.address_line, closestProvider.barangay, closestProvider.city_municipality].filter(Boolean).join(', '); const destination = address || `${closestProvider.latitude},${closestProvider.longitude}`; void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`).catch(() => undefined); }} style={({ pressed }) => [styles.proximityAction, pressed && styles.pressed]}><Ionicons accessible={false} importantForAccessibility="no" name="navigate-outline" size={18} color={colors.primary} /><Text maxFontSizeMultiplier={1.35} style={styles.proximityActionText}>Directions</Text></Pressable> : !userLocation ? <Pressable accessibilityRole="button" accessibilityLabel="Enable Near me" onPress={() => { void findNearestCare(); }} style={({ pressed }) => [styles.proximityAction, pressed && styles.pressed]}><Text maxFontSizeMultiplier={1.35} style={styles.proximityActionText}>Enable Near me</Text></Pressable> : null}
         </View>
 
         {featured.length || featuredLoading ? (
@@ -243,7 +244,7 @@ export default function DiscoverScreen() {
                 const location = [provider.address_line, provider.barangay, provider.city_municipality, provider.province_or_region]
                   .filter((value, index, all) => value && all.indexOf(value) === index).join(', ') || provider.metro_manila_area || 'Philippines';
                 return (
-                  <LuminousSurface key={provider.id} style={styles.featuredCard}>
+                  <LuminousSurface key={provider.id} style={[styles.featuredCard, { width: isCompact ? Math.min(248, width * 0.72) : isTablet ? 280 : 264 }]}>
                     <View style={styles.featuredTopRow}>
                       <View style={[styles.featuredIcon, { backgroundColor: tint[0] }]}><Ionicons accessible={false} importantForAccessibility="no" name={(category?.icon ?? 'paw-outline') as IconName} size={20} color={tint[1]} /></View>
                       <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />

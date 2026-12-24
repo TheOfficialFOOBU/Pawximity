@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -48,12 +47,14 @@ import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 import { formatDistanceKm, getDistanceKm, requestForegroundLocation, type UserCoordinates } from '@/shared/utils/user-location';
 import { CommunityProviderSuggestionSheet } from '@/features/discovery/CommunityProviderSuggestionSheet';
 import { Button } from '@/shared/ui/Button';
+import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
 
 export default function ResultsRoute() {
   const theme = useAppTheme();
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
+  const { isTablet, horizontalPadding, bottomNavClearance } = useResponsiveLayout();
   const { isSaved, toggle } = useSavedProviders();
   const { area: savedArea, selectArea } = useSelectedArea();
   const { query: routeQuery, category, location, pathway, view, nearMe } = useLocalSearchParams<{
@@ -267,6 +268,7 @@ export default function ResultsRoute() {
     const categoryInfo = getServiceCategory(item.category_id);
     return (
       <ProviderRow
+        style={isTablet ? { flex: 1 } : undefined}
         key={item.id}
         name={item.name}
         serviceLabel={categoryInfo?.name ?? undefined}
@@ -286,7 +288,7 @@ export default function ResultsRoute() {
         onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: item.slug } })}
       />
     );
-  }, [isSaved, pathway, providerServices, toggle, userLocation]);
+  }, [isSaved, isTablet, pathway, providerServices, toggle, userLocation]);
 
   const activeArea = userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : location ?? savedArea;
   const listHeader = (
@@ -301,7 +303,7 @@ export default function ResultsRoute() {
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Change area. Current area: ${activeArea}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaButton, pressed && styles.pressed]}>
           <Ionicons accessible={false} name="location-outline" size={iconSizes.sm} color={colors.primary} />
-          <Text style={styles.areaLabel}>{activeArea}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.areaLabel}>{activeArea}</Text>
           <Ionicons accessible={false} name="chevron-down" size={iconSizes.sm} color={colors.primary} />
         </Pressable>
       </View>
@@ -407,7 +409,7 @@ export default function ResultsRoute() {
 
   if (!pathway && viewMode === 'map') {
     return (
-      <Screen edges={[]} contentStyle={styles.mapScreenContent}>
+      <Screen edges={[]} fullWidth contentStyle={styles.mapScreenContent}>
         <View style={styles.mapResults}>
           <ProviderMap
             providers={mappedProviders}
@@ -422,7 +424,7 @@ export default function ResultsRoute() {
             onOpenProvider={(provider) => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })}
           />
           <View pointerEvents="box-none" style={[styles.mapOverlay, { paddingTop: insets.top + spacing.sm }]}>
-            <BlurView intensity={48} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={styles.mapTopBar}>
+            <View style={styles.mapTopBar}>
               <Pressable accessibilityRole="button" accessibilityLabel="Back to Discover" onPress={() => {
                 if (router.canGoBack()) router.back();
                 else router.replace('/');
@@ -439,7 +441,7 @@ export default function ResultsRoute() {
                   </Pressable>
                 ))}
               </View>
-            </BlurView>
+            </View>
             <View style={styles.mapFilterRow}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mapFilterViewport} contentContainerStyle={styles.mapFilterScroll}>
                 {[
@@ -447,7 +449,7 @@ export default function ResultsRoute() {
                 ].map(([label, value]) => {
                 const selected = (category ?? '') === (value ?? '');
                 return <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label} category`} accessibilityState={{ selected }} onPress={() => router.setParams({ category: value || undefined })} style={[styles.mapCategoryChip, selected && styles.mapCategorySelected]}>
-                  <Text style={[styles.mapCategoryLabel, selected && styles.mapCategorySelectedLabel]}>{label}</Text>
+                  <Text maxFontSizeMultiplier={1.35} style={[styles.mapCategoryLabel, selected && styles.mapCategorySelectedLabel]}>{label}</Text>
                 </Pressable>;
                 })}
                 <Pressable accessibilityRole="button" accessibilityLabel={`Change area. Current area: ${activeArea}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={styles.mapAreaButton}>
@@ -467,13 +469,16 @@ export default function ResultsRoute() {
   return (
     <Screen contentStyle={styles.screenContent}>
       <FlatList
+        key={isTablet && !pathway ? 'provider-grid' : 'provider-list'}
+        numColumns={isTablet && !pathway ? 2 : 1}
+        columnWrapperStyle={isTablet && !pathway ? styles.providerColumns : undefined}
         data={pathway ? emergencyRows : listProviders}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
         ListFooterComponent={!pathway ? <View style={styles.suggestionFooter}><Button label="Suggest a Missing Shop" variant="secondary" onPress={() => setSuggestionOpen(true)} /></View> : undefined}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding, paddingBottom: bottomNavClearance }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         onEndReached={loadMore}
@@ -545,7 +550,7 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
             style={({ pressed }) => [styles.emergencyButton, styles.callButton, pressed && styles.pressed]}
           >
             <Ionicons accessible={false} importantForAccessibility="no" name="call-outline" size={iconSizes.sm} color={colors.onEmergency} />
-            <Text style={[styles.callButtonLabel, { color: colors.onEmergency }]}>Call</Text>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.callButtonLabel, { color: colors.onEmergency }]}>Call</Text>
           </Pressable>
         ) : null}
         {directionsUrl ? (
@@ -556,7 +561,7 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
             style={({ pressed }) => [styles.emergencyButton, styles.directionsButton, pressed && styles.pressed]}
           >
             <Ionicons accessible={false} importantForAccessibility="no" name="navigate-outline" size={iconSizes.sm} color={colors.emergency} />
-            <Text style={styles.directionsButtonLabel}>Directions</Text>
+            <Text maxFontSizeMultiplier={1.3} style={styles.directionsButtonLabel}>Directions</Text>
           </Pressable>
         ) : null}
       </View>
@@ -575,6 +580,7 @@ return StyleSheet.create({
     paddingBottom: 110,
     gap: spacing.md,
   },
+  providerColumns: { gap: spacing.md },
   suggestionFooter: { paddingTop: spacing.md, paddingBottom: spacing.xl },
   skeletonList: { flex: 1, padding: spacing.lg, gap: spacing.md },
   listHeader: {

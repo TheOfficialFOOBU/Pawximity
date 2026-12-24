@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
-import { BlurView } from 'expo-blur';
 import { Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -25,6 +24,7 @@ import { LoadingState } from '@/shared/ui/LoadingState';
 import { Screen } from '@/shared/ui/Screen';
 import { BookmarkButton } from '@/shared/ui/BookmarkButton';
 import { getProviderCategoryTint } from '@/shared/ui/ProviderRow';
+import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
 import { getProviderLocationLabel } from '@/features/discovery/presentation';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
@@ -92,6 +92,7 @@ export default function ProviderProfileRoute() {
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
+  const { horizontalPadding, bottomNavClearance } = useResponsiveLayout();
   const scrollY = useSharedValue(0);
   const reduceMotion = useReducedMotion();
   const scrollHandler = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
@@ -370,7 +371,7 @@ export default function ProviderProfileRoute() {
   return (
     <Screen contentStyle={styles.screenContent}>
       <Animated.ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding, paddingBottom: Math.max(164, bottomNavClearance + 64) }]}
         keyboardShouldPersistTaps="handled"
         onScroll={scrollHandler}
         scrollEventThrottle={16}
@@ -386,7 +387,6 @@ export default function ProviderProfileRoute() {
                 onDidFinishLoadingMap={() => setProfileMapLoaded(true)}
                 onDidFailLoadingMap={() => setProfileMapFailed(true)}
                 attributionPosition={{ bottom: 4, right: 4 }}
-                logoPosition={{ bottom: 4, left: 4 }}
                 dragPan={false}
                 touchZoom={false}
                 doubleTapZoom={false}
@@ -394,6 +394,7 @@ export default function ProviderProfileRoute() {
                 touchRotate={false}
                 touchPitch={false}
                 compass={false}
+                logoPosition={{ bottom: 4, left: 4 }}
                 scaleBar={false}
                 style={styles.mapHeader}
               >
@@ -423,12 +424,12 @@ export default function ProviderProfileRoute() {
             )}
             {profileMapFailed ? <View accessibilityLiveRegion="polite" style={styles.mapOfflineNotice}><Text style={styles.mapOfflineLabel}>Offline: map unavailable. Provider details remain available.</Text><Button label="Try map again" onPress={() => { setProfileMapFailed(false); setProfileMapLoaded(false); setProfileMapRetryKey((key) => key + 1); }} /></View> : null}
             <View style={[styles.mapPills, { top: insets.top + spacing.sm }]}>
-              <BlurView intensity={45} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.mapPill, { backgroundColor: theme.scheme === 'dark' ? 'rgba(19,36,33,0.94)' : 'rgba(255,255,255,0.94)' }]}>
+              <View style={[styles.mapPill, { backgroundColor: colors.surface }]}>
                 <IconButton accessibilityLabel="Back to results" icon="chevron-back" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }} />
-              </BlurView>
-              <BlurView intensity={45} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.mapPill, { backgroundColor: theme.scheme === 'dark' ? 'rgba(19,36,33,0.94)' : 'rgba(255,255,255,0.94)' }]}>
+              </View>
+              <View style={[styles.mapPill, { backgroundColor: colors.surface }]}>
                 <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />
-              </BlurView>
+              </View>
             </View>
           </Animated.View>
           <View style={styles.profileTitleRow}>
@@ -676,7 +677,7 @@ export default function ProviderProfileRoute() {
         </View>
       </Modal>
       {stickyActions.length > 0 ? (
-        <BlurView intensity={48} tint={theme.scheme === 'dark' ? 'dark' : 'light'} style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <View style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
           {stickyActions.map((action) => (
             <Pressable
               key={action.label}
@@ -686,10 +687,10 @@ export default function ProviderProfileRoute() {
               style={({ pressed }) => [styles.stickyAction, action.label === 'Call' ? styles.stickyPrimary : styles.stickySecondary, pressed && styles.actionPressed]}
             >
               <Ionicons accessible={false} name={action.icon} size={iconSizes.md} color={action.label === 'Call' ? colors.onPrimary : colors.primary} />
-              <Text style={action.label === 'Call' ? styles.stickyPrimaryLabel : styles.stickySecondaryLabel}>{action.label}</Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={action.label === 'Call' ? styles.stickyPrimaryLabel : styles.stickySecondaryLabel}>{action.label}</Text>
             </Pressable>
           ))}
-        </BlurView>
+        </View>
       ) : null}
     </Screen>
   );
@@ -702,7 +703,7 @@ return StyleSheet.create({
     paddingHorizontal: 0,
   },
   content: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 0,
     paddingBottom: 164,
     gap: spacing.lg,
   },

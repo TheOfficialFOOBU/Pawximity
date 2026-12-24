@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getServiceCategory } from '@/constants/service-categories';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
@@ -14,9 +13,10 @@ import { ProviderRow } from '@/shared/ui/ProviderRow';
 import { Screen } from '@/shared/ui/Screen';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import type { PublishedProvider } from '@/features/discovery/api/types';
+import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
 
 export default function SavedScreen() {
-  const insets = useSafeAreaInsets();
+  const { isTablet, horizontalPadding, bottomNavClearance } = useResponsiveLayout();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const { providers, loading, error, isSaved, toggle, refresh } = useSavedProviders();
 
@@ -33,6 +33,7 @@ export default function SavedScreen() {
       .join(', ') || item.metro_manila_area || undefined;
     return (
       <ProviderRow
+        style={isTablet ? { flex: 1 } : undefined}
         name={item.name}
         serviceLabel={category?.name}
         categoryIcon={category?.icon}
@@ -43,7 +44,7 @@ export default function SavedScreen() {
         onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: item.slug } })}
       />
     );
-  }, [isSaved, toggle]);
+  }, [isSaved, isTablet, toggle]);
 
   const listEmpty = loading ? <LoadingState message="Loading saved providers..." /> : error ? (
     <ErrorState title="Unable to load saved providers" description={error} onRetry={() => { void refresh(); }} retryLabel="Try again" />
@@ -60,14 +61,17 @@ export default function SavedScreen() {
   );
 
   return (
-    <Screen>
+    <Screen contentStyle={{ paddingHorizontal: 0 }}>
       <FlatList
+        key={isTablet ? 'saved-grid' : 'saved-list'}
+        numColumns={isTablet ? 2 : 1}
+        columnWrapperStyle={isTablet ? styles.columns : undefined}
         data={error ? [] : providers}
         renderItem={renderProvider}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={<ScreenHeader title="Saved" description="Your trusted places, close at hand." />}
         ListEmptyComponent={listEmpty}
-        contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, insets.bottom + 100) }]}
+        contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding, paddingBottom: Math.max(136, bottomNavClearance) }]}
         showsVerticalScrollIndicator={false}
         initialNumToRender={8}
         maxToRenderPerBatch={8}
@@ -88,4 +92,5 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
+  columns: { gap: spacing.md },
 });

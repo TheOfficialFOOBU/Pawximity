@@ -1,25 +1,25 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
-import { useMemo, useRef, type ComponentProps, type ComponentRef, type RefObject } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 
 import { fonts, radii, spacing, touchTarget } from '@/shared/theme/tokens';
-import { TabBlurTargetContext } from '@/shared/ui/Screen';
 import { useAppTheme, type AppTheme } from '@/shared/theme/ThemeProvider';
 import { lightImpact } from '@/shared/utils/haptics';
+import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
-type FloatingTabBarProps = BottomTabBarProps & { blurTargetRef: RefObject<ComponentRef<typeof View> | null> };
+type FloatingTabBarProps = BottomTabBarProps;
 
 function TabBarIcon({ color, name, size }: { color: ColorValue; name: IconName; size: number }) {
   const theme = useAppTheme();
   return <Ionicons accessible={false} importantForAccessibility="no" name={name} size={size} color={typeof color === 'string' ? color : theme.colors.surface} />;
 }
 
-function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetRef }: FloatingTabBarProps) {
+function FloatingTabBar({ state, descriptors, navigateToTab, insets }: FloatingTabBarProps) {
   const theme = useAppTheme();
+  const { isCompact, horizontalPadding } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tabs = state.routes.map((route, index) => {
     const focused = state.index === index;
@@ -40,35 +40,21 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets, blurTargetR
         style={({ pressed }) => [styles.tab, focused && styles.activeTab, pressed && styles.tabPressed]}
       >
         {icon}
-        <Text numberOfLines={1} style={[styles.tabLabel, focused && styles.activeTabLabel]}>{label}</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.tabLabel, { fontSize: isCompact ? 11 : 12 }, focused && styles.activeTabLabel]}>{label}</Text>
       </Pressable>
     );
   });
-  const style = [styles.tabBar, theme.scheme === 'dark' && styles.darkTabBar, { bottom: insets.bottom + 12 }];
+  const style = [styles.tabBar, theme.scheme === 'dark' && styles.darkTabBar, { bottom: insets.bottom + 12, left: horizontalPadding, right: horizontalPadding, maxWidth: isCompact ? undefined : 680, alignSelf: 'center' as const }];
 
-  return theme.scheme === 'dark' ? (
-    <View style={style}>{tabs}</View>
-  ) : (
-    <BlurView
-      blurTarget={blurTargetRef}
-      blurMethod="dimezisBlurViewSdk31Plus"
-      intensity={50}
-      style={style}
-      tint="light"
-    >
-      {tabs}
-    </BlurView>
-  );
+  return <View style={style}>{tabs}</View>;
 }
 
 export default function TabsLayout() {
-  const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
   const theme = useAppTheme();
 
   return (
-    <TabBlurTargetContext.Provider value={blurTargetRef}>
       <Tabs
-        tabBar={(props) => <FloatingTabBar {...props} blurTargetRef={blurTargetRef} />}
+        tabBar={(props) => <FloatingTabBar {...props} />}
         screenOptions={{
           headerShown: false,
           tabBarHideOnKeyboard: true,
@@ -108,7 +94,6 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-    </TabBlurTargetContext.Provider>
   );
 }
 
