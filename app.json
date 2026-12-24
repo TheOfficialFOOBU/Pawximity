@@ -41,6 +41,7 @@
       ]
     },
     "plugins": [
+      "./plugins/withWindowsCmakeFix",
       "expo-router",
       [
         "expo-splash-screen",
