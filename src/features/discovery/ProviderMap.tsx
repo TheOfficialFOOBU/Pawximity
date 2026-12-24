@@ -65,7 +65,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
   }) : null, [userLocation]);
 
   async function onFeaturePress(event: { nativeEvent: PressEventWithFeatures }) {
-    const feature = event.nativeEvent.features[0];
+    const feature = event.nativeEvent.features.find((candidate) => candidate.properties?.cluster || candidate.properties?.providerId);
     if (!feature) return;
     if (feature.properties?.cluster) {
       const zoom = await source.current?.getClusterExpansionZoom(Number(feature.properties.cluster_id));
@@ -154,7 +154,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
       >
         <Camera ref={camera} initialViewState={initialViewState} />
         <Images images={{ veterinary: require('../../../assets/map/veterinary.png'), grooming: require('../../../assets/map/grooming.png'), pharmacy: require('../../../assets/map/pharmacy.png'), boarding: require('../../../assets/map/boarding.png') }} />
-        <GeoJSONSource ref={source} id="providers" data={featureCollection} cluster clusterRadius={44} clusterMaxZoom={14} onPress={(event) => { void onFeaturePress(event).catch(() => undefined); }}>
+        <GeoJSONSource ref={source} id="providers" data={featureCollection} hitbox={{ top: 22, right: 22, bottom: 22, left: 22 }} cluster clusterRadius={44} clusterMaxZoom={14} onPress={(event) => { void onFeaturePress(event).catch(() => undefined); }}>
           <Layer type="circle" id="selected-halo" filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'selected'], true]]} style={{ circleRadius: 25, circleColor: colors.primary, circleOpacity: 0.12, circleStrokeWidth: 3, circleStrokeColor: colors.surface }} />
           <Layer type="circle" id="provider-pins" filter={['!', ['has', 'point_count']]} style={{ circleRadius: 16, circleColor: ['match', ['get', 'categoryId'], 'grooming', '#C27803', 'pet-pharmacy', '#2563EB', 'boarding-daycare', '#0D9488', '#0F766E'], circleStrokeWidth: 2, circleStrokeColor: theme.scheme === 'dark' ? '#0B1715' : '#FFFFFF' }} />
           <Layer type="symbol" id="provider-category-icons" filter={['!', ['has', 'point_count']]} style={{ iconImage: ['match', ['get', 'categoryId'], 'grooming', 'grooming', 'pet-pharmacy', 'pharmacy', 'boarding-daycare', 'boarding', 'veterinary'], iconSize: 0.72 }} />

@@ -12,6 +12,7 @@ function mockView(data) {
   const query = {
     select: jest.fn(() => query),
     order: jest.fn(() => query),
+    range: jest.fn(() => query),
     then: (resolve) => resolve({ data, error: null }),
   };
   mockFrom.mockReturnValue(query);
@@ -69,7 +70,7 @@ test('unknown emergency pathway returns empty without querying a view or provide
 });
 
 test('offline emergency directory returns saved contacts without claiming cached hours are current', async () => {
-  const query = { select: jest.fn(() => query), order: jest.fn(() => query), then: (resolve) => resolve({ data: null, error: { message: 'offline' } }) };
+  const query = { select: jest.fn(() => query), order: jest.fn(() => query), range: jest.fn(() => query), then: (resolve) => resolve({ data: null, error: { message: 'offline' } }) };
   mockFrom.mockReturnValue(query);
   mockCachedEmergencyEntries = { entries_json: JSON.stringify([{ id: 'vet-1', name: 'Saved clinic', is_24_7: true }]) };
 

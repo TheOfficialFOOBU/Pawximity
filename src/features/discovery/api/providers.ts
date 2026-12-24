@@ -10,6 +10,7 @@ import type {
 } from './types';
 import { getProviderAreaFilter } from '../area-filter';
 import { getCoordinateBounds, getDistanceKm, type UserCoordinates } from '@/shared/utils/user-location';
+import { isNonPetGroomingFalsePositive } from '../search';
 export { getProviderAreaFilter } from '../area-filter';
 
 type ListPublishedProvidersParams = {
@@ -31,9 +32,11 @@ export async function listNearbyProviders(origin: UserCoordinates, categoryId?: 
     const { data, error } = await supabase.from('public_providers').select('*').in('category_id', [...categoryIds])
       .gte('latitude', bounds.minLatitude).lte('latitude', bounds.maxLatitude)
       .gte('longitude', bounds.minLongitude).lte('longitude', bounds.maxLongitude)
-      .range(0, PROVIDER_PAGE_SIZE - 1);
+      .range(0, 9999);
     if (error) return { data: null, error: error.message };
     const nearby = ((data ?? []) as PublishedProvider[]).filter((provider): provider is PublishedProvider & { latitude: number; longitude: number } =>
+      !isNonPetGroomingFalsePositive(provider.name, provider.category_id)
+      &&
       typeof provider.latitude === 'number' && typeof provider.longitude === 'number'
       && getDistanceKm(origin, { latitude: provider.latitude, longitude: provider.longitude }) <= radius,
     ).sort((a, b) => getDistanceKm(origin, a) - getDistanceKm(origin, b));
@@ -44,7 +47,7 @@ export async function listNearbyProviders(origin: UserCoordinates, categoryId?: 
 
 async function listEmergencyDirectory(key: string, view: string): Promise<ApiResult<PublicEmergencyEntry[]>> {
   try {
-    const { data, error } = await supabase.from(view).select('*').order('name', { ascending: true });
+    const { data, error } = await supabase.from(view).select('*').order('name', { ascending: true }).range(0, 9999);
     if (!error) {
       const entries = (data ?? []) as PublicEmergencyEntry[];
       try {
@@ -94,6 +97,7 @@ type ApiResult<T> = {
   data: T | null;
   error: string | null;
   stale?: boolean;
+  hasMore?: boolean;
 };
 
 function toApiResult<T>(
@@ -132,7 +136,8 @@ export async function listPublishedProviders(
 
   const { data, error } = await query;
 
-  return toApiResult<PublishedProvider[]>(data as PublishedProvider[] | null, error);
+  const rows = data as PublishedProvider[] | null;
+  return { ...toApiResult<PublishedProvider[]>(rows?.filter((provider) => !isNonPetGroomingFalsePositive(provider.name, provider.category_id)) ?? null, error), hasMore: (rows?.length ?? 0) === PROVIDER_PAGE_SIZE };
 }
 
 export async function getPublishedProviderBySlug(
@@ -144,7 +149,8 @@ export async function getPublishedProviderBySlug(
     .eq('slug', params.slug)
     .maybeSingle();
 
-  return toApiResult<PublishedProvider>(data as PublishedProvider | null, error);
+  const provider = data as PublishedProvider | null;
+  return toApiResult<PublishedProvider>(provider && !isNonPetGroomingFalsePositive(provider.name, provider.category_id) ? provider : null, error);
 }
 
 export async function getProviderServices(

@@ -31,8 +31,12 @@ export function getNearestMappedProviders(providers: PublishedProvider[], origin
 
 export function getProvidersNearestTo(providers: MappedProvider[], selectedId: string): MappedProvider[] {
   const selected = providers.find(({ id }) => id === selectedId);
-  return selected ? [selected, ...providers.filter(({ id }) => id !== selectedId)
-    .sort((a, b) => getDistanceKm(selected, a) - getDistanceKm(selected, b))] : providers;
+  if (!selected) return providers;
+  const nearest = providers.filter(({ id }) => id !== selectedId)
+    .map((provider) => ({ provider, distance: getDistanceKm(selected, provider) }))
+    .sort((a, b) => a.distance - b.distance);
+  const radius = nearest.filter(({ distance }) => distance <= 5).length >= 2 ? 5 : 10;
+  return [selected, ...nearest.filter(({ distance }) => distance <= radius).map(({ provider }) => provider)];
 }
 
 export function getMapFallbackReason(mapTilerKey: string | undefined, providers: PublishedProvider[]) {

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -58,7 +59,7 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect, onNearMe 
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close area selection" accessibilityRole="button" onPress={close} style={StyleSheet.absoluteFill} />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardAvoiding}>
-        <View accessibilityViewIsModal style={styles.sheet}>
+        <SafeAreaView accessibilityViewIsModal edges={['bottom']} style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.headingRow}>
             <View style={styles.headingCopy}>
@@ -112,7 +113,7 @@ export function AreaPicker({ visible, selectedArea, onClose, onSelect, onNearMe 
               </Pressable>
             ) : null}
           </ScrollView>
-        </View>
+        </SafeAreaView>
         </KeyboardAvoidingView>
       </View>
     </Modal>

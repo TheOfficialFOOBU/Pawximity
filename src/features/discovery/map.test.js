@@ -33,9 +33,10 @@ test('nearest mapped providers are ordered by distance and exclude invalid coord
   expect(rows.map(({ id }) => id)).toEqual(['far', 'missing', 'near']);
 });
 
-test('selecting a map pin orders the deck by proximity to that provider', () => {
-  const rows = [provider('far', 14.8, 121), provider('selected', 14.6, 121), provider('near', 14.601, 121), provider('middle', 14.65, 121)];
-  expect(getProvidersNearestTo(rows, 'selected').map(({ id }) => id)).toEqual(['selected', 'near', 'middle', 'far']);
+test('map deck stays within five kilometres, expanding to ten only when fewer than three clinics exist', () => {
+  const rows = [provider('far', 14.8, 121), provider('selected', 14.6, 121), provider('near', 14.601, 121), provider('nearer', 14.602, 121), provider('middle', 14.65, 121)];
+  expect(getProvidersNearestTo(rows, 'selected').map(({ id }) => id)).toEqual(['selected', 'near', 'nearer']);
+  expect(getProvidersNearestTo([rows[0], rows[1], rows[4]], 'selected').map(({ id }) => id)).toEqual(['selected', 'middle']);
 });
 
 test('map bounds cover only valid mapped providers', () => {

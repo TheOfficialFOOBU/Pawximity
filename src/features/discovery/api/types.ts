@@ -42,6 +42,8 @@ export type PublicEmergencyEntry = {
   barangay: string | null;
   city_municipality: string | null;
   metro_manila_area: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   phone: string | null;
   website: string | null;
   is_24_7?: boolean | null;

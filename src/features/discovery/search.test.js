@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals';
-import { matchesProviderSearch } from './search.ts';
+import { isNonPetGroomingFalsePositive, matchesProviderSearch } from './search.ts';
 
 const provider = {
   name: 'Pawsitive Vet Clinic',
@@ -29,4 +29,10 @@ test('handles blank queries and empty or null searchable fields', () => {
 
   expect(matchesProviderSearch(sparseProvider, undefined, [], '   ')).toBe(true);
   expect(matchesProviderSearch(sparseProvider, undefined, [], 'missing')).toBe(false);
+});
+
+test('excludes non-pet automotive names only from grooming results', () => {
+  expect(isNonPetGroomingFalsePositive('Autostyle Express Carwash', 'grooming')).toBe(true);
+  expect(isNonPetGroomingFalsePositive('Pet Carwash and Grooming', 'grooming')).toBe(false);
+  expect(isNonPetGroomingFalsePositive('Auto Repair', 'veterinary')).toBe(false);
 });

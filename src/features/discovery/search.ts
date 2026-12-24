@@ -7,6 +7,12 @@ type SearchableProvider = {
   postal_code: string | null;
 };
 
+export function isNonPetGroomingFalsePositive(name: string, categoryId: string) {
+  return categoryId === 'grooming'
+    && /car\s*wash|auto\s*detailing|autostyle|motor\s*wash|vulcanizing|auto\s*repair|barbershop/i.test(name)
+    && !/pet|vet|veterinary|dog|cat|animal|fur/i.test(name);
+}
+
 export function matchesProviderSearch(
   provider: SearchableProvider,
   category: string | undefined,

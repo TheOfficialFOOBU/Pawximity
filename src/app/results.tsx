@@ -32,12 +32,11 @@ import {
   getProviderServicesForProviders,
   listPublicEmergencyEntries,
   listPublishedProviders,
-  PROVIDER_PAGE_SIZE,
 } from '@/features/discovery/api/providers';
 import { matchesProviderSearch } from '@/features/discovery/search';
-import { getEmergencyUnavailableCopy } from '@/features/discovery/emergency';
+import { getEmergencyEntriesForArea, getEmergencyUnavailableCopy } from '@/features/discovery/emergency';
 import { useSavedProviders } from '@/features/saved/SavedProvidersContext';
-import { appendUniqueById, hasMorePages } from '@/features/discovery/pagination';
+import { appendUniqueById } from '@/features/discovery/pagination';
 import { useSelectedArea } from '@/features/discovery/useSelectedArea';
 import { AreaPicker } from '@/shared/ui/AreaPicker';
 import { lightImpact } from '@/shared/utils/haptics';
@@ -114,6 +113,7 @@ export default function ResultsRoute() {
 
   function changeArea(area: string) {
     void selectArea(area);
+    setUserLocation(null);
     router.setParams({ location: area });
     setAreaOpen(false);
   }
@@ -162,16 +162,28 @@ export default function ResultsRoute() {
       }
       setLoading(true);
       setError(null);
-      const { data, error: err } = await listPublishedProviders({
+      const { data, error: err, hasMore: firstPageHasMore } = await listPublishedProviders({
         categoryId,
         area: location ?? savedArea,
         pathway,
         page: 0,
       });
       if (!cancelled) {
-        const providerRows = data ?? [];
+        let providerRows = data ?? [];
+        let providerError = err;
+        let mapHasMore = Boolean(firstPageHasMore);
+        if (viewMode === 'map' && mapHasMore) {
+          for (let page = 1; mapHasMore; page += 1) {
+            const next = await listPublishedProviders({ categoryId, area: location ?? savedArea, page });
+            if (cancelled) return;
+            if (next.error) { providerError = next.error; break; }
+            const pageRows = next.data ?? [];
+            mapHasMore = Boolean(next.hasMore);
+            providerRows = appendUniqueById(providerRows, pageRows);
+          }
+        }
         setProviders(providerRows);
-        setHasMore(hasMorePages(providerRows.length, PROVIDER_PAGE_SIZE));
+        setHasMore(viewMode === 'map' ? Boolean(providerError) : Boolean(firstPageHasMore));
         const { data: serviceRows, error: serviceError } = await getProviderServicesForProviders(
           providerRows.map((provider) => provider.id),
         );
@@ -182,7 +194,7 @@ export default function ResultsRoute() {
               return services;
             }, {}),
           );
-          const loadError = err ?? serviceError;
+          const loadError = providerError ?? serviceError;
           setError(loadError ? getUserFacingErrorMessage(loadError) : null);
         }
         if (!cancelled) setLoading(false);
@@ -198,7 +210,7 @@ export default function ResultsRoute() {
     return () => {
       cancelled = true;
     };
-  }, [categoryId, location, pathway, refreshKey, savedArea, unsupportedCategory]);
+  }, [categoryId, location, pathway, refreshKey, savedArea, unsupportedCategory, viewMode]);
 
   async function loadMore() {
     if (pageLoading.current || !hasMore || loading || error || pathway || unsupportedCategory) return;
@@ -207,7 +219,7 @@ export default function ResultsRoute() {
     const version = requestVersion.current;
     try {
       const page = nextPage.current;
-      const { data, error: pageError } = await listPublishedProviders({
+      const { data, error: pageError, hasMore: pageHasMore } = await listPublishedProviders({
         categoryId,
         area: location ?? savedArea,
         page,
@@ -220,7 +232,7 @@ export default function ResultsRoute() {
       const rows = data ?? [];
       setProviders((current) => appendUniqueById(current, rows));
       nextPage.current = page + 1;
-      setHasMore(hasMorePages(rows.length, PROVIDER_PAGE_SIZE));
+      setHasMore(Boolean(pageHasMore));
       const { data: services, error: serviceError } = await getProviderServicesForProviders(
         rows.map((provider) => provider.id),
       );
@@ -260,7 +272,7 @@ export default function ResultsRoute() {
   const mappedProviders = useMemo(() => sortByDistance(getResultsForMode('map', filteredProviders), userLocation), [filteredProviders, userLocation]);
   const listProviders = useMemo(() => sortByDistance(getResultsForMode('list', filteredProviders), userLocation), [filteredProviders, userLocation]);
 
-  const emergencyRows = pathway ? emergencyEntries : [];
+  const emergencyRows = pathway ? getEmergencyEntriesForArea(emergencyEntries, location ?? savedArea, userLocation) : [];
 
   const emergencyUnavailable = pathway ? getEmergencyUnavailableCopy(pathway) : null;
   const emptyTitle = emergencyUnavailable?.title ?? 'No providers found';
