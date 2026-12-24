@@ -151,7 +151,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
       >
         <Camera ref={camera} initialViewState={initialViewState} />
         <Images images={{ veterinary: require('../../../assets/map/veterinary.png'), grooming: require('../../../assets/map/grooming.png'), pharmacy: require('../../../assets/map/pharmacy.png'), boarding: require('../../../assets/map/boarding.png') }} />
-        <GeoJSONSource ref={source} id="providers" data={featureCollection} cluster clusterRadius={44} clusterMaxZoom={14} onPress={(event) => { void onFeaturePress(event); }}>
+        <GeoJSONSource ref={source} id="providers" data={featureCollection} cluster clusterRadius={44} clusterMaxZoom={14} onPress={(event) => { void onFeaturePress(event).catch(() => undefined); }}>
           <Layer type="circle" id="selected-halo" filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'selected'], true]]} style={{ circleRadius: 25, circleColor: colors.primary, circleOpacity: 0.12, circleStrokeWidth: 3, circleStrokeColor: colors.surface }} />
           <Layer type="circle" id="provider-pins" filter={['!', ['has', 'point_count']]} style={{ circleRadius: 16, circleColor: ['match', ['get', 'categoryId'], 'grooming', '#C27803', 'pet-pharmacy', '#2563EB', 'boarding-daycare', '#0D9488', '#0F766E'], circleStrokeWidth: 2, circleStrokeColor: theme.scheme === 'dark' ? '#0B1715' : '#FFFFFF' }} />
           <Layer type="symbol" id="provider-category-icons" filter={['!', ['has', 'point_count']]} style={{ iconImage: ['match', ['get', 'categoryId'], 'grooming', 'grooming', 'pet-pharmacy', 'pharmacy', 'boarding-daycare', 'boarding', 'veterinary'], iconSize: 0.72 }} />
@@ -253,7 +253,7 @@ return StyleSheet.create({
   previewVerified: { ...typography.caption, color: colors.success, backgroundColor: colors.surface, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm },
   previewCommunity: { color: colors.textSecondary, backgroundColor: colors.background },
   previewPressed: { opacity: 0.78 },
-  moreButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1, borderColor: overlays.floating.borderColor, backgroundColor: overlays.floating.backgroundColor, ...shadows.overlay },
+  moreButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1, borderColor: overlays.floating.borderColor, backgroundColor: overlays.floating.backgroundColor, ...shadows.overlay },
   mapMoreButton: { position: 'absolute', right: spacing.md },
   nearMeButton: { position: 'absolute', right: spacing.md, width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: overlays.floating.backgroundColor, borderColor: overlays.floating.borderColor, borderWidth: overlays.floating.borderWidth, ...shadows.overlay },
   moreButtonLabel: { ...typography.bodySmall, color: colors.textPrimary },

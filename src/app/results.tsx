@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Keyboard,
@@ -231,6 +231,10 @@ export default function ResultsRoute() {
           }, {}),
         }));
       }
+    } catch (cause) {
+      if (version === requestVersion.current) {
+        setError(cause instanceof Error ? cause.message : 'Could not load more results. Check your connection and try again.');
+      }
     } finally {
       if (version === requestVersion.current) {
         pageLoading.current = false;
@@ -258,7 +262,7 @@ export default function ResultsRoute() {
   const emptyTitle = emergencyUnavailable?.title ?? 'No providers found';
   const emptyDescription = emergencyUnavailable?.description ?? 'Try another service or area to continue your search.';
 
-  const renderItem = ({ item }: { item: PublishedProvider | PublicEmergencyEntry }) => {
+  const renderItem = useCallback(({ item }: { item: PublishedProvider | PublicEmergencyEntry }) => {
     if (!('slug' in item)) return <EmergencyRow item={item} pathway={pathway ?? ''} />;
     const categoryInfo = getServiceCategory(item.category_id);
     return (
@@ -282,7 +286,7 @@ export default function ResultsRoute() {
         onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: item.slug } })}
       />
     );
-  };
+  }, [isSaved, pathway, providerServices, toggle, userLocation]);
 
   const activeArea = userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : location ?? savedArea;
   const listHeader = (
