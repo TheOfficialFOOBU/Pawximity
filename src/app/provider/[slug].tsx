@@ -392,7 +392,7 @@ export default function ProviderProfileRoute() {
                 mapStyle={`https://api.maptiler.com/maps/${theme.scheme === 'dark' ? 'streets-v4-dark' : 'streets-v4'}/style.json?key=${encodeURIComponent(mapTilerKey)}`}
                 onDidFinishLoadingMap={() => setProfileMapLoaded(true)}
                 onDidFailLoadingMap={() => setProfileMapFailed(true)}
-                attributionPosition={{ bottom: 4, right: 4 }}
+                attributionPosition={{ bottom: 8, right: 8 }}
                 dragPan={false}
                 touchZoom={false}
                 doubleTapZoom={false}
@@ -400,7 +400,7 @@ export default function ProviderProfileRoute() {
                 touchRotate={false}
                 touchPitch={false}
                 compass={false}
-                logoPosition={{ bottom: 4, left: 4 }}
+                logoPosition={{ bottom: 8, left: 8 }}
                 scaleBar={false}
                 style={styles.mapHeader}
               >
@@ -714,7 +714,10 @@ return StyleSheet.create({
     gap: spacing.lg,
   },
   name: {
-    ...typography.display,
+    ...typography.screenTitle,
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: fonts.bold,
     color: colors.textPrimary,
   },
   tradeName: {
@@ -726,13 +729,15 @@ return StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
+    borderWidth: borders.width,
+    borderColor: colors.border,
     ...shadows.card,
   },
-  coverFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: radii.spatial, position: 'relative' },
-  coverFramePhoto: { aspectRatio: 16 / 9, backgroundColor: colors.lagoon100 },
+  coverFrame: { width: '100%', height: 180, overflow: 'hidden', borderRadius: radii.card, position: 'relative' },
+  coverFramePhoto: { backgroundColor: colors.lagoon100 },
   coverPhoto: { width: '100%', height: '100%' },
-  mapHeader: { width: '100%', aspectRatio: 16 / 9 },
+  mapHeader: { width: '100%', height: 180 },
   mapPills: { position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md, flexDirection: 'row', justifyContent: 'space-between' },
   mapPill: { overflow: 'hidden', borderRadius: radii.pill, borderWidth: overlays.floating.borderWidth, borderColor: overlays.floating.borderColor },
   coverFallback: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },
@@ -802,7 +807,7 @@ return StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
-  directoryCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, ...shadows.card },
+  directoryCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: borders.width, borderColor: colors.border, ...shadows.card },
   directoryCoordinates: { ...typography.tabular, color: colors.textPrimary },
   directoryNote: { ...typography.bodySmall, color: colors.textSecondary },
   detailIcon: {
@@ -943,9 +948,9 @@ return StyleSheet.create({
   primaryButton: {
     marginBottom: spacing.sm,
   },
-  stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: overlays.floating.backgroundColor, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, borderColor: overlays.floating.borderColor, borderWidth: overlays.floating.borderWidth },
+  stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm, backgroundColor: overlays.floating.backgroundColor, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, borderColor: overlays.floating.borderColor, borderWidth: overlays.floating.borderWidth },
   stickyActionsWrapped: { flexWrap: 'wrap' },
-  stickyAction: { minHeight: 64, flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radii.md },
+  stickyAction: { minHeight: 48, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radii.pill },
   stickyActionWrapped: { flexBasis: '30%', flexShrink: 1 },
   stickyPrimary: { backgroundColor: colors.primary },
   stickySecondary: { backgroundColor: colors.primarySoft },

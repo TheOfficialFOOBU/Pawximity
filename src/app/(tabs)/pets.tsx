@@ -19,6 +19,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { clearCompletedCareReminders, completeCareReminder, createCareReminder, createPet, deletePet, listCareReminders, listPets, setCareReminderNotificationId, updateCareReminder, updatePet, type CareReminder, type CareReminderInput, type PetProfile, type PetProfileInput, type PetSpecies, type ReminderCategory } from '@/features/pets/store';
 import { cancelCareReminderNotification, scheduleCareReminder } from '@/features/pets/notifications';
@@ -90,6 +91,7 @@ function formatReminderDate(value: string) {
 export default function PetsScreen() {
   const theme = useAppTheme();
   const colors = theme.colors;
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { horizontalPadding, bottomNavClearance, isTablet } = useResponsiveLayout();
   const [pets, setPets] = useState<PetProfile[]>([]);
@@ -419,7 +421,7 @@ export default function PetsScreen() {
         <View style={styles.modalBackdrop}>
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss pet form" onPress={() => setFormOpen(false)} style={StyleSheet.absoluteFill} />
           <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView accessibilityViewIsModal contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled" style={styles.sheet}>
+          <ScrollView accessibilityViewIsModal contentContainerStyle={[styles.formContent, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]} keyboardShouldPersistTaps="handled" style={styles.sheet}>
             <View style={styles.modalHeader}>
               <Text accessibilityRole="header" style={styles.modalTitle}>{editing ? 'Edit pet' : 'Add a pet'}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close pet form" onPress={() => setFormOpen(false)} style={styles.closeButton}>
@@ -558,32 +560,32 @@ export default function PetsScreen() {
 
 function createStyles({ colors, shadows, overlays }: AppTheme) {
 return StyleSheet.create({
-  content: { flexGrow: 1, gap: spacing.md, paddingBottom: 136 },
+  content: { flexGrow: 1, gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   headerText: { flex: 1 },
   headerButton: { paddingHorizontal: spacing.md },
   empty: { flex: 1, justifyContent: 'center', paddingVertical: spacing.xl },
-  cardShadow: { borderRadius: radii.spatial, borderCurve: 'continuous', ...shadows.card },
-  card: { overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radii.spatial, borderCurve: 'continuous' },
-  passportBand: { minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.primary },
+  cardShadow: { borderRadius: radii.card, borderCurve: 'continuous' },
+  card: { overflow: 'hidden', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: borders.width, borderRadius: radii.card, borderCurve: 'continuous' },
+  passportBand: { minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.primarySoft },
   passportContent: { padding: spacing.md, gap: spacing.md },
   petAvatar: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.clay100 },
   petAvatarImage: { width: '100%', height: '100%' },
   petTitleGroup: { flex: 1, alignItems: 'flex-start' },
-  petName: { ...typography.h1, color: colors.onPrimary },
-  passportLabel: { ...typography.caption, color: colors.onPrimary, opacity: 0.9, letterSpacing: 0.8 },
+  petName: { ...typography.cardTitle, color: colors.textPrimary },
+  passportLabel: { ...typography.caption, color: colors.textSecondary, letterSpacing: 0.8 },
   passportMetaRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs },
   statusPill: { minHeight: 40, flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: colors.primarySoft, borderRadius: radii.pill },
   statusPillText: { ...typography.caption, color: colors.textPrimary, fontFamily: fonts.semibold, flexShrink: 1 },
   counterToggle: { minHeight: 48, flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
   counterToggleLabel: { ...typography.caption, color: colors.primary, fontFamily: fonts.semibold, flexShrink: 1 },
-  counterCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.primary, borderRadius: radii.lg },
-  counterKicker: { ...typography.caption, color: colors.onPrimary, letterSpacing: 1 },
-  counterName: { ...typography.display, color: colors.onPrimary },
-  counterDetail: { ...typography.h3, color: colors.onPrimary },
+  counterCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.primarySoft, borderRadius: radii.card },
+  counterKicker: { ...typography.caption, color: colors.primary, letterSpacing: 1 },
+  counterName: { ...typography.cardTitle, color: colors.textPrimary },
+  counterDetail: { ...typography.h3, color: colors.textPrimary },
   counterFacts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  counterFact: { ...typography.body, color: colors.onPrimary, fontFamily: fonts.semibold },
-  counterNotes: { ...typography.body, color: colors.onPrimary },
+  counterFact: { ...typography.body, color: colors.textPrimary, fontFamily: fonts.semibold },
+  counterNotes: { ...typography.body, color: colors.textPrimary },
   speciesPill: { minHeight: 32, justifyContent: 'center', backgroundColor: colors.clay100, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   speciesText: { ...typography.caption, color: colors.textPrimary },
   details: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
@@ -603,7 +605,7 @@ return StyleSheet.create({
   reminderHeading: { ...typography.h3, color: colors.textPrimary },
   addReminderButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.md },
   addReminderLabel: { ...typography.bodySmall, color: colors.primary, fontFamily: fonts.semibold },
-  reminderItem: { padding: spacing.md, backgroundColor: colors.clay100, borderRadius: radii.md },
+  reminderItem: { padding: spacing.md, backgroundColor: colors.background, borderRadius: radii.md },
   reminderInfo: { gap: spacing.sm },
   reminderTitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
   reminderTitle: { ...typography.body, color: colors.textPrimary, fontFamily: fonts.semibold, flex: 1 },
@@ -618,7 +620,7 @@ return StyleSheet.create({
   sheet: { maxHeight: '92%', backgroundColor: overlays.sheet.backgroundColor, borderColor: overlays.sheet.borderColor, borderTopWidth: overlays.sheet.borderWidth, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
   formContent: { gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.xl },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
-  modalTitle: { ...typography.h1, color: colors.textPrimary },
+  modalTitle: { ...typography.screenTitle, color: colors.textPrimary },
   modalTitleGroup: { flex: 1, gap: spacing.xs },
   closeButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   fieldLabel: { ...typography.bodySmall, fontFamily: fonts.semibold, color: colors.textPrimary, marginTop: spacing.sm },

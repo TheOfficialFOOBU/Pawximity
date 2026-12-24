@@ -591,7 +591,7 @@ return StyleSheet.create({
     paddingHorizontal: 0,
   },
   content: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingBottom: 110,
     gap: spacing.md,
   },
@@ -683,7 +683,9 @@ return StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
+    borderWidth: borders.width,
+    borderColor: colors.border,
     ...shadows.card,
   },
   emptyIcon: {
@@ -723,9 +725,9 @@ return StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
     borderWidth: borders.width,
-    borderColor: colors.emergencySoft,
+    borderColor: colors.border,
     ...shadows.card,
   },
   emergencyCardHeading: {
@@ -742,7 +744,7 @@ return StyleSheet.create({
     borderRadius: radii.md,
   },
   emergencyCardCopy: { flex: 1, gap: spacing.xs },
-  emergencyName: { ...typography.h2, color: colors.textPrimary, flexShrink: 1 },
+  emergencyName: { ...typography.cardTitle, color: colors.textPrimary, flexShrink: 1 },
   emergencyStatus: {
     ...typography.caption,
     color: colors.textPrimary,

@@ -21,22 +21,24 @@ test('action foregrounds meet WCAG AA in light and dark themes', () => {
   expect(contrastPairs.darkOnDarkPrimary.ratio).toBeGreaterThanOrEqual(4.5);
   expect(contrastPairs.whiteOnLightEmergency.ratio).toBeGreaterThanOrEqual(4.5);
   expect(contrastPairs.darkOnDarkEmergency.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(darkColors.onPrimary).toBe('#0B1715');
-  expect(darkColors.onEmergency).toBe('#0B1715');
+  expect(darkColors.onPrimary).toBe('#060908');
+  expect(darkColors.onEmergency).toBe('#060908');
 });
 
 test('shared controls use the approved 48-unit touch target floor', () => {
   expect(touchTarget.min).toBe(48);
 });
 
-test('Borderless Sunlit palette, type roles, and scales match the design spec', () => {
-  expect(colors).toMatchObject({
-    lagoon950: '#0D3B36', lagoon800: '#0D3B36', lagoon700: '#0D3B36', lagoon100: '#E6F0ED',
-    mist50: '#F7F6F2', white: '#FFFFFF', slateGreen700: '#3E514C', leaf800: '#0D3B36',
-    cobalt800: '#1D56B8', cobalt100: '#E7EEFA', clay800: '#D9821B', clay100: '#FBEAD2',
+test('Alabaster and Carbon palette, type roles, and scales match the design spec', () => {
+    expect(colors).toMatchObject({
+    lagoon950: '#0F172A', lagoon800: '#0F766E', lagoon700: '#0F766E', lagoon100: '#CCFBF1',
+    mist50: '#FAF9F6', white: '#FFFFFF', slateGreen700: '#475569', leaf800: '#0F766E',
+    cobalt800: '#1D4ED8', cobalt100: '#DBEAFE', clay800: '#92400E', clay100: '#FEF3C7',
     emergency800: '#C93B2B', emergency50: '#FBE9E5', clayInk900: '#201307',
-    cobaltInk900: '#163D7B', borderDefault: '#D8D7D1', focusOuter: '#FFFFFF',
+    cobaltInk900: '#163D7B', borderDefault: 'rgba(15, 23, 42, 0.06)', focusOuter: '#FFFFFF', brandAccent: '#10B981',
+    primary: '#0F766E', background: '#FAF9F6', surface: '#FFFFFF', textPrimary: '#0F172A', textSecondary: '#475569',
   });
+  expect(darkColors).toMatchObject({ background: '#060908', surface: '#101715', textPrimary: '#F8FAFC', textSecondary: '#94A3B8', primary: '#34D399', border: 'rgba(255, 255, 255, 0.09)' });
   expect([spacing.xs, spacing.sm, spacing.smMd, spacing.md, spacing.lg, spacing.xl, spacing.xxl, spacing.xxxl]).toEqual([4, 8, 12, 16, 24, 32, 40, 48]);
   expect([radii.sm, radii.md, radii.lg, radii.xl]).toEqual([8, 12, 16, 24]);
   expect(fonts.displayBold).toBe('BricolageGrotesque_700Bold');

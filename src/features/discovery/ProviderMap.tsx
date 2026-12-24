@@ -1,7 +1,7 @@
 import { Camera, GeoJSONSource, Layer, Map, Images, type CameraRef, type GeoJSONSourceRef, type PressEventWithFeatures } from '@maplibre/maplibre-react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, FlatList, Linking, PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, FlatList, Linking, PixelRatio, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getServiceCategory } from '@/constants/service-categories';
 import type { MappedProvider } from '@/features/discovery/map';
@@ -25,7 +25,7 @@ type ProviderMapProps = {
   onNearMe: () => void;
 };
 
-const deckCardWidth = Dimensions.get('window').width - spacing.xxl - spacing.smMd;
+const deckCardWidth = Dimensions.get('window').width - spacing.md * 2;
 const deckItemInterval = deckCardWidth + spacing.smMd;
 
 export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, loadingMore, onLoadMore, onOpenProvider, userLocation, onNearMe }: ProviderMapProps) {
@@ -147,8 +147,8 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
         mapStyle={mapStyle}
         onDidFinishLoadingMap={() => { setMapFailed(false); setMapLoadCount((count) => count + 1); }}
         onDidFailLoadingMap={() => setMapFailed(true)}
-        logoPosition={{ top: topInset + 136, left: spacing.sm }}
-        attributionPosition={{ bottom: bottomInset + spacing.sm, right: spacing.sm }}
+        logoPosition={{ bottom: bottomInset + spacing.sm, left: spacing.md }}
+        attributionPosition={{ bottom: bottomInset + spacing.sm, right: spacing.md }}
         style={styles.map}
         tintColor={colors.primary}
       >
@@ -186,7 +186,7 @@ export function ProviderMap({ providers, area, bottomInset, topInset, hasMore, l
           contentContainerStyle={styles.deckContent}
           ItemSeparatorComponent={() => <View style={styles.deckGap} />}
           keyExtractor={(provider) => provider.id}
-          style={[styles.deck, { bottom: bottomInset + 88, height: largeText ? 216 : 144 }]}
+          style={[styles.deck, { bottom: bottomInset + 88 }]}
           onMomentumScrollEnd={(event) => {
             const provider = deckProviders[Math.round(event.nativeEvent.contentOffset.x / deckItemInterval)];
             if (provider) setSelectedProviderId(provider.id);
@@ -235,23 +235,23 @@ function createStyles({ colors, shadows, overlays, scheme }: AppTheme) {
 return StyleSheet.create({
   mapFrame: { flex: 1, minHeight: 300, overflow: 'hidden', backgroundColor: colors.primarySoft },
   map: { flex: 1 },
-  deck: { position: 'absolute', left: spacing.lg, right: 0, height: 144 },
+  deck: { position: 'absolute', left: spacing.md, right: spacing.md },
   deckContent: { paddingRight: spacing.lg },
   deckGap: { width: spacing.smMd },
-  deckCard: { width: deckCardWidth, minHeight: 144, justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, overflow: 'hidden', borderRadius: radii.spatial, borderCurve: 'continuous', ...overlays.floating, backgroundColor: scheme === 'dark' ? 'rgba(6, 20, 18, 0.90)' : 'rgba(247, 246, 242, 0.94)', borderColor: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', borderWidth: 1, ...shadows.overlay },
+  deckCard: { width: deckCardWidth, minHeight: 144, justifyContent: 'space-between', gap: spacing.sm, padding: spacing.md, overflow: 'hidden', borderRadius: radii.card, borderCurve: 'continuous', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, ...shadows.overlay },
   previewDetails: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 0 },
   previewIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.primarySoft },
   previewCopy: { flex: 1, gap: spacing.xs },
   previewName: { ...typography.h3, color: colors.textPrimary },
   previewBadges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   previewCategory: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm, backgroundColor: colors.primarySoft },
-  previewMeta: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
+  previewMeta: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginBottom: 12 },
   previewMetaText: { ...typography.caption, color: colors.textSecondary, flex: 1, flexShrink: 1 },
   previewActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   previewAction: { flex: 1, flexShrink: 1 },
-  profileAction: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.primary },
+  profileAction: { minHeight: Platform.OS === 'android' ? 48 : 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.primary },
   profileActionText: { ...typography.caption, fontFamily: fonts.semibold, color: colors.onPrimary },
-  directionsAction: { minHeight: 48, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
+  directionsAction: { minHeight: Platform.OS === 'android' ? 48 : 44, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   directionsActionText: { ...typography.caption, color: colors.primary },
   previewVerified: { ...typography.caption, color: colors.success, backgroundColor: colors.surface, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: spacing.sm },
   previewPressed: { opacity: 0.78 },

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { useMemo, type ComponentProps } from 'react';
@@ -46,7 +47,10 @@ function FloatingTabBar({ state, descriptors, navigateToTab, insets }: FloatingT
   });
   const style = [styles.tabBar, theme.scheme === 'dark' && styles.darkTabBar, { bottom: insets.bottom + 12, left: horizontalPadding, right: horizontalPadding, maxWidth: isCompact ? undefined : 680, alignSelf: 'center' as const }];
 
-  return <View style={style}>{tabs}</View>;
+  return <>
+    <LinearGradient pointerEvents="none" colors={['transparent', theme.colors.background]} style={{ position: 'absolute', right: 0, bottom: 0, left: 0, height: insets.bottom + 84 }} />
+    <View style={style}>{tabs}</View>
+  </>;
 }
 
 export default function TabsLayout() {
@@ -103,20 +107,20 @@ return StyleSheet.create({
     position: 'absolute',
     left: spacing.md,
     right: spacing.md,
-    height: 72,
+    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.xs,
     backgroundColor: overlays.floating.backgroundColor,
     borderColor: overlays.floating.borderColor,
     borderWidth: overlays.floating.borderWidth,
-    borderRadius: radii.xl,
+    borderRadius: radii.pill,
     overflow: 'hidden',
     ...shadows.overlay,
   },
-  darkTabBar: { backgroundColor: colors.surface, borderColor: 'rgba(165, 181, 178, 0.22)' },
+  darkTabBar: { backgroundColor: colors.surface, borderColor: colors.border },
   tab: {
     flex: 1,
     minHeight: touchTarget.min,
@@ -127,10 +131,10 @@ return StyleSheet.create({
   },
   tabPressed: { opacity: 0.82, transform: [{ scale: 0.97 }] },
   activeTab: {
-    backgroundColor: colors.lagoon800,
+    backgroundColor: colors.primarySoft,
   },
   activeTabLabel: {
-    color: colors.onPrimary,
+    color: colors.primary,
   },
   tabLabel: {
     color: colors.textSecondary,

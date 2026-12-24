@@ -10,8 +10,8 @@ import { colors, status, touchTarget } from '../theme/tokens.ts';
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../theme/ThemeProvider.tsx', () => ({
   useAppTheme: () => ({ colors: {
-    primary: '#0D3B36', primarySoft: '#E6F0ED', background: '#F7F6F2', surface: '#FFFFFF',
-    border: '#D8D7D1', lagoon800: '#0D3B36', textPrimary: '#0D3B36', textSecondary: '#3E514C', textTertiary: '#3E514C',
+    primary: '#0F766E', primarySoft: '#CCFBF1', background: '#F6F7F5', surface: '#FFFFFF',
+    border: 'rgba(15, 23, 42, 0.07)', lagoon800: '#0F766E', textPrimary: '#0F172A', textSecondary: '#475569', textTertiary: '#475569',
   } }),
 }));
 

@@ -4,11 +4,11 @@
 
 Pawximity helps Filipino pet owners find nearby care and reach urgent help. The interface is an **Operate** experience: location, provider identity, trust evidence, and the next useful action stay clear at a glance. The design works one-handed on iOS and Android, in Philippine cities and municipalities, indoors and outdoors, and across variable connections.
 
-### Visual direction: Borderless Sunlit Spatial System
+### Visual direction: Alabaster and Carbon Spatial System
 
-Use a warm sunlit alabaster canvas, crisp white elevated content, and confident obsidian-teal anchors. Create hierarchy through whitespace, type, tonal surfaces, and restrained ambient elevation rather than repeating grey bordered boxes. Use marigold for warmth, cobalt for informational/navigation accents, and coral only for veterinary urgency. Keep the composition editorial, tactile, and calm. This replaces the former bordered field-guide/wireframe treatment.
+Use a clean Alabaster canvas in Light mode and deep Carbon in Dark mode, with crisp elevated cards, Slate-Ink typography, and Emerald-Teal brand accents. Create hierarchy through whitespace, type, clear surface contrast, and restrained elevation. Keep the composition contemporary, calm, and direct. Use coral only for veterinary urgency and keep category colors distinct and accessible.
 
-Cards use a white surface with a soft ambient shadow (`shadowOpacity: 0.06`, `shadowRadius: 16`) and no default outline. Use tonal fills and spacing to group content; a separator is reserved for a meaningful distinction that cannot be shown through spacing or surface tone. Do not stack border and shadow. Frosted translucent material is limited to the floating bottom navigation, map preview card, and bottom-sheet modal surfaces. Use an opaque fallback whenever blur compromises legibility or performance.
+Cards use an elevated surface with a 1px hairline border: `rgba(15, 23, 42, 0.07)` in Light mode and `rgba(255, 255, 255, 0.08)` in Dark mode. Use spacing and tonal fills to group content; reserve separators for meaningful distinctions. Keep shadows subtle. Frosted translucent material is limited to floating controls and bottom-sheet modal surfaces. Use an opaque fallback whenever blur compromises legibility or performance.
 
 No stock or generated imagery may imply a real provider, pet, or person. Provider imagery is real and approved or absent. Category marks and silhouette fallbacks are clean vector forms, never emoji. Color does not carry meaning alone.
 
@@ -20,13 +20,16 @@ Three token layers remain the contract: **primitive** values, **semantic** alias
 
 | Primitive | Value | Semantic role | Use |
 |---|---|---|---|
-| Sunlit Alabaster | `#F7F6F2` | `surface.canvas` | Main screen background |
+| Alabaster | `#F6F7F5` | `surface.canvas` | Main screen background |
 | Pure White | `#FFFFFF` | `surface.elevated` | Cards, inputs, readable panels |
-| Obsidian Teal | `#0D3B36` | `ink.primary`, `action.primary` | Primary text, anchor surfaces, primary actions |
-| Deep Secondary Ink | `#3E514C` | `ink.secondary` | Supporting text on light surfaces |
-| Marigold | `#D9821B` | `accent.marigold` | Warm emphasis, category tint, selected decorative accent |
-| Marigold Tint | `#FBEAD2` | `surface.marigold` | Warm supporting surface |
-| Cobalt | `#1D56B8` | `accent.cobalt` | Informational/navigation accent |
+| Slate-Ink | `#0F172A` | `ink.primary` | Primary text |
+| Slate Secondary | `#475569` | `ink.secondary` | Supporting text on light surfaces |
+| Emerald-Teal | `#0D9488` | `accent.brand` | Brand tint; use accessible semantic action color for text/fills |
+| Action Teal | `#0F766E` | `action.primary` | Text accents and primary action fills |
+| Primary Teal Tint | `#CCFBF1` | `surface.primary` | Selected controls and category tint |
+| Marigold | `#92400E` | `accent.marigold` | Warm emphasis and category tint |
+| Marigold Tint | `#FEF3C7` | `surface.marigold` | Warm supporting surface |
+| Cobalt | `#1D4ED8` | `accent.cobalt` | Informational/navigation accent |
 | Urgent Coral | `#C93B2B` | `status.veterinaryEmergency` | Veterinary emergency only |
 | Deep Marigold Ink | `#201307` | `ink.onMarigold` | Text/icons on Marigold |
 
@@ -34,20 +37,20 @@ Three token layers remain the contract: **primitive** values, **semantic** alias
 
 | Primitive | Value | Semantic role | Use |
 |---|---|---|---|
-| Deep Obsidian Lagoon | `#0B1715` | `surface.canvas` | Main screen background |
-| Elevated Slate Teal | `#132421` | `surface.elevated` | Cards, inputs, readable panels |
-| Crisp Off-white | `#F3F6F5` | `ink.primary` | Primary text |
-| Muted Sage-grey | `#A5B5B2` | `ink.secondary` | Supporting text |
-| Aqua Emerald | `#66D8C6` | `action.primary`, `accent.teal` | Primary action and selected state |
-| Marigold | `#F2B85B` | `accent.marigold` | Warm emphasis |
-| Cobalt | `#8AB4FF` | `accent.cobalt` | Informational/navigation accent |
+| Carbon | `#090D0C` | `surface.canvas` | Main screen background |
+| Charcoal | `#131A19` | `surface.elevated` | Cards, inputs, readable panels |
+| Crisp White | `#F8FAFC` | `ink.primary` | Primary text |
+| Slate Secondary | `#CBD5E1` | `ink.secondary` | Supporting text |
+| Emerald | `#34D399` | `action.primary`, `accent.teal` | Primary action and selected state |
+| Marigold | `#FCD34D` | `accent.marigold` | Warm emphasis |
+| Cobalt | `#93C5FD` | `accent.cobalt` | Informational/navigation accent |
 | Urgent Coral | `#FF897D` | `status.veterinaryEmergency` | Veterinary emergency only |
-| Primary tonal surface | `#1D3833` | `surface.primary` | Teal category and selected controls |
-| Marigold tonal surface | `#3A2D1B` | `surface.marigold` | Warm supporting surface |
-| Cobalt tonal surface | `#1B2D45` | `surface.cobalt` | Informational supporting surface |
+| Primary tonal surface | `#12382D` | `surface.primary` | Teal category and selected controls |
+| Marigold tonal surface | `#3A3017` | `surface.marigold` | Warm supporting surface |
+| Cobalt tonal surface | `#172B43` | `surface.cobalt` | Informational supporting surface |
 | Emergency tonal surface | `#3B2421` | `surface.emergency` | Urgent veterinary supporting surface |
 
-Dark mode preserves the same semantic roles and category assignments. Use dark foregrounds (`surface.elevated`) on bright action fills; do not put off-white labels on bright aqua, marigold, cobalt, or coral accents.
+Dark mode preserves the same semantic roles and category assignments. Use Carbon foregrounds (`#090D0C`) on bright action fills; do not put off-white labels on bright emerald, marigold, cobalt, or coral accents.
 
 Category color assignments are stable: Veterinary `action.primary`; Grooming `accent.marigold`; Pet Pharmacy `accent.cobalt`; Boarding & Daycare `status.veterinaryEmergency` used as a category tint only when paired with its category label and icon. Category tint is not an urgency indicator. Animal Rescue uses `action.primary` and remains distinct in wording and icon from veterinary emergency.
 
@@ -57,25 +60,26 @@ Ratios use WCAG relative luminance for the exact foreground/background colors. K
 
 | Foreground | Background | Ratio | Use |
 |---|---|---:|---|
-| `#0D3B36` | `#F7F6F2` | 11.45:1 | Main text on canvas |
-| `#0D3B36` | `#FFFFFF` | 12.38:1 | Main text on elevated cards |
-| `#3E514C` | `#F7F6F2` | 7.81:1 | Secondary text on canvas |
-| `#3E514C` | `#FFFFFF` | 8.45:1 | Secondary text on cards |
-| `#FFFFFF` | `#0D3B36` | 12.38:1 | Labels on primary teal actions/anchors |
+| `#0F172A` | `#F6F7F5` | 16.61:1 | Main text on canvas |
+| `#0F172A` | `#FFFFFF` | 17.85:1 | Main text on elevated cards |
+| `#475569` | `#F6F7F5` | 7.05:1 | Secondary text on canvas |
+| `#475569` | `#FFFFFF` | 7.58:1 | Secondary text on cards |
+| `#FFFFFF` | `#0F766E` | 5.47:1 | Labels on primary teal actions |
 | `#FFFFFF` | `#C93B2B` | 5.07:1 | Labels on urgent coral actions |
-| `#FFFFFF` | `#1D56B8` | 6.83:1 | Labels on cobalt actions |
-| `#201307` | `#D9821B` | 6.18:1 | Text/icons on marigold |
-| `#201307` | `#FBEAD2` | 11.05:1 | Text on marigold tint |
-| `#0D3B36` | `#FBEAD2` | 10.50:1 | Text on marigold tint when semantically primary |
-| `#C93B2B` | `#F7F6F2` | 4.69:1 | Emergency text on canvas |
-| `#F3F6F5` | `#0B1715` | 16.83:1 | Dark primary text on canvas |
-| `#F3F6F5` | `#132421` | 14.83:1 | Dark primary text on cards |
-| `#A5B5B2` | `#0B1715` | 8.58:1 | Dark secondary text on canvas |
-| `#A5B5B2` | `#132421` | 7.57:1 | Dark secondary text on cards |
-| `#66D8C6` | `#132421` | 9.37:1 | Aqua action accent on cards |
-| `#F2B85B` | `#132421` | 9.05:1 | Marigold accent on cards |
-| `#8AB4FF` | `#132421` | 7.72:1 | Cobalt accent on cards |
-| `#FF897D` | `#132421` | 7.01:1 | Emergency coral accent on cards |
+| `#FFFFFF` | `#1D4ED8` | 6.70:1 | Labels on cobalt actions |
+| `#FFFFFF` | `#92400E` | 7.09:1 | Labels on marigold actions |
+| `#0F766E` | `#CCFBF1` | 4.86:1 | Teal text on primary tint |
+| `#1D4ED8` | `#DBEAFE` | 5.49:1 | Cobalt text on cobalt tint |
+| `#92400E` | `#FEF3C7` | 6.37:1 | Marigold text on marigold tint |
+| `#C93B2B` | `#F6F7F5` | 4.72:1 | Emergency text on canvas |
+| `#F8FAFC` | `#090D0C` | 18.68:1 | Dark primary text on canvas |
+| `#F8FAFC` | `#131A19` | 16.87:1 | Dark primary text on cards |
+| `#CBD5E1` | `#090D0C` | 13.16:1 | Dark secondary text on canvas |
+| `#CBD5E1` | `#131A19` | 11.89:1 | Dark secondary text on cards |
+| `#34D399` | `#131A19` | 9.18:1 | Emerald action accent on cards |
+| `#FCD34D` | `#131A19` | 12.24:1 | Marigold accent on cards |
+| `#93C5FD` | `#131A19` | 9.79:1 | Cobalt accent on cards |
+| `#FF897D` | `#131A19` | 7.67:1 | Emergency coral accent on cards |
 
 In Light mode, do not put white text on marigold. In Dark mode, use the elevated-surface foreground on bright action fills. Verify focus indicators, icon/control boundaries, and rendered frosted surfaces against their actual backdrop; non-text contrast requirements apply separately. Disabled controls retain readable labels and native disabled semantics.
 
@@ -83,10 +87,10 @@ In Light mode, do not put white text on marigold. In Dark mode, use the elevated
 
 | Component role | Token mapping | Rule |
 |---|---|---|
-| Primary action | `action.primary` / white foreground | One primary action per view; native pressed/disabled/focus states |
-| Emergency action | `status.veterinaryEmergency` / white foreground | Veterinary urgency only; label and icon remain explicit |
-| Search and filters | `surface.elevated` | Borderless pill/tonal control with visible label and clear focus |
-| Elevated card | `surface.elevated` | Ambient elevation only: opacity 0.06, radius 16; no default border |
+| Primary action | `action.primary` / theme-aware foreground | One primary action per view; native pressed/disabled/focus states |
+| Emergency action | `status.veterinaryEmergency` / theme-aware foreground | Veterinary urgency only; label and icon remain explicit |
+| Search and filters | `surface.elevated` + `border.default` | Quiet capsule with a 1px hairline, visible label, and clear focus |
+| Elevated card | `surface.elevated` + `border.default` | Pure surface fill with 1px hairline; restrained elevation |
 | Provider identity | Category tint + category icon | Real provider name and visible category text |
 | Trust: verified | Teal trust treatment + verification icon | Show only with approved supporting evidence |
 | Trust: community-listed | Neutral ink treatment + community icon | Never style as a verification seal |
@@ -99,6 +103,7 @@ In Light mode, do not put white text on marigold. In Dark mode, use the elevated
 | Pet portrait | Circular real optional photo or species-aware vector silhouette | Photo is optional; Dog, Cat, and Other each have a distinct silhouette when unphotographed |
 | Cloud sync badge | Semantic status text/icon on verified surface pairing | Show synced/syncing/needs attention only from actual sync state |
 | Bottom-sheet form | Frosted sheet boundary + legible opaque form surface | Labeled fields, 48pt/48dp+ controls, close/cancel path, focus remains visible |
+| Floating tab dock | `surface.elevated` + `action.primary` active state | 60dp capsule, labeled tabs, and `insets.bottom + 140` scroll clearance |
 
 ## Typography
 
@@ -126,16 +131,16 @@ These floor plans define the shared V1 direction across Discover, Results & Map,
 
 ### Discover — Live Spatial Hub
 
-1. A subtle sunlit topographic/gradient wash grounds the header. Group the 34px Bricolage Grotesque **Find care** title and nationwide **All Philippines**/selected-area picker pill on the left; place a circular dark-teal **Live Map** beacon button on the right. The wash is decorative and never reduces text/control contrast. The map control has a visible accessible name and state; keep the beacon static.
-2. Full-width, borderless elevated search pill labeled **Search** with hint **Search vets, grooming, and more**.
-3. Horizontal four-category circular duotone icon dock: **Veterinary**, **Grooming**, **Pet Pharmacy**, **Boarding & Daycare**. Pair each category-tinted mark with a readable label and accessible contrast. Training is post-V1.
-4. Live **Featured nearby** horizontal provider spotlight carousel. Show only real published providers for the selected area; use a category-tinted top band and duotone category icon badge, real provider name and location, and quick bookmark. Never use placeholder or stock provider photos. The user controls horizontal movement; do not auto-rotate.
-5. Asymmetric 60/40 **Urgent care** bento row: coral **24/7 Vet Emergency** and deep lagoon-teal **Animal Rescue**. A 24/7 claim appears only when verified and fresh; otherwise use **Veterinary Emergency**. Explain the two pathways distinctly.
+1. Keep the **Find care, closer.** title and selected-area picker above the radar map. Fade the map into the canvas at its lower edge.
+2. Float the unified search capsule across the map’s bottom edge with a 24-unit overlap. Use an opaque elevated surface and a theme-matched canvas scrim behind it.
+3. Show four borderless category icon buttons in a horizontal dock: **Vet**, **Grooming**, **Pharmacy**, **Boarding**. Each has a 48-unit tinted icon container and a single-line label. Training is post-V1.
+4. **Featured nearby** uses a horizontal rail of pure elevated cards with a hairline border, category badge, bold provider name, concise distance and city when supported, bookmark, and chevron. Never imply unknown distance, availability, or inventory. Never use placeholder or stock provider photos.
+5. **Urgent care** uses two compact horizontal action rows: coral **Veterinary Emergency** and teal **Animal Rescue**. Keep the pathways distinct; do not add unsupported current/open/24-hour claims.
 6. Do not render empty featured inventory or fake counts. The rest of Discover remains useful when no local spotlight is available.
 
 ### Results & Map
 
-Compact header, unified **Search...** field, and a **List | Map** toggle. List is the default. Provider cards are borderless elevated white scan surfaces with inline-aligned location pin, full wrapping name, category, honest **Verified** or **Community-listed** badge, and locality fallback. Include only supported service, price, hours, availability, and review data.
+Compact header, unified **Search...** field, and a **List | Map** toggle. List is the default. Provider cards use elevated surfaces with a hairline boundary, inline-aligned location pin, full wrapping name, category, honest **Verified** or **Community-listed** badge, and locality fallback. Include only supported service, price, hours, availability, and review data.
 
 Map mode is full-bleed MapTiler rendered with MapLibre. Use category-colored pins paired with distinct shape/icon, placed only at real sufficiently precise provider coordinates. A selected pin opens one frosted preview card with name, category, trust, location, and profile action. Keep it above MapLibre attribution and bottom safe-area/navigation insets; attribution and a visible List alternative must remain unobscured. Providers without coordinates remain in List and map coverage is disclosed.
 
@@ -145,7 +150,7 @@ Use a compact category-tinted header/identity surface when there is no real appr
 
 ### Pets — Collectible Pet Passports
 
-Collectible **Pet Passport** cards use a warm marigold/category top header band and a circular pet photo portrait, or a clean paw silhouette fallback when unnamed/unphotographed. Show name when available; species, breed, age, and weight pills; care notes; and an interactive **Next Care** reminder chip with explicit reminder/date and due/completed state. Keep photo optional and the visual metaphor collectible without adding game mechanics, scores, or health claims. Signed-out content explains account need and preserves the intended destination through sign-in.
+Airy grouped **Pet Passport** cards use a clear name and metadata hierarchy, a restrained tonal header, and a circular pet photo portrait or species-aware vector fallback. Show species, breed, age, and weight; care notes; and **Next Care** reminders with explicit reminder/date and due/completed state. Keep photo optional and avoid game mechanics, scores, or health claims. Signed-out content explains account need and preserves the intended destination through sign-in.
 
 ### You — Consumer Profile Hub
 
@@ -153,7 +158,7 @@ Center the Consumer Profile Hub with an optional circular owner avatar and camer
 
 ### Saved and emergency directories
 
-Saved requires an account and reuses Results provider cards. A signed-out view explains the benefit and offers sign-in/create-account; an empty state offers a direct return to Discover. Do not add collections or vanity metrics.
+Saved requires an account and reuses Results provider cards in an airy spaced list. A signed-out view explains the benefit and offers sign-in/create-account; an empty state offers a direct return to Discover. Do not add collections or vanity metrics.
 
 **Veterinary Emergency** contains veterinary providers only. **Animal Rescue** / **Rescue & Welfare** contains rescue/welfare services only. Both are public, preserve the selected area, and show immediate valid contact/directions. Do not fabricate hotlines, coverage, opening status, affiliation, or response promises. Emergency coral is reserved for veterinary urgency; rescue remains visually distinct.
 
@@ -165,4 +170,4 @@ Saved requires an account and reuses Results provider cards. A signed-out view e
 - Normal-text color pairings meet at least **4.5:1**. See the verified light pairings above; any opacity or backdrop change requires rechecking.
 - Provide accessible names and states for icon-only controls; hide decorative icons from assistive technology. Do not use color as the sole signal. Support screen readers, visible focus, text scaling, long Filipino names, and map list alternatives.
 - Preserve iOS safe areas, tab/back/sheet conventions and edge-swipe back. Preserve Android navigation bar/rail by size, predictive Back, IME insets, and system controls. Support both platforms from the first implementation.
-- This is design documentation only. Implementation requires approved product decisions and must map these semantic tokens into existing theme/components rather than scattering literal values.
+- Map these semantic tokens into the existing theme/components rather than scattering literal values.

@@ -244,7 +244,7 @@ export function ProviderRowSkeleton({ style }: { style?: StyleProp<ViewStyle> })
 function createStyles(colors: ThemeColors) {
 return StyleSheet.create({
   cardShadow: {
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
   },
   card: {
     flexDirection: 'row',
@@ -252,9 +252,9 @@ return StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderRadius: radii.card,
+    borderWidth: borders.width,
+    borderColor: colors.border,
     overflow: 'hidden',
   },
   mainAction: {

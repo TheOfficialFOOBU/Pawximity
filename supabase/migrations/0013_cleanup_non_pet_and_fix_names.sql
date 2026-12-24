@@ -6,3 +6,7 @@ where lower(name) ~ '(carwash|car[[:space:]]+wash|auto[[:space:]]+detailing|auto
 update public.providers
 set name = 'Pawsome Pet House PH'
 where name = 'Pawsome Pet Lounge';
+
+update public.providers
+set name = 'Baluarte des Animales'
+where name ilike 'Baluarte des Amimales';

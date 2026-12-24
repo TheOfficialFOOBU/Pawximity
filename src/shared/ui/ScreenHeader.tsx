@@ -26,11 +26,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    ...typography.h1,
+    ...typography.screenTitle,
     color: colors.textPrimary,
   },
   description: {
-    ...typography.bodySmall,
+    ...typography.metadata,
     color: colors.textSecondary,
   },
 });

@@ -428,10 +428,10 @@ function SheetHeader({ title, onClose }: { title: string; onClose: () => void })
   );
 }
 
-function createStyles({ colors, shadows, overlays }: AppTheme) {
+function createStyles({ colors, overlays }: AppTheme) {
 return StyleSheet.create({
   screenContent: { paddingTop: 0 },
-  content: { flexGrow: 1, gap: spacing.lg, paddingTop: spacing.sm },
+  content: { flexGrow: 1, gap: spacing.lg, paddingTop: spacing.sm, paddingHorizontal: spacing.md },
   brandFooter: { alignSelf: 'center', marginTop: 'auto', paddingTop: spacing.md, opacity: 0.78 },
   profileHero: { alignItems: 'center', gap: spacing.md, paddingBottom: spacing.md },
   screenTitle: { ...typography.h2, color: colors.textPrimary, alignSelf: 'flex-start' },
@@ -439,15 +439,15 @@ return StyleSheet.create({
   avatar: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   avatarImage: { width: '100%', height: '100%' },
   cameraBadge: { position: 'absolute', right: 0, bottom: 0, width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.primary },
-  displayName: { ...typography.display, color: colors.textPrimary, textAlign: 'center', letterSpacing: -0.5 },
-  homeAreaChip: { minHeight: 48, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.clay100, borderRadius: radii.pill },
+  displayName: { ...typography.screenTitle, color: colors.textPrimary, textAlign: 'center' },
+  homeAreaChip: { minHeight: 48, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.primarySoft, borderRadius: radii.pill },
   homeAreaLabel: { ...typography.bodySmall, color: colors.primary, flexShrink: 1 },
   syncBadge: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill },
   syncBadgeSynced: { backgroundColor: colors.primarySoft },
-  syncBadgeLocal: { backgroundColor: colors.surface, ...shadows.card },
+  syncBadgeLocal: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   syncBadgeLabel: { ...typography.caption, color: colors.textPrimary },
   profileMessage: { ...typography.caption, color: colors.textSecondary },
-  actionGroup: { backgroundColor: colors.surface, borderRadius: radii.lg, paddingHorizontal: spacing.md, ...shadows.card },
+  actionGroup: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radii.card, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   separator: { height: 1, backgroundColor: colors.background, marginLeft: 44 },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: overlays.scrim },
   keyboardAvoiding: { flex: 1, justifyContent: 'flex-end' },
@@ -470,7 +470,7 @@ return StyleSheet.create({
   backupError: { ...typography.bodySmall, color: colors.error },
   row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm },
   rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { ...typography.body, color: colors.textPrimary },
+  rowTitle: { ...typography.cardTitle, color: colors.textPrimary },
   rowDetail: { ...typography.bodySmall, color: colors.textSecondary },
   appearanceOptions: { flexDirection: 'row', gap: spacing.sm },
   appearanceOption: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.surface },

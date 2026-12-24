@@ -85,7 +85,7 @@ export default function SavedScreen() {
 const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
-    gap: spacing.md,
+    gap: spacing.lg,
     paddingTop: spacing.md,
   },
   body: {
