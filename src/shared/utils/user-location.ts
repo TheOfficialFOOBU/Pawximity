@@ -1,7 +1,9 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Alert } from 'react-native';
 
 export type UserCoordinates = { latitude: number; longitude: number; placeLabel?: string };
 type ExpoLocationModule = {
+  getForegroundPermissionsAsync(): Promise<{ status: string; canAskAgain?: boolean }>;
   requestForegroundPermissionsAsync(): Promise<{ status: string }>;
   hasServicesEnabledAsync(): Promise<boolean>;
   getCurrentPositionAsync(options: { accuracy: number }): Promise<{ coords: UserCoordinates }>;
@@ -14,6 +16,20 @@ export async function requestForegroundLocation(): Promise<UserCoordinates | nul
   try {
     const Location = requireOptionalNativeModule<ExpoLocationModule>('ExpoLocation');
     if (!Location) return null;
+    const currentPermission = await Location.getForegroundPermissionsAsync();
+    if (currentPermission.status === 'undetermined' && currentPermission.canAskAgain !== false) {
+      const shouldRequest = await new Promise<boolean>((resolve) => Alert.alert(
+        'Find Care Near You',
+        'Pawximity uses your foreground location only while you browse to center the map and show clinic distances. Your coordinates stay on your device.',
+        [
+          { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Allow location', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      ));
+      if (!shouldRequest) return null;
+    }
+    if (currentPermission.status !== 'granted' && currentPermission.canAskAgain === false) return null;
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted' || !(await Location.hasServicesEnabledAsync())) return null;
     const position = await new Promise<{ coords: UserCoordinates } | null>((resolve) => {

@@ -12,7 +12,7 @@ export function getResponsiveLayout(width: number, bottomInset: number) {
     horizontalPadding: isCompact ? 14 : isTablet ? 32 : 20,
     contentMaxWidth: isTablet ? 680 : undefined,
     gridColumns: isTablet ? (width >= 900 ? 4 : 3) : 2,
-    bottomNavClearance: bottomInset + 108,
+    bottomNavClearance: bottomInset + 140,
   };
 }
 

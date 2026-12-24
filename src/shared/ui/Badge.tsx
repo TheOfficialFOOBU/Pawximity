@@ -57,7 +57,7 @@ export function Badge({ label, tone = 'neutral', icon, style }: BadgeProps) {
           color={toneStyle.accent}
         />
       ) : null}
-      <Text style={[styles.label, { color: toneStyle.text }]}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.label, { color: toneStyle.text }]}>{label}</Text>
     </View>
   );
 }

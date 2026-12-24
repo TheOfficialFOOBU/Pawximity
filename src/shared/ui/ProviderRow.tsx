@@ -142,12 +142,12 @@ export const ProviderRow = memo(function ProviderRow({
       <View style={styles.textColumn}>
         <Text numberOfLines={2} style={styles.name}>{name}</Text>
         <View style={styles.badgeRow}>
-          {serviceLabel ? <View style={styles.categoryPill}><Text numberOfLines={1} style={styles.categoryLabel}>{serviceLabel}</Text></View> : null}
+          {serviceLabel ? <View style={styles.categoryPill}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.categoryLabel}>{serviceLabel}</Text></View> : null}
           <View style={[styles.trustPill, verified && styles.verifiedPill]}>
             <Ionicons accessible={false} importantForAccessibility="no" name={verified ? 'checkmark-circle' : 'people-outline'} size={iconSizes.sm} color={verified ? themeColors.success : themeColors.textSecondary} />
-            <Text style={[styles.trustLabel, verified && styles.verifiedLabel]}>{verified ? 'Verified' : 'Community-listed'}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.trustLabel, verified && styles.verifiedLabel]}>{verified ? 'Verified' : 'Community-listed'}</Text>
           </View>
-          {availability ? <View style={styles.categoryPill}><Text style={styles.categoryLabel}>{availability.label}</Text></View> : null}
+          {availability ? <View style={styles.categoryPill}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.categoryLabel}>{availability.label}</Text></View> : null}
         </View>
         {services.length > 0 ? (
           <Text numberOfLines={2} style={styles.services}>

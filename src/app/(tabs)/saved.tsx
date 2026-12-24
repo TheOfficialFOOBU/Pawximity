@@ -71,7 +71,7 @@ export default function SavedScreen() {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={<ScreenHeader title="Saved" description="Your trusted places, close at hand." />}
         ListEmptyComponent={listEmpty}
-        contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding, paddingBottom: Math.max(136, bottomNavClearance) }]}
+        contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding, paddingBottom: bottomNavClearance }]}
         showsVerticalScrollIndicator={false}
         initialNumToRender={8}
         maxToRenderPerBatch={8}

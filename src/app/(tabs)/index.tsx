@@ -3,7 +3,7 @@ import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/map
 import { LinearGradient as ExpoGradient } from 'expo-linear-gradient';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Linking, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
@@ -38,6 +38,7 @@ export default function DiscoverScreen() {
   const scheme = theme.scheme;
   const insets = useSafeAreaInsets();
   const { isCompact, isTablet, width, bottomNavClearance } = useResponsiveLayout();
+  const largeText = PixelRatio.getFontScale() > 1.15;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const reduceMotion = useReducedMotion();
   const isFocused = useIsFocused();
@@ -166,12 +167,26 @@ export default function DiscoverScreen() {
             <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
           </Pressable>
         </View>
+        <View style={styles.radarControls}>
+          <SpringPressable accessibilityRole="button" accessibilityLabel={`Open full map for ${area}`} onPress={() => openResults(userLocation ? { location: area, view: 'map', nearMe: 'true' } : { location: area, view: 'map' })} style={styles.mapOpenHitArea}>
+            <View style={styles.mapOpenGlass}>
+              <View style={styles.mapOpenButton}>
+                <Ionicons accessible={false} importantForAccessibility="no" name="expand-outline" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.mapOpenLabel}>Open Full Map</Text>
+                </View>
+            </View>
+          </SpringPressable>
+        </View>
+        {featuredError || radarMapFailed ? <View style={styles.heroStatus}><Text style={styles.heroStatusText}>Unable to connect. Check your internet connection and try again.</Text><Button label="Try again" onPress={() => { setFeaturedRefreshKey((key) => key + 1); setFailedRadarKey(null); setLoadedRadarKey(null); }} /></View> : null}
+        <View style={styles.radarCaption}>
+          <Text accessibilityRole="header" style={styles.title}>Find care, closer.</Text>
+          <Text style={styles.radarCaptionText}>{mappedFeatured.length ? `${mappedFeatured.length} mapped ${mappedFeatured.length === 1 ? 'provider' : 'providers'} in ${area}` : `Explore care in ${area}`}</Text>
+        </View>
         <AnimatedEntry style={[styles.radarCanvas, { height: isCompact ? 208 : isTablet ? 280 : 238 }]}>
           <View style={styles.radarFrame}>
             {!mapTilerKey || !radarInitialViewState || radarMapFailed ? <View style={styles.radarFallback}>
               <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={36} color={colors.primary} />
-              <Text style={styles.radarFallbackText}>{featuredError ? 'Offline: care providers are unavailable. Check your connection and try again.' : radarMapFailed ? 'Offline: map unavailable. Browse by area or try again.' : mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
-              {featuredError || radarMapFailed ? <Button label="Try again" onPress={() => { setFeaturedRefreshKey((key) => key + 1); setFailedRadarKey(null); setLoadedRadarKey(null); }} /> : null}
+              <Text style={styles.radarFallbackText}>{mapTilerKey ? `No mapped providers in ${area} yet` : 'Map preview is unavailable'}</Text>
             </View> : null}
             {mapTilerKey && radarInitialViewState && !radarMapFailed ? <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.sonarCenter}>
               <View style={styles.sonarTrack} />
@@ -179,20 +194,6 @@ export default function DiscoverScreen() {
               <View style={styles.sonarCore} />
             </View> : null}
             <ExpoGradient pointerEvents="none" colors={scheme === 'light' ? ['rgba(247,246,242,0)', 'rgba(247,246,242,0.92)', colors.background] : ['rgba(11, 23, 21, 0.02)', 'rgba(11, 23, 21, 0.5)', 'rgba(11, 23, 21, 0.94)', colors.background]} locations={scheme === 'light' ? [0, 0.55, 1] : [0, 0.42, 0.72, 1]} style={[styles.radarScrim, { bottom: -1 }]} />
-            <View style={styles.radarControls}>
-              <SpringPressable accessibilityRole="button" accessibilityLabel={`Open full map for ${area}`} onPress={() => openResults(userLocation ? { location: area, view: 'map', nearMe: 'true' } : { location: area, view: 'map' })} style={styles.mapOpenHitArea}>
-                <View style={styles.mapOpenGlass}>
-                  <View style={styles.mapOpenButton}>
-                    <Ionicons accessible={false} importantForAccessibility="no" name="expand-outline" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
-                    <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.mapOpenLabel}>Open Full Map</Text>
-                  </View>
-                </View>
-              </SpringPressable>
-            </View>
-            <View style={styles.radarCaption}>
-              <Text accessibilityRole="header" style={[styles.title, scheme === 'light' && styles.lightHeroText]}>Find care, closer.</Text>
-              <Text style={[styles.radarCaptionText, scheme === 'light' && styles.lightHeroText]}>{mappedFeatured.length ? `${mappedFeatured.length} mapped ${mappedFeatured.length === 1 ? 'provider' : 'providers'} in ${area}` : `Explore care in ${area}`}</Text>
-            </View>
           </View>
         </AnimatedEntry>
         </View>
@@ -215,7 +216,7 @@ export default function DiscoverScreen() {
               <AnimatedEntry key={category.id} style={styles.categoryEntry}>
                 <SpringPressable accessibilityRole="button" accessibilityLabel={`${category.name}. Opens category results`} onPress={() => openResults({ category: category.name, location: area })} style={[styles.categoryTile, { backgroundColor: colors.surface }]}>
                   <View style={[styles.categoryIcon, { backgroundColor: tint[0] }]}><Ionicons accessible={false} importantForAccessibility="no" name={category.icon as IconName} size={20} color={tint[1]} /></View>
-                  <Text style={styles.categoryLabel}>{label}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.categoryLabel}>{label}</Text>
                 </SpringPressable>
               </AnimatedEntry>
             );
@@ -226,7 +227,7 @@ export default function DiscoverScreen() {
           <View style={styles.proximityStatus}>
             <View style={styles.liveDot} />
             <View style={styles.proximityCopy}>
-              <Text style={styles.proximityTitle}>{closestProvider && closestDistanceLabel ? 'Closest clinic' : 'Live proximity'}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.proximityTitle}>{closestProvider && closestDistanceLabel ? 'Closest clinic' : 'Live proximity'}</Text>
               <Text numberOfLines={1} style={styles.proximitySubtitle}>{closestProvider && closestDistanceLabel ? `${closestProvider.name} · ${closestDistanceLabel}` : locationUnavailable ? 'Location unavailable. Try again.' : userLocation ? `No mapped providers in ${area}` : 'Find care around your current location'}</Text>
             </View>
           </View>
@@ -266,13 +267,13 @@ export default function DiscoverScreen() {
 
         <View style={styles.urgentSection}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Urgent care</Text>
-          <View style={styles.urgentRow}>
+          <View style={[styles.urgentRow, (isCompact || largeText) && styles.urgentRowStacked]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Veterinary Emergency. Find urgent veterinary care" onPress={() => { void mediumImpact(); openResults({ pathway: 'Veterinary Emergency', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.vetAction, { borderColor: colors.emergency, shadowColor: colors.emergency }, pressed && styles.pressed]}>
               <View style={styles.urgentBadgeRow}>
                 <View style={[styles.urgentBadge, { backgroundColor: scheme === 'dark' ? 'rgba(248,113,113,0.16)' : 'rgba(220,38,38,0.10)' }]}><Ionicons accessible={false} importantForAccessibility="no" name="medkit" size={22} color={scheme === 'dark' ? '#F87171' : '#DC2626'} /></View>
                 <Ionicons accessible={false} importantForAccessibility="no" name="chevron-forward" size={20} color={scheme === 'dark' ? '#F87171' : '#DC2626'} />
               </View>
-              <View style={styles.urgentCopy}><Text style={[styles.urgentTag, { color: scheme === 'dark' ? '#F87171' : '#DC2626' }]}>SOS</Text><Text style={styles.urgentLabel}>Veterinary Emergency</Text><Text style={styles.urgentDescription}>Urgent veterinary care</Text></View>
+              <View style={styles.urgentCopy}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.urgentTag, { color: scheme === 'dark' ? '#F87171' : '#DC2626' }]}>SOS</Text><Text style={styles.urgentLabel}>Veterinary Emergency</Text><Text style={styles.urgentDescription}>Urgent veterinary care</Text></View>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Animal Rescue. Rescue and welfare support" onPress={() => { void mediumImpact(); openResults({ pathway: 'Rescue & Welfare', location: area }); }} style={({ pressed }) => [styles.urgentTile, styles.rescueAction, { borderColor: colors.primary, shadowColor: colors.primary }, pressed && styles.pressed]}>
               <View style={styles.urgentBadgeRow}>
@@ -282,7 +283,7 @@ export default function DiscoverScreen() {
                 </View>
                 <Ionicons accessible={false} importantForAccessibility="no" name="chevron-forward" size={20} color={scheme === 'dark' ? '#2DD4BF' : '#0F766E'} />
               </View>
-              <View style={styles.urgentCopy}><Text style={[styles.urgentTag, { color: scheme === 'dark' ? '#2DD4BF' : '#0F766E' }]}>Directory</Text><Text style={styles.urgentLabel}>Animal Rescue</Text><Text style={styles.urgentDescription}>Rescue &amp; welfare</Text></View>
+              <View style={styles.urgentCopy}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.urgentTag, { color: scheme === 'dark' ? '#2DD4BF' : '#0F766E' }]}>Directory</Text><Text style={styles.urgentLabel}>Animal Rescue</Text><Text style={styles.urgentDescription}>Rescue &amp; welfare</Text></View>
             </Pressable>
           </View>
         </View>
@@ -295,7 +296,7 @@ function createStyles({ colors, shadows, overlays, scheme }: AppTheme) {
 return StyleSheet.create({
   screenContent: { paddingTop: 0, paddingHorizontal: 0 },
   scrollContent: { gap: spacing.smMd },
-  hero: { position: 'relative', gap: spacing.smMd },
+  hero: { position: 'relative', gap: 10 },
   radarBackground: { position: 'absolute', right: 0, bottom: 0, left: 0 },
   brandHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: -2, paddingHorizontal: 20 },
   radarCanvas: { height: 238 },
@@ -303,7 +304,7 @@ return StyleSheet.create({
   radarFallback: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xl, backgroundColor: scheme === 'dark' ? colors.background : colors.lagoon950 },
   radarFallbackText: { ...typography.bodySmall, color: scheme === 'dark' ? colors.textSecondary : '#FFFFFF', textAlign: 'center' },
   radarScrim: StyleSheet.absoluteFill,
-  radarControls: { position: 'absolute', top: spacing.md, right: spacing.lg },
+  radarControls: { alignSelf: 'flex-end', marginRight: spacing.lg },
   mapOpenHitArea: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   mapOpenGlass: { minHeight: 48, overflow: 'hidden', borderRadius: radii.pill, borderWidth: 1, borderColor: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C' },
   mapOpenButton: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, backgroundColor: scheme === 'dark' ? 'rgba(6, 20, 18, 0.90)' : 'rgba(247, 246, 242, 0.94)' },
@@ -312,10 +313,11 @@ return StyleSheet.create({
   sonarTrack: { position: 'absolute', width: 132, height: 132, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.65)' },
   sonarRing: { position: 'absolute', width: 74, height: 74, borderRadius: 999, borderWidth: 2, borderColor: brandRadar.emerald, shadowColor: brandRadar.sky, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.75, shadowRadius: 10, elevation: 4 },
   sonarCore: { width: 22, height: 22, borderRadius: 999, borderWidth: 2, borderColor: brandRadar.sky, backgroundColor: 'rgba(52, 211, 153, 0.24)' },
-  radarCaption: { position: 'absolute', right: 20, bottom: spacing.md, left: 20, gap: spacing.xs },
-  title: { ...typography.display, fontSize: 36, lineHeight: 42, color: '#FFFFFF', letterSpacing: -0.9 },
-  radarCaptionText: { ...typography.bodySmall, color: '#FFFFFF' },
-  lightHeroText: { color: '#0C1F1C' },
+  radarCaption: { gap: spacing.xs, marginHorizontal: 20 },
+  heroStatus: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginHorizontal: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.surface },
+  heroStatusText: { ...typography.bodySmall, color: colors.textPrimary, textAlign: 'center' },
+  title: { ...typography.display, fontSize: 36, lineHeight: 42, color: colors.textPrimary, letterSpacing: -0.9 },
+  radarCaptionText: { ...typography.bodySmall, color: colors.textPrimary },
   areaPill: { minHeight: 48, maxWidth: '62%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: scheme === 'dark' ? 'rgba(6, 20, 18, 0.90)' : 'rgba(247, 246, 242, 0.94)', borderColor: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', borderWidth: 1, borderRadius: radii.pill, ...shadows.card },
   areaLabel: { ...typography.caption, color: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', flexShrink: 1 },
   searchSection: { paddingHorizontal: 20, backgroundColor: colors.background, borderTopWidth: 0 },
@@ -324,7 +326,7 @@ return StyleSheet.create({
   quickLocate: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   categoryRail: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: 20 },
   categoryEntry: { flex: 1, minWidth: 0 },
-  categoryTile: { minHeight: 84, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, borderRadius: radii.xl, ...shadows.card },
+  categoryTile: { minHeight: 84, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: 4, borderRadius: radii.xl, ...shadows.card },
   categoryIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
   categoryLabel: { ...typography.caption, color: colors.textPrimary, fontFamily: fonts.semibold, textAlign: 'center' },
   proximityStrip: { minHeight: 68, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginHorizontal: spacing.lg, paddingHorizontal: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
@@ -354,6 +356,7 @@ return StyleSheet.create({
   providerCategory: { alignSelf: 'flex-start', ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, overflow: 'hidden', borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   urgentSection: { gap: spacing.md },
   urgentRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  urgentRowStacked: { flexDirection: 'column' },
   urgentTile: { minHeight: 164, justifyContent: 'space-between', gap: spacing.sm, padding: spacing.md, borderWidth: 1.5, borderRadius: radii.lg, backgroundColor: colors.surface, shadowOffset: { width: 0, height: 4 }, shadowOpacity: scheme === 'dark' ? 0.22 : 0.12, shadowRadius: 16, elevation: 3 },
   vetAction: { flex: 3 },
   rescueAction: { flex: 2 },

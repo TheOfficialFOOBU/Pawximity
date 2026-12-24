@@ -44,6 +44,7 @@ import type {
   ProviderReview,
   ProviderService,
 } from '@/features/discovery/api/types';
+import { getUserFacingErrorMessage } from '@/shared/utils/user-facing-error';
 
 type ProviderRouteParams = { slug?: string };
 const listingReportIssues = [
@@ -154,14 +155,14 @@ export default function ProviderProfileRoute() {
       const { data, error: err } = await getPublishedProviderBySlug({ slug });
       if (!cancelled) {
         setProvider(data ?? null);
-        setError(err ?? null);
+        setError(err ? getUserFacingErrorMessage(err) : null);
         setLoading(false);
       }
     }
 
     void load().catch((err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : 'Could not load this provider. Check your connection and try again.');
+        setError(getUserFacingErrorMessage(err instanceof Error ? err.message : 'Could not load this provider. Check your connection and try again.'));
         setLoading(false);
       }
     });

@@ -261,7 +261,7 @@ export default function YouScreen() {
 
   return (
     <Screen contentStyle={styles.screenContent}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(136, bottomNavClearance) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomNavClearance }]} showsVerticalScrollIndicator={false}>
         <View style={styles.profileHero}>
           <Text accessibilityRole="header" style={styles.screenTitle}>You</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Edit profile and photo" onPress={() => setProfileOpen(true)} style={styles.avatarButton}>

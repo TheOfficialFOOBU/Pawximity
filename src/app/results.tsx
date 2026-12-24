@@ -48,6 +48,7 @@ import { formatDistanceKm, getDistanceKm, requestForegroundLocation, type UserCo
 import { CommunityProviderSuggestionSheet } from '@/features/discovery/CommunityProviderSuggestionSheet';
 import { Button } from '@/shared/ui/Button';
 import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
+import { getUserFacingErrorMessage } from '@/shared/utils/user-facing-error';
 
 export default function ResultsRoute() {
   const theme = useAppTheme();
@@ -154,7 +155,7 @@ export default function ResultsRoute() {
         if (!cancelled) {
           setEmergencyEntries(result.data ?? []);
           setEmergencyStale(Boolean(result.stale));
-          setError(result.error);
+          setError(result.error ? getUserFacingErrorMessage(result.error) : null);
           setLoading(false);
         }
         return;
@@ -181,14 +182,15 @@ export default function ResultsRoute() {
               return services;
             }, {}),
           );
-          setError(err ?? serviceError ?? null);
+          const loadError = err ?? serviceError;
+          setError(loadError ? getUserFacingErrorMessage(loadError) : null);
         }
         if (!cancelled) setLoading(false);
       }
     }
 
     void load().catch((err: unknown) => {
-      if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load results. Check your connection and try again.');
+      if (!cancelled) setError(getUserFacingErrorMessage(err instanceof Error ? err.message : 'Could not load results. Check your connection and try again.'));
     }).finally(() => {
       if (!cancelled) { setLoading(false); setLoadingMore(false); }
     });
@@ -212,7 +214,7 @@ export default function ResultsRoute() {
       });
       if (version !== requestVersion.current) return;
       if (pageError) {
-        setError(pageError);
+        setError(getUserFacingErrorMessage(pageError));
         return;
       }
       const rows = data ?? [];
@@ -223,7 +225,7 @@ export default function ResultsRoute() {
         rows.map((provider) => provider.id),
       );
       if (version !== requestVersion.current) return;
-      if (serviceError) setError(serviceError);
+      if (serviceError) setError(getUserFacingErrorMessage(serviceError));
       if (services) {
         setProviderServices((current) => ({
           ...current,
@@ -235,7 +237,7 @@ export default function ResultsRoute() {
       }
     } catch (cause) {
       if (version === requestVersion.current) {
-        setError(cause instanceof Error ? cause.message : 'Could not load more results. Check your connection and try again.');
+        setError(getUserFacingErrorMessage(cause instanceof Error ? cause.message : 'Could not load more results. Check your connection and try again.'));
       }
     } finally {
       if (version === requestVersion.current) {

@@ -58,6 +58,9 @@ export function FilterChip({
         />
       ) : null}
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         style={[
           styles.label,
           { color: disabled ? colors.textTertiary : selected ? colors.textPrimary : colors.textSecondary },

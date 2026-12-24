@@ -1,6 +1,8 @@
 import { jest, test, expect } from '@jest/globals';
+import { Alert } from 'react-native';
 
 jest.mock('expo-location', () => ({
+  getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   hasServicesEnabledAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
@@ -25,6 +27,7 @@ test('location requests fail closed on denial, disabled services, or API errors'
   expect(await require('./user-location').requestForegroundLocation()).toBeNull();
   NativeModules.requireOptionalNativeModule.mockReturnValue(Location);
 
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true });
   Location.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'denied' });
   expect(await require('./user-location').requestForegroundLocation()).toBeNull();
 
@@ -36,8 +39,37 @@ test('location requests fail closed on denial, disabled services, or API errors'
   expect(await require('./user-location').requestForegroundLocation()).toBeNull();
 });
 
+test('shows an in-context rationale before requesting undetermined location permission', async () => {
+  NativeModules.requireOptionalNativeModule.mockReturnValue(Location);
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+  Location.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' });
+  Location.hasServicesEnabledAsync.mockResolvedValue(false);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
+
+  expect(await require('./user-location').requestForegroundLocation()).toBeNull();
+  expect(alert).toHaveBeenCalledWith(
+    'Find Care Near You',
+    'Pawximity uses your foreground location only while you browse to center the map and show clinic distances. Your coordinates stay on your device.',
+    expect.arrayContaining([expect.objectContaining({ text: 'Not now' }), expect.objectContaining({ text: 'Allow location' })]),
+    expect.objectContaining({ cancelable: true }),
+  );
+  alert.mockRestore();
+});
+
+test('does not request location after the user declines the rationale', async () => {
+  NativeModules.requireOptionalNativeModule.mockReturnValue(Location);
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+  Location.requestForegroundPermissionsAsync.mockClear();
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[0]?.onPress?.());
+
+  expect(await require('./user-location').requestForegroundLocation()).toBeNull();
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  alert.mockRestore();
+});
+
 test('location returns a local label when reverse geocoding succeeds and coordinates when it fails', async () => {
   NativeModules.requireOptionalNativeModule.mockReturnValue(Location);
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true });
   Location.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' });
   Location.hasServicesEnabledAsync.mockResolvedValue(true);
   Location.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 16.156, longitude: 119.981 } });
@@ -49,6 +81,7 @@ test('location returns a local label when reverse geocoding succeeds and coordin
 
 test('location falls back to the last known position when a current fix fails', async () => {
   NativeModules.requireOptionalNativeModule.mockReturnValue(Location);
+  Location.getForegroundPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true });
   Location.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' });
   Location.hasServicesEnabledAsync.mockResolvedValue(true);
   Location.getCurrentPositionAsync.mockRejectedValue(new Error('unavailable'));
