@@ -52,6 +52,7 @@ import { useResponsiveLayout } from '@/shared/theme/useResponsiveLayout';
 export default function ResultsRoute() {
   const theme = useAppTheme();
   const colors = theme.colors;
+  const scheme = theme.scheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const { isTablet, horizontalPadding, bottomNavClearance } = useResponsiveLayout();
@@ -453,9 +454,9 @@ export default function ResultsRoute() {
                 </Pressable>;
                 })}
                 <Pressable accessibilityRole="button" accessibilityLabel={`Change area. Current area: ${activeArea}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={styles.mapAreaButton}>
-                  <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
-                  <Text numberOfLines={1} style={styles.mapAreaLabel}>{activeArea}</Text>
-                  <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.primary} />
+                  <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
+                  <Text numberOfLines={2} style={styles.mapAreaLabel}>{activeArea}</Text>
+                  <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
                 </Pressable>
               </ScrollView>
             </View>
@@ -569,7 +570,7 @@ function EmergencyRow({ item, pathway }: { item: PublicEmergencyEntry; pathway: 
   );
 }
 
-function createStyles({ colors, shadows, overlays }: AppTheme) {
+function createStyles({ colors, shadows, overlays, scheme }: AppTheme) {
 return StyleSheet.create({
   screenContent: {
     paddingTop: spacing.md,
@@ -600,12 +601,12 @@ return StyleSheet.create({
   mapFilterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   mapFilterViewport: { flex: 1 },
   mapFilterScroll: { gap: spacing.sm, paddingRight: spacing.md },
-  mapCategoryChip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
-  mapCategorySelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  mapCategoryLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.textPrimary },
-  mapCategorySelectedLabel: { color: colors.onPrimary },
-  mapAreaButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, borderWidth: borders.width, borderColor: overlays.floating.borderColor, backgroundColor: overlays.floating.backgroundColor },
-  mapAreaLabel: { ...typography.caption, color: colors.textPrimary, flexShrink: 0 },
+  mapCategoryChip: { minHeight: 48, flexShrink: 1, flexWrap: 'wrap', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1, borderColor: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', backgroundColor: scheme === 'dark' ? 'rgba(6, 20, 18, 0.90)' : 'rgba(247, 246, 242, 0.94)' },
+  mapCategorySelected: { borderColor: colors.primary },
+  mapCategoryLabel: { ...typography.caption, fontFamily: fonts.semibold, color: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', flexShrink: 1 },
+  mapCategorySelectedLabel: { color: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C' },
+  mapAreaButton: { minHeight: 48, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill, borderWidth: 1, borderColor: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', backgroundColor: scheme === 'dark' ? 'rgba(6, 20, 18, 0.90)' : 'rgba(247, 246, 242, 0.94)' },
+  mapAreaLabel: { ...typography.caption, color: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', flexShrink: 1 },
   viewToggle: { height: 56, width: 136, flexDirection: 'row', gap: spacing.xs, padding: spacing.xs, borderRadius: radii.md, borderWidth: borders.width, borderColor: colors.border, backgroundColor: colors.surface },
   viewToggleButton: { minHeight: 48, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm },
   viewToggleButtonActive: { backgroundColor: colors.accentPrimary },

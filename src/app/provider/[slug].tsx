@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
-import { Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Modal, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
@@ -92,7 +92,8 @@ export default function ProviderProfileRoute() {
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
-  const { horizontalPadding, bottomNavClearance } = useResponsiveLayout();
+  const { horizontalPadding, bottomNavClearance, isCompact } = useResponsiveLayout();
+  const largeText = PixelRatio.getFontScale() > 1.2;
   const scrollY = useSharedValue(0);
   const reduceMotion = useReducedMotion();
   const scrollHandler = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
@@ -434,7 +435,7 @@ export default function ProviderProfileRoute() {
           </Animated.View>
           <View style={styles.profileTitleRow}>
             <View style={styles.profileNameColumn}>
-              <Text style={styles.name}>{provider.name}</Text>
+              <Text numberOfLines={2} style={styles.name}>{provider.name}</Text>
               {provider.trade_name ? (
                 <Text style={styles.tradeName}>{provider.trade_name}</Text>
               ) : null}
@@ -677,17 +678,17 @@ export default function ProviderProfileRoute() {
         </View>
       </Modal>
       {stickyActions.length > 0 ? (
-        <View style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <View style={[styles.stickyActions, (isCompact || largeText) && styles.stickyActionsWrapped, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
           {stickyActions.map((action) => (
             <Pressable
               key={action.label}
               accessibilityRole="button"
               accessibilityLabel={`${action.label} ${provider.name}`}
               onPress={action.onPress}
-              style={({ pressed }) => [styles.stickyAction, action.label === 'Call' ? styles.stickyPrimary : styles.stickySecondary, pressed && styles.actionPressed]}
+              style={({ pressed }) => [styles.stickyAction, (isCompact || largeText) && styles.stickyActionWrapped, action.label === 'Call' ? styles.stickyPrimary : styles.stickySecondary, pressed && styles.actionPressed]}
             >
               <Ionicons accessible={false} name={action.icon} size={iconSizes.md} color={action.label === 'Call' ? colors.onPrimary : colors.primary} />
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={action.label === 'Call' ? styles.stickyPrimaryLabel : styles.stickySecondaryLabel}>{action.label}</Text>
+              <Text numberOfLines={2} style={action.label === 'Call' ? styles.stickyPrimaryLabel : styles.stickySecondaryLabel}>{action.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -938,7 +939,9 @@ return StyleSheet.create({
     marginBottom: spacing.sm,
   },
   stickyActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: overlays.floating.backgroundColor, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, borderColor: overlays.floating.borderColor, borderWidth: overlays.floating.borderWidth },
+  stickyActionsWrapped: { flexWrap: 'wrap' },
   stickyAction: { minHeight: 64, flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radii.md },
+  stickyActionWrapped: { flexBasis: '30%', flexShrink: 1 },
   stickyPrimary: { backgroundColor: colors.primary },
   stickySecondary: { backgroundColor: colors.primarySoft },
   stickyPrimaryLabel: { ...typography.caption, fontFamily: fonts.semibold, color: colors.onPrimary },

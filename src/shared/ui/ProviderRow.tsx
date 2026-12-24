@@ -140,7 +140,7 @@ export const ProviderRow = memo(function ProviderRow({
         <Ionicons accessible={false} importantForAccessibility="no" name={categoryIcon} size={iconSizes.lg} color={categoryTint[1]} />
       </View>
       <View style={styles.textColumn}>
-        <Text style={styles.name}>{name}</Text>
+        <Text numberOfLines={2} style={styles.name}>{name}</Text>
         <View style={styles.badgeRow}>
           {serviceLabel ? <View style={styles.categoryPill}><Text numberOfLines={1} style={styles.categoryLabel}>{serviceLabel}</Text></View> : null}
           <View style={[styles.trustPill, verified && styles.verifiedPill]}>

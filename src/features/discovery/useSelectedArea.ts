@@ -15,7 +15,11 @@ export function useSelectedArea() {
   async function selectArea(nextArea: string) {
     changed.current = true;
     setArea(nextArea);
-    await saveSelectedArea(nextArea);
+    try {
+      await saveSelectedArea(nextArea);
+    } catch {
+      // Keep the in-memory selection usable when local persistence is unavailable.
+    }
   }
 
   return { area, selectArea };

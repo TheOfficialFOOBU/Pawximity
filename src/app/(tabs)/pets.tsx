@@ -91,7 +91,7 @@ export default function PetsScreen() {
   const theme = useAppTheme();
   const colors = theme.colors;
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { horizontalPadding, bottomNavClearance } = useResponsiveLayout();
+  const { horizontalPadding, bottomNavClearance, isTablet } = useResponsiveLayout();
   const [pets, setPets] = useState<PetProfile[]>([]);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [careReminders, setCareReminders] = useState<CareReminder[]>([]);
@@ -277,7 +277,7 @@ export default function PetsScreen() {
     const progress = reminderTotal ? completedCount / reminderTotal : 0;
     const counterOpen = counterPetId === pet.id;
     return (
-      <View style={styles.cardShadow}>
+      <View style={[styles.cardShadow, isTablet && { flex: 1 }]}>
         <View style={styles.card}>
           <View style={styles.passportBand}>
             <View style={styles.petAvatar}>
@@ -291,9 +291,9 @@ export default function PetsScreen() {
           </View>
           <View style={styles.passportContent}>
             <View style={styles.passportMetaRow}>
-              <View style={styles.statusPill}><Ionicons accessible={false} importantForAccessibility="no" name={dueCount ? 'time-outline' : 'checkmark-circle-outline'} size={16} color={colors.textPrimary} /><Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.statusPillText}>{dueCount ? `${dueCount} due` : petReminders.length ? 'Upcoming care' : 'Care on track'}</Text></View>
+              <View style={styles.statusPill}><Ionicons accessible={false} importantForAccessibility="no" name={dueCount ? 'time-outline' : 'checkmark-circle-outline'} size={16} color={colors.textPrimary} /><Text numberOfLines={2} maxFontSizeMultiplier={1.35} style={styles.statusPillText}>{dueCount ? `${dueCount} due` : petReminders.length ? 'Upcoming care' : 'Care on track'}</Text></View>
               <Pressable accessibilityRole="button" accessibilityLabel={`${counterOpen ? 'Hide' : 'Show'} ${pet.name} vet counter card`} accessibilityState={{ expanded: counterOpen }} onPress={() => setCounterPetId(counterOpen ? null : pet.id)} style={({ pressed }) => [styles.counterToggle, pressed && styles.pressed]}>
-                <Ionicons accessible={false} importantForAccessibility="no" name="medkit-outline" size={16} color={colors.primary} /><Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.counterToggleLabel}>{counterOpen ? 'Hide Vet Card' : 'Vet Counter Card'}</Text>
+                <Ionicons accessible={false} importantForAccessibility="no" name="medkit-outline" size={16} color={colors.primary} /><Text numberOfLines={2} maxFontSizeMultiplier={1.35} style={styles.counterToggleLabel}>{counterOpen ? 'Hide Vet Card' : 'Vet Counter Card'}</Text>
               </Pressable>
             </View>
             {counterOpen ? <View accessibilityLabel={`${pet.name} veterinary handoff details`} style={styles.counterCard}>
@@ -347,11 +347,14 @@ export default function PetsScreen() {
         </View>
       </View>
     );
-  }, [careReminders, colors, confirmRemove, counterPetId, markReminderDone, openForm, openReminderForm, styles]);
+  }, [careReminders, colors, confirmRemove, counterPetId, isTablet, markReminderDone, openForm, openReminderForm, styles]);
 
   return (
     <Screen contentStyle={{ paddingHorizontal: 0 }}>
       <FlatList
+        key={isTablet ? 'pets-grid-2' : 'pets-list-1'}
+        numColumns={isTablet ? 2 : 1}
+        columnWrapperStyle={isTablet ? { gap: 12 } : undefined}
         data={loading || error ? [] : pets}
         renderItem={renderPet}
         keyExtractor={(pet) => pet.id}
@@ -546,10 +549,10 @@ return StyleSheet.create({
   petName: { ...typography.h1, color: colors.onPrimary },
   passportLabel: { ...typography.caption, color: colors.onPrimary, opacity: 0.9, letterSpacing: 0.8 },
   passportMetaRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs },
-  statusPill: { minHeight: 40, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: colors.primarySoft, borderRadius: radii.pill },
-  statusPillText: { ...typography.caption, color: colors.textPrimary, fontFamily: fonts.semibold },
-  counterToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
-  counterToggleLabel: { ...typography.caption, color: colors.primary, fontFamily: fonts.semibold },
+  statusPill: { minHeight: 40, flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: colors.primarySoft, borderRadius: radii.pill },
+  statusPillText: { ...typography.caption, color: colors.textPrimary, fontFamily: fonts.semibold, flexShrink: 1 },
+  counterToggle: { minHeight: 48, flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
+  counterToggleLabel: { ...typography.caption, color: colors.primary, fontFamily: fonts.semibold, flexShrink: 1 },
   counterCard: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.primary, borderRadius: radii.lg },
   counterKicker: { ...typography.caption, color: colors.onPrimary, letterSpacing: 1 },
   counterName: { ...typography.display, color: colors.onPrimary },

@@ -161,9 +161,9 @@ export default function DiscoverScreen() {
         <View style={[styles.brandHeader, { paddingHorizontal: isCompact ? 14 : isTablet ? 32 : 20 }]}>
           <PawximityBrand />
           <Pressable accessibilityRole="button" accessibilityLabel={`Choose area. Current area: ${userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}`} accessibilityState={{ expanded: areaOpen }} onPress={() => setAreaOpen(true)} style={({ pressed }) => [styles.areaPill, pressed && styles.pressed]}>
-            <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={colors.primary} />
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.areaLabel}>{userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}</Text>
-            <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={colors.textSecondary} />
+            <Ionicons accessible={false} importantForAccessibility="no" name="location-outline" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.35} style={styles.areaLabel}>{userLocation ? `Near me${userLocation.placeLabel ? ` · ${userLocation.placeLabel}` : ''}` : area}</Text>
+            <Ionicons accessible={false} importantForAccessibility="no" name="chevron-down" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
           </Pressable>
         </View>
         <AnimatedEntry style={[styles.radarCanvas, { height: isCompact ? 208 : isTablet ? 280 : 238 }]}>
@@ -183,8 +183,8 @@ export default function DiscoverScreen() {
               <SpringPressable accessibilityRole="button" accessibilityLabel={`Open full map for ${area}`} onPress={() => openResults(userLocation ? { location: area, view: 'map', nearMe: 'true' } : { location: area, view: 'map' })} style={styles.mapOpenHitArea}>
                 <View style={styles.mapOpenGlass}>
                   <View style={styles.mapOpenButton}>
-                    <Ionicons accessible={false} importantForAccessibility="no" name="map-outline" size={iconSizes.sm} color={colors.primary} />
-                    <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.mapOpenLabel}>Full Map</Text>
+                    <Ionicons accessible={false} importantForAccessibility="no" name="expand-outline" size={iconSizes.sm} color={scheme === 'dark' ? '#F4F8F7' : '#0C1F1C'} />
+                    <Text numberOfLines={1} maxFontSizeMultiplier={1.35} style={styles.mapOpenLabel}>Open Full Map</Text>
                   </View>
                 </View>
               </SpringPressable>
@@ -250,7 +250,7 @@ export default function DiscoverScreen() {
                       <BookmarkButton providerName={provider.name} saved={isSaved(provider.id)} onPress={() => toggle(provider)} />
                     </View>
                     <Pressable accessibilityRole="button" accessibilityLabel={`View ${provider.name}, ${category?.name ?? 'Pet care'}, ${location}`} onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} style={({ pressed }) => [styles.featureInfo, pressed && styles.pressed]}>
-                      <Text numberOfLines={1} style={styles.providerName}>{provider.name}</Text>
+                      <Text numberOfLines={2} style={styles.providerName}>{provider.name}</Text>
                       <Text numberOfLines={2} style={styles.providerLocation}>{location}</Text>
                     </Pressable>
                     <View style={styles.featuredFooter}>
@@ -305,9 +305,9 @@ return StyleSheet.create({
   radarScrim: StyleSheet.absoluteFill,
   radarControls: { position: 'absolute', top: spacing.md, right: spacing.lg },
   mapOpenHitArea: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  mapOpenGlass: { height: 36, overflow: 'hidden', borderRadius: radii.pill, borderWidth: overlays.floating.borderWidth, borderColor: overlays.floating.borderColor },
-  mapOpenButton: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, backgroundColor: overlays.floating.backgroundColor },
-  mapOpenLabel: { ...typography.caption, color: colors.textPrimary, fontFamily: fonts.semibold },
+  mapOpenGlass: { minHeight: 48, overflow: 'hidden', borderRadius: radii.pill, borderWidth: 1, borderColor: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C' },
+  mapOpenButton: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, backgroundColor: scheme === 'dark' ? 'rgba(6, 20, 18, 0.90)' : 'rgba(247, 246, 242, 0.94)' },
+  mapOpenLabel: { ...typography.caption, color: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', fontFamily: fonts.semibold },
   sonarCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   sonarTrack: { position: 'absolute', width: 132, height: 132, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(14, 165, 233, 0.65)' },
   sonarRing: { position: 'absolute', width: 74, height: 74, borderRadius: 999, borderWidth: 2, borderColor: brandRadar.emerald, shadowColor: brandRadar.sky, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.75, shadowRadius: 10, elevation: 4 },
@@ -316,8 +316,8 @@ return StyleSheet.create({
   title: { ...typography.display, fontSize: 36, lineHeight: 42, color: '#FFFFFF', letterSpacing: -0.9 },
   radarCaptionText: { ...typography.bodySmall, color: '#FFFFFF' },
   lightHeroText: { color: '#0C1F1C' },
-  areaPill: { minHeight: 48, maxWidth: '62%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.surface, borderRadius: radii.pill, ...shadows.card },
-  areaLabel: { ...typography.caption, color: colors.textPrimary, flexShrink: 1 },
+  areaPill: { minHeight: 48, maxWidth: '62%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: scheme === 'dark' ? 'rgba(6, 20, 18, 0.90)' : 'rgba(247, 246, 242, 0.94)', borderColor: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', borderWidth: 1, borderRadius: radii.pill, ...shadows.card },
+  areaLabel: { ...typography.caption, color: scheme === 'dark' ? '#F4F8F7' : '#0C1F1C', flexShrink: 1 },
   searchSection: { paddingHorizontal: 20, backgroundColor: colors.background, borderTopWidth: 0 },
   searchGlass: { minHeight: 56, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderRadius: radii.pill, backgroundColor: overlays.floating.backgroundColor, ...shadows.card },
   searchInside: { flex: 1, backgroundColor: 'transparent', borderColor: 'transparent', shadowOpacity: 0, elevation: 0 },
